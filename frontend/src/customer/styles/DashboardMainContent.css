@@ -1,0 +1,262 @@
+/* ========================================
+   Dashboard Main Content Styles
+   ======================================== */
+
+.main-content {
+  flex: 1;
+  padding: 24px 4px;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  height: 100%;
+  max-height: 100%;
+}
+
+.main-content::-webkit-scrollbar {
+  display: none;
+}
+
+/* Top Tabs Section */
+.top-tabs-section {
+  display: flex;
+  gap: 0;
+  margin-bottom: 6px;
+  background-color: var(--color-bg-white);
+  border-radius: 44px;
+  border: 1.5px solid #e5e7eb;
+  padding: 6px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.top-tab {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  padding: 12px 24px;
+  position: relative;
+  transition: all 0.3s ease;
+  font-family: var(--font-primary);
+  border-radius: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  flex: 1;
+  text-align: center;
+}
+
+.top-tab:hover {
+  color: var(--color-text-primary);
+  background-color: var(--color-bg-light);
+  border-radius: 44px;
+}
+
+.top-tab.active {
+  background-color: var(--color-primary);
+  color: var(--color-bg-white);
+  border-radius: 44px;
+  font-weight: 700;
+}
+
+/* Section Title */
+.section-title {
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 12px;
+}
+
+/* Active Projects Section */
+.active-projects {
+  background-color: transparent;
+  border-radius: 0;
+  padding: 0;
+  margin-bottom: 24px;
+  box-shadow: none;
+  width: 100%;
+}
+
+/* Sub Tabs Container */
+.sub-tabs-container {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+  margin-top: 0;
+  background-color: transparent;
+  border-radius: 12px;
+  padding: 8px 0;
+  box-shadow: none;
+  border: none;
+}
+
+/* Sub Tabs Section */
+.sub-tabs-section {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.sub-tab {
+  background: none;
+  border: 1.5px solid #e5e7eb;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  padding: 10px 20px;
+  position: relative;
+  transition: all 0.3s ease;
+  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  border-radius: 44px;
+}
+
+.sub-tab:hover {
+  color: var(--color-text-primary);
+  border-color: var(--color-primary);
+  background-color: var(--color-bg-light);
+}
+
+.sub-tab.active {
+  color: var(--color-primary);
+  font-weight: 600;
+  border-color: var(--color-primary);
+  background-color: #f0fdf4;
+}
+
+/* Projects List */
+.projects-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-left: none;
+  padding-left: 0;
+}
+
+/* Bids Activity Section */
+.bids-activity {
+  background-color: transparent;
+  border-radius: 0;
+  padding: 0;
+  margin-bottom: 24px;
+  box-shadow: none;
+}
+
+.bids-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bid-card {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 16px;
+  background-color: var(--color-bg-white);
+  border-radius: 12px;
+  border-left: 4px solid #F7B53A;
+  box-shadow: 0px 8px 24px 0px #00000014;
+  transition: all 0.3s ease;
+}
+
+.bid-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  cursor: pointer;
+}
+
+.bid-icon {
+  font-size: 28px;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #fff3e0;
+  border-radius: 8px;
+  flex-shrink: 0;
+  color: #F7B53A;
+}
+
+.bid-icon svg {
+  width: 24px;
+  height: 24px;
+  color: #F7B53A;
+}
+
+.bid-info {
+  flex: 1;
+  text-align: left;
+  line-height: 1.2;
+}
+
+.bid-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin-bottom: 0;
+  font-family: 'Bricolage Grotesque', sans-serif;
+}
+
+.bid-specs {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  margin-top: 3px;
+}
+
+.bid-status {
+  padding: 4px 10px;
+  border-radius: 100px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  flex-shrink: 0;
+  width: 83px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.bid-status.under-review {
+  background-color: #fff3e0;
+  color: #f59e0b;
+}
+
+.bid-capacity {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.bid-capacity-label {
+  font-size: 10px;
+  color: var(--color-text-secondary);
+  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  margin: 0;
+}
+
+.bid-capacity-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-primary);
+  font-family: 'Bricolage Grotesque', sans-serif;
+  margin: 0;
+}
+
+/* Footer */
+.dashboard-footer {
+  text-align: center;
+  padding: 16px;
+  background-color: var(--color-bg-white);
+  border-top: 1px solid var(--color-border-light);
+  font-size: 10px;
+  color: var(--color-text-tertiary);
+}

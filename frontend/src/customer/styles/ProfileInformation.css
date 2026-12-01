@@ -1,0 +1,223 @@
+/* Profile Information Container */
+.profile-info-container {
+  padding: 32px 16px;
+  border: 1.5px solid #E5E7EB;
+  border-radius: 16px;
+  background-color: white;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.profile-info-container::-webkit-scrollbar {
+  display: none;
+}
+
+.profile-info-container {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Header */
+.profile-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0 -16px 32px -16px;
+  padding: 0 16px 16px 16px;
+  border-bottom: 1px solid #E5E7EB;
+}
+
+.profile-back-btn {
+  width: 40px;
+  height: 40px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #111;
+  border-radius: 50%;
+  transition: all 0.2s ease;
+}
+
+.profile-back-btn:hover {
+  background-color: #F3F4F6;
+}
+
+.profile-back-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.profile-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #111;
+  margin: 0;
+  font-family: 'Bricolage Grotesque', sans-serif;
+}
+
+/* Profile Picture Section */
+.profile-picture-section {
+  display: flex;
+  justify-content: flex-start;
+  margin-bottom: 24px;
+}
+
+.profile-picture {
+  position: relative;
+  width: 120px;
+  height: 120px;
+}
+
+.profile-picture img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 4px solid #E5E7EB;
+}
+
+.profile-avatar {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #007E3E 0%, #00A854 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+  font-weight: 700;
+  color: white;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  border: 4px solid #E5E7EB;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
+
+.profile-picture-edit {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 3px solid white;
+  background-color: #007E3E;
+  color: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+}
+
+.profile-picture-edit:hover {
+  background-color: #006835;
+  transform: scale(1.05);
+}
+
+.profile-picture-edit svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Form */
+.profile-form {
+  max-width: 100%;
+  margin: 0;
+}
+
+.form-field {
+  margin-bottom: 16px;
+}
+
+.form-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: #666;
+  margin-bottom: 8px;
+  font-family: 'Manrope', sans-serif;
+}
+
+.input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.input-icon {
+  position: absolute;
+  left: 16px;
+  width: 20px;
+  height: 20px;
+  color: #007E3E;
+  pointer-events: none;
+}
+
+.form-input {
+  width: 100%;
+  padding: 14px 16px 14px 48px;
+  border: 1.5px solid #E5E7EB;
+  border-radius: 12px;
+  font-size: 15px;
+  font-family: 'Manrope', sans-serif;
+  color: #111;
+  transition: all 0.3s ease;
+  background-color: white;
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: #007E3E;
+  box-shadow: 0 0 0 3px rgba(0, 126, 62, 0.1);
+}
+
+.form-input:disabled {
+  background-color: #F9FAFB;
+  color: #999;
+  cursor: not-allowed;
+}
+
+/* Save Button */
+.save-changes-btn {
+  width: 100%;
+  padding: 16px 24px;
+  background-color: #007E3E;
+  color: white;
+  border: none;
+  border-radius: 200px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: 'Manrope', sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+  transition: all 0.3s ease;
+}
+
+.save-changes-btn:hover {
+  background-color: #006835;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 126, 62, 0.3);
+}
+
+.save-changes-btn svg {
+  width: 20px;
+  height: 20px;
+}

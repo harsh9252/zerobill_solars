@@ -1,0 +1,474 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap');
+
+/* ==========================================================================
+   Hero section
+   - Left: tag, 3-line title (middle line highlighted), description, buttons, stats card
+   - Right: bada leaf-plug logo (thick green ring) screen ke right edge par half cropped,
+            uske charon taraf concentric circles
+   ========================================================================== */
+
+.hero {
+  --chrome-h: 124px;                             /* navbar + neeche wale ticker ki total height (apne hisaab se badlo) */
+  --logo-d: clamp(240px, min(33vw, 62vh), 560px); /* logo ring ka diameter (width aur height dono dekhkar) */
+  --font-hero: 'Manrope', 'Inter', sans-serif;
+
+  position: relative;
+  display: flex;
+  min-height: calc(100vh - var(--chrome-h));     /* poora hero ek screen mein, scroll nahi */
+  min-height: calc(100dvh - var(--chrome-h));
+  padding: clamp(14px, 3.2vh, 44px) clamp(24px, 4.2vw, 70px) clamp(14px, 3vh, 32px);
+  overflow: hidden;
+  background: linear-gradient(135deg, #eaf6ee 0%, #f1faf4 45%, #e3f4e9 100%);
+  font-family: var(--font-hero);
+}
+
+/* halki vertical lines (upar dikhti hain, neeche fade) */
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(13, 171, 58, 0.08) 0,
+    rgba(13, 171, 58, 0.08) 1px,
+    transparent 1px,
+    transparent 68px
+  );
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 65%);
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 65%);
+}
+
+/* neeche-left mein halka cream glow */
+.hero::after {
+  content: '';
+  position: absolute;
+  bottom: -220px;
+  left: -200px;
+  width: 640px;
+  height: 640px;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 244, 207, 0.7) 0%, transparent 70%);
+}
+
+.hero-container {
+  position: static;                               /* visual ko .hero ke hisaab se position karne ke liye */
+  flex: 1;
+  display: flex;
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+/* ---------- Left content ---------- */
+.hero-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 2vh, 20px);
+  width: 100%;
+  max-width: 800px;
+}
+
+.hero-tag {
+  display: inline-block;
+  width: fit-content;
+  padding: clamp(5px, 0.9vh, 8px) 14px;
+  border: 1px solid rgba(13, 171, 58, 0.25);
+  border-radius: 6px;
+  background-color: rgba(34, 197, 94, 0.13);
+  color: #0b8a33;
+  font-family: var(--font-hero);
+  font-size: clamp(11px, 1.8vh, 12px);
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+.hero-title {
+  margin: 0;
+  max-width: 100%;
+  color: #3b3b3b;
+  font-family: var(--font-hero);
+  font-size: clamp(22px, min(3.1vw, 5.6vh), 48px);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.hero-title div {
+  display: block;
+  white-space: nowrap;
+}
+
+/* beech wali line: green bar, text baaki lines ke saath aligned (bar thoda left nikla hua) */
+.hero-title .highlight {
+  display: inline-block;
+  vertical-align: top;
+  width: fit-content;
+  margin: 0 0 0 -0.23em;
+  padding: 0 1.25em 0 0.23em;
+  background-color: #0ea83e;
+  color: #ffffff;
+}
+
+.hero-description {
+  margin: 0;
+  max-width: 800px;
+  color: #666666;
+  font-family: var(--font-hero);
+  font-size: clamp(12.5px, min(1.1vw, 2.3vh), 16px);
+  line-height: 1.7;
+}
+
+.hero-buttons {
+  display: flex;
+  gap: 12px;
+  margin-top: 2px;
+  margin-bottom: clamp(8px, 2.5vh, 40px);        /* buttons aur stats card ke beech kam se kam gap */
+}
+
+.hero .btn-primary,
+.hero .btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  height: clamp(38px, min(3.9vw, 6.2vh), 56px);
+  padding: 0 clamp(24px, 2.8vw, 40px);
+  border: none;
+  border-radius: 40px;
+  color: #ffffff;
+  font-family: var(--font-hero);
+  font-size: clamp(13px, 1.1vw, 16px);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.hero .btn-primary {
+  background-color: #0ea83e;
+  box-shadow: 0 6px 18px rgba(14, 168, 62, 0.25);
+}
+
+.hero .btn-primary:hover {
+  background-color: #0a8c30;
+  transform: translateY(-2px);
+}
+
+.hero .btn-secondary {
+  background-color: #3f3f3f;
+}
+
+.hero .btn-secondary:hover {
+  background-color: #1a1a1a;
+  transform: translateY(-2px);
+}
+
+/* ---------- Stats card (hamesha hero ke neeche) ---------- */
+.hero .stats-preview {
+  --stat-gap: 40px;
+
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--stat-gap);
+  width: 100%;
+  max-width: 650px;
+  margin-top: auto;
+  padding: clamp(10px, 2vh, 32px) clamp(16px, 2.4vw, 36px);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 20px;
+  background-color: rgba(255, 255, 255, 0.78);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 8px 30px rgba(13, 171, 58, 0.07), 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.hero .stat-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: center;
+}
+
+.hero .stat-item:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: calc(var(--stat-gap) / -2);
+  width: 1px;
+  height: 60%;
+  transform: translateY(-50%);
+  background-color: #e3e3e3;
+}
+
+.hero .stat-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-hero);
+  font-size: clamp(22px, min(2.4vw, 4.6vh), 36px);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.hero .stat-value {
+  color: #2b2b2b;
+}
+
+.hero .stat-symbol {
+  color: #0ea83e;
+}
+
+.hero .stat-label {
+  color: #6b6b6b;
+  font-family: var(--font-hero);
+  font-size: clamp(11px, min(1vw, 1.9vh), 14px);
+  font-weight: 500;
+}
+
+/* ---------- Right visual: logo + concentric circles ---------- */
+/* ring ka sirf thoda right hissa crop hota hai; leaf ring ke center mein hai aur poora dikhta hai
+   (leaf ka right edge screen se ~3vw andar). Ring aur bada dikhana ho to right ki value ghatao */
+.hero .hero-visual {
+  position: absolute;
+  top: calc(100% - var(--logo-d) / 2 - 20px);   /* ring/leaf ka bottom hamesha poora dikhe (neeche se cut nahi) */
+  right: calc(3vw - var(--logo-d) * 0.15);       /* ring thoda right se cropped, leaf poora andar */
+  z-index: 1;
+  transform: translateY(-50%);
+  pointer-events: none;
+  overflow: visible;
+}
+
+.hero .concentric-circles {
+  position: relative;
+  width: var(--logo-d);
+  height: var(--logo-d);
+}
+
+.hero .circle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border: 2px solid;
+  border-radius: 50%;
+}
+
+.hero .circle-1 {
+  width: calc(var(--logo-d) * 2.5);
+  height: calc(var(--logo-d) * 2.5);
+  border-color: rgba(13, 171, 58, 0.12);
+}
+
+.hero .circle-2 {
+  width: calc(var(--logo-d) * 2);
+  height: calc(var(--logo-d) * 2);
+  border-color: rgba(13, 171, 58, 0.18);
+}
+
+.hero .circle-3 {
+  width: calc(var(--logo-d) * 1.6);
+  height: calc(var(--logo-d) * 1.6);
+  border-color: rgba(13, 171, 58, 0.25);
+}
+
+.hero .circle-4 {
+  width: calc(var(--logo-d) * 1.28);
+  height: calc(var(--logo-d) * 1.28);
+  border-color: rgba(13, 171, 58, 0.32);
+  background: rgba(13, 171, 58, 0.04);
+}
+
+/* Moti green ring (leaf.png ke andar ring nahi hai, isliye CSS se bani hai) */
+.hero .plug-icon-container {
+  position: relative;
+  z-index: 5;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border: calc(var(--logo-d) * 0.036) solid #0fa73c;
+  border-radius: 50%;
+  animation: float 3s ease-in-out infinite;
+}
+
+/* Leaf + plug image: ring ke andar exactly center mein */
+.hero .leaf-decoration {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 10;
+  width: calc(var(--logo-d) * 0.7);              /* ring ke andar, center mein */
+  height: auto;
+  opacity: 1;
+  transform: translate(-50%, -50%);
+  animation: leafFloat 3s ease-in-out infinite;
+}
+
+.hero .hero-logo-icon,
+.hero .plug-icon {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 15px 40px rgba(13, 171, 58, 0.25));
+}
+
+.hero .hero-logo-icon {
+  object-fit: contain;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-10px); }
+}
+
+@keyframes leafFloat {
+  0%, 100% { transform: translate(-50%, -50%); }
+  50%      { transform: translate(-50%, calc(-50% - 10px)); }
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1024px) {
+  .hero {
+    min-height: auto;
+    padding: 40px;
+  }
+
+  .hero-content {
+    max-width: 100%;
+  }
+
+  .hero-title {
+    font-size: 34px;
+  }
+
+  .hero-description {
+    font-size: 15px;
+    max-width: 100%;
+  }
+
+  .hero-buttons {
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+
+  .hero .btn-primary,
+  .hero .btn-secondary {
+    height: 48px;
+    padding: 0 28px;
+    font-size: 14px;
+  }
+
+  .hero .stats-preview {
+    --stat-gap: 20px;
+    max-width: 100%;
+    margin-top: 0;
+    padding: 24px;
+  }
+
+  .hero .stat-number {
+    font-size: 26px;
+  }
+
+  .hero .stat-label {
+    font-size: 13px;
+  }
+
+  .hero .hero-visual {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .hero {
+    padding: 30px 20px;
+  }
+
+  .hero-content {
+    gap: 16px;
+  }
+
+  .hero-title {
+    font-size: 26px;
+    line-height: 1.3;
+  }
+
+  .hero-title div {
+    white-space: normal;
+  }
+
+  .hero-title .highlight {
+    padding-right: 0.5em;
+  }
+
+  .hero-description {
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .hero-buttons {
+    flex-direction: column;
+    width: 100%;
+    margin-bottom: 12px;
+  }
+
+  .hero .btn-primary,
+  .hero .btn-secondary {
+    width: 100%;
+    height: auto;
+    padding: 14px 24px;
+  }
+
+  .hero .stats-preview {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding: 24px 20px;
+  }
+
+  .hero .stat-item:not(:last-child)::after {
+    display: none;
+  }
+
+  .hero .stat-number {
+    font-size: 28px;
+  }
+}
+
+@media (max-width: 480px) {
+  .hero {
+    padding: 20px 15px;
+  }
+
+  .hero-title {
+    font-size: 22px;
+  }
+
+  .hero-description {
+    font-size: 13px;
+  }
+
+  .hero-tag {
+    padding: 6px 12px;
+    font-size: 11px;
+  }
+
+  .hero .btn-primary,
+  .hero .btn-secondary {
+    padding: 12px 20px;
+    font-size: 13px;
+  }
+
+  .hero .stats-preview {
+    padding: 20px 15px;
+  }
+
+  .hero .stat-number {
+    font-size: 24px;
+  }
+
+  .hero .stat-label {
+    font-size: 12px;
+  }
+}

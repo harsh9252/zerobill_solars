@@ -1,0 +1,1520 @@
+/* ========================================
+   Project Section Styles
+   ======================================== */
+
+/* Top Tabs Section */
+.top-tabs-section {
+  display: flex;
+  gap: 0;
+  margin-bottom: 6px;
+  background-color: var(--color-bg-white);
+  border-radius: 44px;
+  border: 1.5px solid #e5e7eb;
+  padding: 6px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.top-tab {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  padding: 12px 24px;
+  position: relative;
+  transition: all 0.3s ease;
+  font-family: var(--font-primary);
+  border-radius: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  flex: 1;
+  text-align: center;
+}
+
+.top-tab:hover {
+  color: var(--color-text-primary);
+  background-color: var(--color-bg-light);
+  border-radius: 44px;
+}
+
+.top-tab.active {
+  background-color: var(--color-primary);
+  color: var(--color-bg-white);
+  border-radius: 44px;
+  font-weight: 700;
+}
+
+/* Active Projects Section */
+.active-projects {
+  background-color: transparent;
+  border-radius: 0;
+  padding: 0;
+  margin-bottom: 24px;
+  box-shadow: none;
+  width: 100%;
+}
+
+/* Sub Tabs Container */
+.sub-tabs-container {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  margin-top: 0;
+  background-color: transparent;
+  border-radius: 12px;
+  padding: 8px 0;
+  box-shadow: none;
+  border: none;
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+.sub-tab {
+  background: none;
+  border: 1.5px solid #e5e7eb;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  padding: 8px 16px;
+  position: relative;
+  transition: all 0.3s ease;
+  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  border-radius: 44px;
+  white-space: nowrap;
+}
+
+.sub-tab:hover {
+  color: var(--color-text-primary);
+  border-color: var(--color-primary);
+  background-color: var(--color-bg-light);
+}
+
+.sub-tab.active {
+  color: var(--color-primary);
+  font-weight: 600;
+  border-color: var(--color-primary);
+  background-color: #f0fdf4;
+}
+
+/* Projects List */
+.projects-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-left: none;
+  padding-left: 0;
+}
+
+/* Bids Activity Section */
+.bids-activity {
+  background-color: transparent;
+  border-radius: 0;
+  padding: 0;
+  margin-bottom: 24px;
+  box-shadow: none;
+}
+
+.bids-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bid-card {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 16px;
+  background-color: var(--color-bg-white);
+  border-radius: 12px;
+  border-left: 4px solid #F7B53A;
+  box-shadow: 0px 8px 24px 0px #00000014;
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+
+.bid-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.bid-icon {
+  font-size: 28px;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #fff3e0;
+  border-radius: 8px;
+  flex-shrink: 0;
+  color: #F7B53A;
+}
+
+.bid-icon svg {
+  width: 24px;
+  height: 24px;
+  color: #F7B53A;
+}
+
+.bid-info {
+  flex: 1;
+  text-align: left;
+  line-height: 1.2;
+}
+
+.bid-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin-bottom: 0;
+  font-family: 'Bricolage Grotesque', sans-serif;
+}
+
+.bid-specs {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  margin-top: 3px;
+}
+
+.bid-status {
+  padding: 4px 10px;
+  border-radius: 100px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  flex-shrink: 0;
+  width: 83px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.bid-status.under-review {
+  background-color: #fff3e0;
+  color: #f59e0b;
+}
+
+.bid-capacity {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.bid-capacity-label {
+  font-size: 10px;
+  color: var(--color-text-secondary);
+  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  margin: 0;
+}
+
+.bid-capacity-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-primary);
+  font-family: 'Bricolage Grotesque', sans-serif;
+  margin: 0;
+}
+
+
+/* ========================================
+   Completed Project Detail View
+   ======================================== */
+
+.completed-success-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 40px 0;
+}
+
+.completed-success-rings {
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  background: #F0F9F7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+
+.completed-success-inner {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: #E8F5E9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.completed-success-icon {
+  width: 60px;
+  height: 60px;
+  color: #059669;
+}
+
+.completed-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #111;
+  margin: 0 0 12px 0;
+  text-align: center;
+  font-family: 'Manrope', sans-serif;
+}
+
+.completed-description {
+  font-size: 14px;
+  color: #666;
+  text-align: center;
+  margin: 0;
+  font-family: 'Manrope', sans-serif;
+}
+
+.completed-docs-button {
+  width: 100%;
+  padding: 14px 20px;
+  border: 1px solid #E5E7EB;
+  border-radius: 30px;
+  background: #FFFFFF;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #111;
+  font-family: 'Manrope', sans-serif;
+  margin: 20px 0;
+  transition: all 0.3s ease;
+}
+
+.completed-docs-button:hover {
+  background-color: #F9FAFB;
+  border-color: #D1D5DB;
+}
+
+.completed-docs-icon {
+  width: 18px;
+  height: 18px;
+  color: #666;
+}
+
+.completed-specs-section {
+  padding: 20px;
+  margin: 20px 20px 0 20px;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+  background-color: #FAFBFC;
+}
+
+.completed-project-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: #111;
+  margin: 0 0 8px 0;
+  text-align: left;
+  font-family: 'Bricolage Grotesque', sans-serif;
+}
+
+.completed-location {
+  font-size: 13px;
+  color: #666;
+  margin: 0 0 20px 0;
+  text-align: left;
+  font-family: 'Manrope', sans-serif;
+}
+
+.completed-details-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.completed-detail-item {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px solid #E5E7EB;
+}
+
+.completed-detail-item:last-child {
+  border-bottom: none;
+}
+
+.completed-detail-label {
+  font-size: 12px;
+  color: #666;
+  margin: 0;
+  text-align: left;
+  font-family: 'Manrope', sans-serif;
+}
+
+.completed-detail-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: #111;
+  margin: 0;
+  text-align: right;
+  font-family: 'Manrope', sans-serif;
+}
+
+.completed-cost-value {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-weight: 800;
+  font-size: 18px;
+  line-height: 100%;
+  letter-spacing: 0;
+  color: #3E3E3E;
+  margin: 0;
+  text-align: right;
+}
+
+
+/* ========================================
+   Milestone & Payments Section
+   ======================================== */
+
+.milestone-payments-section {
+  padding: 20px;
+  margin: 20px 20px 20px 20px;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+  background-color: #FAFBFC;
+}
+
+.milestone-title {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: #111;
+  margin: 0 0 20px 0;
+  text-align: left;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.milestone-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid #E5E7EB;
+}
+
+.milestone-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.milestone-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: #007E3E;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.milestone-icon svg {
+  width: 18px;
+  height: 18px;
+  color: white;
+}
+
+.milestone-content {
+  flex: 1;
+}
+
+.milestone-name {
+  font-family: 'Manrope', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: #111;
+  margin: 0 0 4px 0;
+  text-align: left;
+}
+
+.milestone-status {
+  font-family: 'Manrope', sans-serif;
+  font-size: 12px;
+  color: #007E3E;
+  margin: 0;
+  text-align: left;
+}
+
+.milestone-amount {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.milestone-price {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: #111;
+  margin: 0;
+  text-align: right;
+}
+
+.milestone-percentage {
+  font-family: 'Manrope', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: #007E3E;
+  margin: 0;
+  text-align: right;
+}
+
+
+/* ========================================
+   Defect Liability Period Section
+   ======================================== */
+
+.defect-liability-section {
+  padding: 20px;
+  margin: 20px 20px 20px 20px;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+  background-color: #FAFBFC;
+}
+
+.defect-header {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.defect-icon {
+  width: 32px;
+  height: 32px;
+  color: #007E3E;
+  background-color: #E8F5E9;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.defect-title-wrapper {
+  flex: 1;
+}
+
+.defect-title {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: #111;
+  margin: 0 0 4px 0;
+  text-align: left;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.defect-description {
+  font-family: 'Manrope', sans-serif;
+  font-size: 12px;
+  color: #666;
+  margin: 0;
+  text-align: left;
+  line-height: 1.4;
+}
+
+.defect-content {
+  display: grid;
+  grid-template-columns: auto auto 1fr 1fr;
+  grid-template-rows: auto auto;
+  gap: 16px;
+  padding: 16px;
+  background-color: #f5f4f0;
+  border: 1px solid #E5E5E5;
+  border-radius: 12px;
+  margin-bottom: 16px;
+}
+
+.defect-badge {
+  display: inline-block;
+  padding: 6px 12px;
+  width: 67px;
+  height: 28px;
+  border: 1.5px solid #007E3E;
+  border-radius: 100px;
+  background-color: #E8F5E9;
+  font-family: 'Manrope', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  color: #007E3E;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.defect-duration {
+  font-family: 'Manrope', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: #666;
+  grid-column: 2 / -1;
+  grid-row: 1;
+  text-align: right;
+}
+
+.defect-detail-item {
+  display: flex;
+  flex-direction: column;
+  grid-row: 2;
+}
+
+.defect-detail-item:nth-of-type(3) {
+  grid-column: 1 / 3;
+}
+
+.defect-detail-item:nth-of-type(4) {
+  grid-column: 3 / -1;
+}
+
+.defect-detail-label {
+  font-family: 'Manrope', sans-serif;
+  font-size: 11px;
+  color: #666;
+  margin: 0 0 4px 0;
+  text-align: left;
+}
+
+.defect-detail-value {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: #111;
+  margin: 0;
+  text-align: left;
+}
+
+.defect-service-button {
+  width: 100%;
+  padding: 14px 16px;
+  border: none;
+  border-radius: 8px;
+  background-color: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: all 0.3s ease;
+}
+
+.defect-service-button:hover {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+.defect-service-button svg {
+  width: 20px;
+  height: 20px;
+  color: #666;
+  flex-shrink: 0;
+}
+
+.defect-service-text {
+  flex: 1;
+}
+
+.defect-service-title {
+  font-family: 'Manrope', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: #111;
+  margin: 0 0 2px 0;
+  text-align: left;
+}
+
+.defect-service-desc {
+  font-family: 'Manrope', sans-serif;
+  font-size: 12px;
+  color: #666;
+  margin: 0;
+  text-align: left;
+}
+
+.defect-arrow {
+  width: 18px;
+  height: 18px;
+  color: #666;
+  flex-shrink: 0;
+}
+
+
+/* ========================================
+   Installed By Section
+   ======================================== */
+
+.installed-by-section {
+  padding: 20px;
+  margin: 20px 20px 20px 20px;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+  background-color: #FAFBFC;
+}
+
+.installed-by-title {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: #111;
+  margin: 0 0 16px 0;
+  text-align: left;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.vendor-info-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #E5E7EB;
+}
+
+.vendor-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background-color: #E8F5E9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: #007E3E;
+  flex-shrink: 0;
+}
+
+.vendor-details {
+  flex: 1;
+}
+
+.vendor-name-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.vendor-name {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: #111;
+  margin: 0;
+}
+
+.vendor-verified {
+  width: 16px;
+  height: 16px;
+  color: #007E3E;
+}
+
+.vendor-location {
+  font-family: 'Manrope', sans-serif;
+  font-size: 12px;
+  color: #666;
+  margin: 0;
+  text-align: left;
+}
+
+.vendor-rating {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+  white-space: nowrap;          /* stops "(126)" and "yrs exp" wrapping */
+  gap: 6px;
+  background-color: #FFF8E1;
+  padding: 0 12px;
+  border-radius: 100px;
+  flex-shrink: 0;
+  width: auto;                  /* was 86px */
+  min-height: 31px;             /* was fixed height: 31px */
+}
+
+.vendor-rating svg {
+  width: 16px;
+  height: 16px;
+}
+
+.rating-star {
+  font-size: 16px;
+}
+
+.rating-value {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: #F59E0B;
+  margin: 0;
+}
+
+.view-vendor-profile-btn {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1.5px solid #007E3E;
+  border-radius: 24px;
+  background-color: transparent;
+  color: #007E3E;
+  font-family: 'Manrope', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 16px;
+  transition: all 0.3s ease;
+}
+
+.view-vendor-profile-btn:hover {
+  background-color: #007E3E;
+  color: white;
+}
+
+.feedback-section {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #E5E7EB;
+  text-align: center;
+}
+
+.feedback-title {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: #111;
+  margin: 0 0 6px 0;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.feedback-description {
+  font-family: 'Manrope', sans-serif;
+  font-size: 12px;
+  color: #666;
+  margin: 0 0 12px 0;
+}
+
+.star-rating {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.star-rating .star {
+  width: 24px;
+  height: 24px;
+  color: #D1D5DB;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.star-rating .star:hover,
+.star-rating .star.active {
+  color: #F59E0B;
+}
+
+
+/* ========================================
+   Menu Button
+   ======================================== */
+
+.menu-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background-color: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #111827;
+  flex-shrink: 0;
+  transition: all 0.3s ease;
+}
+
+.menu-btn:hover {
+  background-color: #F3F4F6;
+}
+
+.menu-btn svg {
+  width: 18px;
+  height: 18px;
+  color: #111827;
+}
+
+.completed-project-menu-wrapper {
+  position: relative;
+}
+
+.completed-project-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  background-color: white;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  min-width: 200px;
+  z-index: 1000;
+  margin-top: 4px;
+}
+
+.completed-project-menu-item {
+  width: 100%;
+  padding: 12px 16px;
+  border: none;
+  background-color: transparent;
+  text-align: left;
+  cursor: pointer;
+  font-family: 'Manrope', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  color: #111;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: all 0.2s ease;
+}
+
+.completed-project-menu-item:hover {
+  background-color: #F9FAFB;
+}
+
+.completed-project-menu-item:first-child {
+  border-radius: 12px 12px 0 0;
+}
+
+.completed-project-menu-item:last-child {
+  border-radius: 0 0 12px 12px;
+}
+
+.completed-project-menu-item svg {
+  width: 18px;
+  height: 18px;
+  color: #111;
+  flex-shrink: 0;
+}
+
+
+/* ========================================
+   DLP Service Request Modal
+   ======================================== */
+
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+  padding: 20px;
+}
+
+.modal-content {
+  background-color: var(--color-bg-white);
+  border-radius: 20px;
+  width: 100%;
+  max-width: 720px;
+  max-height: none;
+  overflow-y: visible;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 20px 20px 12px 20px;
+  border-bottom: 1px solid #E5E7EB;
+}
+
+.modal-title {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin: 0 0 4px 0;
+  text-align: left;
+}
+
+.modal-subtitle {
+  font-family: 'Manrope', sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--color-text-secondary);
+  margin: 0;
+  text-align: left;
+}
+
+.modal-close-btn {
+  width: 36px;
+  height: 36px;
+  border: none;
+  background-color: #F3F4F6;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+.modal-close-btn:hover {
+  background-color: #E5E7EB;
+}
+
+.modal-close-btn svg {
+  width: 18px;
+  height: 18px;
+  color: var(--color-text-secondary);
+}
+
+.modal-body {
+  padding: 16px 20px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.form-label {
+  font-family: 'Manrope', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin: 0;
+  text-align: left;
+}
+
+.form-select {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid #D1D5DB;
+  border-radius: 12px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 14px;
+  color: var(--color-text-primary);
+  background-color: var(--color-bg-white);
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 18px;
+  padding-right: 40px;
+}
+
+.form-select option {
+  padding: 12px 16px;
+  background-color: var(--color-bg-white);
+  color: var(--color-text-primary);
+  font-family: 'Manrope', sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  border: none;
+}
+
+.form-select option:hover {
+  background-color: #F3F4F6;
+}
+
+.form-select option:checked {
+  background: linear-gradient(#E8F5E9, #E8F5E9);
+  background-color: #E8F5E9;
+  color: #007E3E;
+  font-weight: 600;
+}
+
+.form-select:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.1);
+}
+
+.form-textarea {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid #D1D5DB;
+  border-radius: 12px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 14px;
+  color: var(--color-text-primary);
+  background-color: var(--color-bg-white);
+  resize: vertical;
+  min-height: 70px;
+  line-height: 1.5;
+}
+
+.form-textarea::placeholder {
+  color: #9CA3AF;
+}
+
+.form-textarea:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.1);
+}
+
+.file-upload-area {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1.5px dashed #007E3E;
+  border-radius: 12px;
+  background-color: #F0F9F7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  position: relative;
+}
+
+.file-upload-area:hover {
+  background-color: #E8F5F1;
+  border-color: #006B34;
+}
+
+.upload-icon {
+  width: 20px;
+  height: 20px;
+  color: #007E3E;
+  margin-bottom: 2px;
+  padding: 8px;
+}
+
+.upload-text {
+  font-family: 'Manrope', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: #111;
+  margin: 0;
+}
+
+.upload-subtext {
+  font-family: 'Manrope', sans-serif;
+  font-size: 11px;
+  color: #666;
+  margin: 0;
+}
+
+.file-input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.modal-footer {
+  padding: 16px 20px;
+  border-top: 1px solid #E5E7EB;
+}
+
+.modal-submit-btn {
+  width: 100%;
+  padding: 14px 20px;
+  background-color: var(--color-primary);
+  color: var(--color-bg-white);
+  border: none;
+  border-radius: 12px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.3s ease;
+}
+
+.modal-submit-btn:hover {
+  background-color: var(--color-primary-dark);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(5, 150, 105, 0.3);
+}
+
+.modal-submit-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* ========================================
+   DLP Modal Files List
+   ======================================== */
+
+.files-list {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.file-item {
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  background-color: #F9FAFB;
+  border: 1px solid #E5E7EB;
+  border-radius: 8px;
+  gap: 10px;
+}
+
+.file-icon {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #F3F4F6;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.file-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.file-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.file-name {
+  font-family: 'Manrope', sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  color: #111;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-size {
+  font-family: 'Manrope', sans-serif;
+  font-size: 11px;
+  color: #999;
+  margin: 2px 0 0 0;
+}
+
+.file-remove-btn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  background-color: transparent;
+  border-radius: 4px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #DC2626;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.file-remove-btn:hover {
+  background-color: #FEE2E2;
+}
+
+.file-remove-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ========================================
+   Vendor Rating Modal
+   ======================================== */
+
+.vendor-rating-modal {
+  max-width: 750px;
+}
+
+.vendor-info-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px;
+  background-color: #FFFFFF;
+  border-radius: 12px;
+  margin-bottom: 12px;
+  justify-content: space-between;
+  border: 1px solid #E5E7EB;
+}
+
+.vendor-avatar-large {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background-color: #E8F5E9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: #007E3E;
+  flex-shrink: 0;
+}
+
+.vendor-info-text {
+  flex: 1;
+}
+
+.vendor-name-large {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: #111;
+  margin: 0 0 4px 0;
+  text-align: left;
+}
+
+.vendor-location-rating {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.location-icon {
+  width: 14px;
+  height: 14px;
+  color: #007E3E;
+  flex-shrink: 0;
+}
+
+.location-text {
+  font-family: 'Manrope', sans-serif;
+  font-size: 12px;
+  color: #666;
+}
+
+.vendor-rating-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background-color: #FFF8E1;
+  padding: 4px 10px;
+  border-radius: 100px;
+  width: fit-content;
+  flex-shrink: 0;
+}
+
+.vendor-rating-badge svg {
+  width: 12px;
+  height: 12px;
+}
+
+.vendor-rating-badge span {
+  font-family: 'Manrope', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  color: #FFA500;
+}
+
+.experience-section {
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.experience-title {
+  font-family: 'Manrope', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: #111;
+  margin: 0 0 2px 0;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.experience-subtitle {
+  font-family: 'Manrope', sans-serif;
+  font-size: 11px;
+  color: #666;
+  margin: 0;
+}
+
+.rating-stars {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.rating-star {
+  width: 36px;
+  height: 36px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.rating-star:hover {
+  transform: scale(1.1);
+}
+
+.char-count {
+  font-family: 'Manrope', sans-serif;
+  font-size: 10px;
+  color: #999;
+  text-align: right;
+  margin-top: 4px;
+}
+
+/* ========================================
+   Cancel Reason Section
+   ======================================== */
+
+.cancel-reason-section {
+  padding: 20px;
+  margin: 20px 20px 20px 20px;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+  background-color: #FAFBFC;
+}
+
+.cancel-reason-header {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.cancel-reason-title-wrapper {
+  flex: 1;
+}
+
+.cancel-reason-title {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: #111;
+  margin: 0;
+  text-align: left;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.cancel-reason-content {
+  padding: 16px;
+  background-color: white;
+  border-radius: 12px;
+  /* border: 1px solid #E5E7EB; */
+}
+
+.cancel-reason-name {
+  font-family: 'Manrope', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: #111;
+  margin: 0 0 8px 0;
+  text-align: left;
+}
+
+.cancel-reason-description {
+  font-family: 'Manrope', sans-serif;
+  font-size: 13px;
+  color: #666;
+  margin: 0;
+  text-align: left;
+  line-height: 1.5;
+}
+
+.repost-requirements-btn {
+  width: calc(100% - 40px);
+  padding: 14px 20px;
+  background-color: var(--color-primary);
+  color: white;
+  border: none;
+  border-radius: 30px;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 600;
+  font-family: 'Manrope', sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 20px 20px 20px 20px;
+  transition: all 0.3s ease;
+}
+
+.repost-requirements-btn:hover {
+  background-color: var(--color-primary-dark);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(5, 150, 105, 0.3);
+}
+
+/* ========================================
+   Experience Feedback Container
+   ======================================== */
+
+.experience-feedback-container {
+  padding: 16px;
+  background-color: white;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+  margin-bottom: 16px;
+  text-align: center;
+}
+
+.experience-feedback-container .experience-title {
+  margin: 0 0 4px 0;
+}
+
+.experience-feedback-container .experience-subtitle {
+  margin-bottom: 12px;
+}
+
+.experience-feedback-container .rating-stars {
+  margin-bottom: 12px;
+}
+
+.feedback-textarea {
+  margin-top: 12px;
+}

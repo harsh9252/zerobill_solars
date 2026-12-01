@@ -1,0 +1,1219 @@
+/* ==========================================================================
+   CustomerTheme.css
+   Makes the CUSTOMER dashboard use the exact same styling system as the VENDOR
+   dashboard (VendorDashboard / VendorLeftSidebar / VendorMain / VendorOpportunities /
+   VendorProjects / VendorRightSidebar / VendorBottomNav / VendorMyAccount).
+
+   Only existing customer class names are restyled, so no JSX change is needed
+   (except the .mp-sticky / .dash-sticky wrappers in ProjectSection.jsx).
+   IMPORT ORDER: this file must be imported LAST (after Responsive.css and every
+   other customer css), same rule as VendorResponsive.css for the vendor side.
+
+   Vendor tokens used everywhere:
+     page bg  #F4F5F7        text #1F2933        muted #6B7280
+     card     white, radius 14, border 1px #ECEEF1, shadow 0 2px 10px rgba(0,0,0,.05)
+     divider  #F0F1F3        green #007E3E       green-soft #E6F4EC
+     amber    #F5A524        amber-soft #FFF3DC  navy #1B3A6B  navy-soft #E8ECF3
+     fonts    headings Bricolage Grotesque, body Manrope
+   Breakpoints (same as vendor): 1280 / 1100 / 800 / 400
+   ========================================================================== */
+
+:root {
+  --color-text-primary: #1F2933;
+  --color-text-secondary: #6B7280;
+  --color-bg-light: #F4F5F7;
+  --color-border-light: #F0F1F3;
+}
+
+/* ==========================================================================
+   Page + 3 column layout  (= .vd-page / .vd-layout)
+   ========================================================================== */
+body,
+.dashboard-container { background: #F4F5F7; }
+
+.dashboard-content {
+  --vd-left-width: 300px;
+  --vd-right-width: 360px;
+  display: flex;
+  gap: 16px;
+  padding: 20px 20px 0;
+  box-sizing: border-box;
+  background: #F4F5F7;
+  font-family: 'Manrope', sans-serif;
+  color: #1F2933;
+  min-height: 0;
+}
+
+.dashboard-content > .sidebar,
+.dashboard-content > .main-content,
+.dashboard-content > .right-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  max-height: none;
+  padding: 0 0 24px;               /* last card never gets cut */
+  overflow-x: hidden;
+  overflow-y: auto;                /* every column scrolls on its own */
+  scrollbar-width: thin;
+  scrollbar-color: #D1D5DB transparent;
+  background: transparent;
+  border: none;
+}
+
+.dashboard-content > .sidebar {
+  width: var(--vd-left-width);
+  flex: 0 0 var(--vd-left-width);
+  gap: 8px;                        /* left column: compact gap (.vd-left) */
+}
+
+.dashboard-content > .main-content {
+  flex: 1 1 auto;
+  width: auto;
+  scrollbar-width: none;           /* mid column: scrolls, no scrollbar (.vd-main) */
+  -ms-overflow-style: none;
+}
+.dashboard-content > .main-content::-webkit-scrollbar { display: none; }
+
+/* side room inside the scrolling column so card border / shadow is never clipped
+   by overflow-x (overflow-y:auto forces overflow-x to clip too) */
+.dashboard-content > .main-content {
+  --mp-gutter: 8px;
+  padding: 0 var(--mp-gutter) 24px;
+}
+
+.dashboard-content > .right-sidebar {
+  width: var(--vd-right-width);
+  flex: 0 0 var(--vd-right-width);
+}
+
+.dashboard-content > .sidebar::-webkit-scrollbar,
+.dashboard-content > .right-sidebar::-webkit-scrollbar { width: 6px; }
+.dashboard-content > .sidebar::-webkit-scrollbar-thumb,
+.dashboard-content > .right-sidebar::-webkit-scrollbar-thumb {
+  background: #D1D5DB;
+  border-radius: 6px;
+}
+
+/* cards inside a flex column must not shrink */
+.dashboard-content > .sidebar > *,
+.dashboard-content > .main-content > * { flex-shrink: 0; }
+
+/* the column gap now does the spacing, so drop the old margins */
+.main-content .top-tabs-section,
+.main-content .active-projects,
+.main-content .bids-activity,
+.main-content .my-projects-view,
+.main-content .sub-tabs-container,
+.main-content .projects-section { margin-bottom: 0; }
+
+.main-content .sub-tabs-container { padding: 0; }
+.main-content .projects-list,
+.main-content .bids-list { gap: 12px; }
+.project-card { margin-bottom: 0; }
+
+/* ==========================================================================
+   Shared card look  (= .vls-card / .vm-card / .vp-card / .ma-card / .vrs-card)
+   ========================================================================== */
+.sidebar-menu,
+.sidebar .stats-section,
+.right-sidebar .chats-section,
+.right-sidebar .milestone-section,
+.my-account-container,
+.profile-info-container,
+.language-settings-container,
+.dlp-container,
+.disputes-container,
+.help-container,
+.contact-container,
+.terms-container,
+.bid-detail-view,
+.bids-received-view,
+.finalize-confirmation-view,
+.ongoing-project-detail-view,
+.completed-project-detail-view,
+.vendor-profile-view,
+.account-content {
+  background: #fff;
+  border: 1px solid #ECEEF1;
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+}
+
+.account-section,
+.vendor-bid-card,
+.vendor-profile-card,
+.profile-section,
+.finalize-vendor-card,
+.finalize-token-card,
+.finalize-important-section,
+.completed-specs-section,
+.milestone-payments-section,
+.defect-liability-section,
+.installed-by-section,
+.cancel-reason-section,
+.details-card,
+.bid-timeline,
+.detail-section {
+  border: 1px solid #ECEEF1;
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+}
+
+.vendor-bid-card { padding: 14px; background: #fff; }
+
+/* ==========================================================================
+   Left sidebar  (= .vls-nav / .vls-nav-item)
+   Selectors start with ".sidebar" so they beat older css without !important.
+   ========================================================================== */
+.sidebar .sidebar-menu {
+  gap: 2px;
+  padding: 8px;
+  margin: 0;
+  overflow: visible;
+  border-radius: 16px;
+}
+
+.sidebar-menu .menu-item {
+  width: 100%;
+  gap: 10px;
+  min-height: 48px;
+  padding: 12px 12px;
+  border-radius: 8px;
+  background: transparent;
+  color: #4B5563;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.sidebar-menu .menu-item:hover {
+  background: #F3F4F6;
+  color: #4B5563;
+  border-radius: 8px;
+}
+
+.sidebar-menu .menu-item.active,
+.sidebar-menu .menu-item.active:hover {
+  width: 100%;
+  padding: 12px 12px;
+  border-radius: 8px;
+  background: #007E3E;
+  color: #fff;
+  font-weight: 500;
+}
+
+.sidebar-menu .menu-icon { width: 18px; height: 18px; flex-shrink: 0; }
+.sidebar-menu .menu-text { font-weight: 500; }
+
+/* stats = vendor stat card (.vls-revenue): 3 columns, centered, label on one line */
+.sidebar .stats-section {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  margin: 0;
+  padding: 10px 6px;
+  border-radius: 16px;
+}
+
+.sidebar .stats-section .stat-card {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 3px;
+  padding: 0 4px;
+  text-align: center;
+}
+
+.sidebar .stats-section .stat-card:not(:last-child)::after { background: #F0F1F3; }
+
+/* icon circle */
+.sidebar .stats-section .stat-icon,
+.sidebar .stats-section .stat-icon-wrapper,
+.sidebar .stats-section .stat-card > div:first-child {
+  width: 38px;
+  height: 38px;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.sidebar .stats-section .stat-icon svg,
+.sidebar .stats-section .stat-icon img,
+.sidebar .stats-section .stat-card > div:first-child svg,
+.sidebar .stats-section .stat-card > div:first-child img {
+  width: 19px;
+  height: 19px;
+}
+
+/* value */
+.sidebar .stats-section .stat-value,
+.sidebar .stats-section .stat-number,
+.sidebar .stats-section .stat-card > :nth-child(2) {
+  margin: 0;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #1F2933;
+  white-space: nowrap;
+}
+
+/* label */
+.sidebar .stats-section .stat-label,
+.sidebar .stats-section .stat-text,
+.sidebar .stats-section .stat-card > :nth-child(3) {
+  margin: 0;
+  font-family: 'Manrope', sans-serif;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.15;
+  color: #6B7280;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* CTA keeps its amber gradient, vendor button shape (pill, Manrope 13/700) */
+.sidebar .post-requirement-btn {
+  height: 44px;
+  margin: 0;
+  border-radius: 100px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   Main column: tabs, filters, cards
+   ========================================================================== */
+
+/* top tabs = .vo-tabs / .vo-tab */
+.top-tabs-section {
+  padding: 4px;
+  border: none;
+  border-radius: 100px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+  font-family: 'Manrope', sans-serif;
+}
+
+.top-tab {
+  height: 34px;
+  padding: 0;
+  border-radius: 100px;
+  background: transparent;
+  color: #4B5563;
+  font-family: 'Manrope', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+.top-tab:hover { background: transparent; color: #4B5563; border-radius: 100px; }
+.top-tab.active,
+.top-tab.active:hover { background: #007E3E; color: #fff; border-radius: 100px; }
+
+/* sub tabs = .vm-filter */
+.sub-tabs-container,
+.sub-tabs-section { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.sub-tab {
+  padding: 6px 14px;
+  border: 1px solid #E5E7EB;
+  border-radius: 100px;
+  background: #fff;
+  color: #4B5563;
+  font-family: 'Manrope', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sub-tab:hover { background: #fff; border-color: #BFE3CE; color: #007E3E; }
+.sub-tab.active,
+.sub-tab.active:hover {
+  background: #E6F4EC;
+  border-color: #BFE3CE;
+  color: #007E3E;
+  font-weight: 600;
+}
+
+/* project card = .vp-card */
+.project-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px 16px;
+  background: #fff;
+  border: 1px solid #ECEEF1;
+  border-left: 4px solid #007E3E;
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  font-family: 'Manrope', sans-serif;
+  text-align: left;
+}
+
+.project-card:hover { background: #fff; border-color: #ECEEF1; border-left-color: #007E3E; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05); }
+.project-card > * { flex-shrink: 0; }
+.project-card.awaiting-card,
+.project-card.awaiting-card:hover { border-left-color: #1B3A6B; }
+
+.project-header { margin: 0; gap: 10px; align-items: center; }
+
+/* icon box = .vm-icon-box */
+.project-icon,
+.bid-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+.project-icon { background: #E6F4EC; color: #007E3E; }
+.project-icon svg { width: 24px; height: 24px; color: #007E3E; }
+.awaiting-card .project-icon { background: #E8ECF3; color: #1B3A6B; }
+.awaiting-card .project-icon svg { color: #1B3A6B; }
+.bid-icon { background: #FFF3DC; color: #F5A524; }
+.bid-icon svg { width: 24px; height: 24px; color: #F5A524; }
+
+/* title / meta = .vp-title / .vp-meta */
+.project-name,
+.bid-name {
+  margin: 0;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: #1F2933;
+}
+.project-specs,
+.bid-specs {
+  margin: 2px 0 0;
+  font-family: 'Manrope', sans-serif;
+  font-size: 12px;
+  color: #6B7280;
+}
+
+/* bid-name -> bid-specs: tight spacing (less gap between title and meta line) */
+.bid-name {
+  margin: 0;
+  line-height: 1;
+}
+.bid-specs {
+  margin: -4px 0 0;
+  line-height: 1.1;
+}
+
+/* status badge = .vo-status */
+.status-badge,
+.bid-status {
+  width: auto;
+  height: auto;
+  padding: 4px 8px;
+  border-radius: 100px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+.status-badge.in-progress { background: #E6F4EC; color: #007E3E; }
+.status-badge.awaiting    { background: #E8ECF3; color: #1B3A6B; }
+.bid-status.under-review  { background: #FFF3DC; color: #F5A524; }
+
+/* progress = .vp-progress-* / .vp-bar */
+.progress-section { margin: 0; }
+.progress-label-row { margin-bottom: 6px; }
+.progress-label { font-size: 12px; font-weight: 400; color: #6B7280; }
+.progress-value { font-size: 12px; font-weight: 800; color: #007E3E; }
+.project-card .progress-bar,
+.progress-section .progress-bar { height: 8px; border-radius: 100px; background: #E9EEF0; }
+.project-card .progress-fill,
+.progress-section .progress-fill { border-radius: 100px; background: #007E3E; transition: width 0.4s ease; }
+
+/* bids row = .vm-avatar / .vm-bids-pill */
+.bids-section { gap: 8px; }
+.avatar {
+  width: 20px;
+  height: 20px;
+  margin: 0 0 0 -5px;
+  border: 2px solid #fff;
+  background: #9CA3AF;
+  font-size: 10px;
+  font-weight: 700;
+}
+.avatar:first-child { margin-left: 0; }
+.avatar-plus {
+  width: auto;
+  height: auto;
+  margin: 0 0 0 -4px;
+  padding: 2px 8px;
+  border: none;
+  border-radius: 100px;
+  background: #F5A524;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.bids-count { font-size: 12px; color: #6B7280; }
+.bids-amount { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; color: #1F2933; }
+
+/* bid card (under review) = .vm-card with amber accent */
+.bid-card {
+  gap: 10px;
+  padding: 14px;
+  background: #fff;
+  border: 1px solid #ECEEF1;
+  border-left: 4px solid #F5A524;
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+}
+.bid-card:hover { box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05); }
+.bid-capacity-label { font-size: 11px; color: #6B7280; }
+.bid-capacity-value { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; color: #007E3E; }
+
+/* buttons = .vm-btn (38px pill, Manrope 14/700) */
+.finalize-btn,
+.ask-question-btn,
+.accept-continue-btn,
+.view-vendor-profile-btn {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 100px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+}
+.finalize-btn { flex: 1; border: none; background: #007E3E; color: #fff; }
+.ask-question-btn { flex: 0 0 32%; border: 1.5px solid #007E3E; background: #fff; color: #007E3E; }
+.bid-actions { gap: 10px; }
+
+/* ==========================================================================
+   My Projects: heading + tabs stay fixed (sticky), cards scroll under them.
+   Needs the .mp-sticky wrapper around .my-projects-header + .sub-tabs-container
+   in ProjectSection.jsx. main-content is the (outer) scroll container.
+   ========================================================================== */
+.main-content .my-projects-view {
+  display: block;
+  overflow: visible;               /* sticky needs no clipping ancestor */
+}
+
+.main-content .mp-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  margin: 0 calc(-1 * var(--mp-gutter, 0px));        /* cover the side gutter */
+  padding: 4px var(--mp-gutter, 0px) 14px;
+  background: #F4F5F7;             /* page bg so cards never show through */
+}
+
+.main-content .mp-sticky .my-projects-header { margin: 0 0 12px; padding: 0; }
+.main-content .mp-sticky .view-title { margin: 0; }
+
+.main-content .mp-sticky .sub-tabs-container {
+  position: static;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}
+
+/* cards list: room on top/bottom so the first/last card shadow is not cut */
+.main-content .my-projects-view .bids-list,
+.main-content .my-projects-view .projects-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 4px 0 24px;
+}
+
+/* ==========================================================================
+   Dashboard home: Bids Activity / Active Projects  (tabs -> cards spacing)
+   .bids-activity wraps its own sub-tabs + cards, so the main-content column
+   gap does not reach inside it. Give it its own gap.
+   ========================================================================== */
+.main-content .bids-activity,
+.main-content .active-projects {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;                       /* sub-tabs -> first card */
+}
+
+.main-content .bids-activity .sub-tabs-container { margin: 0; padding: 0; }
+
+.main-content .bids-activity .bids-list,
+.main-content .active-projects .projects-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;                       /* card -> card */
+  margin: 0;
+  padding: 4px 0 8px;              /* top/bottom shadow not clipped */
+}
+
+/* Dashboard home: top tabs (Active Projects / Bids Activity) + sub tabs stay fixed.
+   Needs the .dash-sticky wrapper in ProjectSection.jsx (one block = no offset guessing). */
+.main-content .dash-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 calc(-1 * var(--mp-gutter, 0px)) -12px;  /* -12px cancels the bottom padding in the flow */
+  padding: 4px var(--mp-gutter, 0px) 12px;
+  background: #F4F5F7;             /* cards never show through */
+}
+
+.main-content .dash-sticky .top-tabs-section { margin: 0; }
+
+.main-content .dash-sticky .sub-tabs-container {
+  position: static;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}
+
+/* ==========================================================================
+   Right sidebar  (= .vrs-card)
+   ========================================================================== */
+.right-sidebar .chats-section,
+.right-sidebar .milestone-section { border-radius: 14px; }
+
+.right-sidebar .chats-section { padding: 0; }
+.right-sidebar .section-header,
+.right-sidebar .chats-section .section-header { padding: 16px; border-bottom: 1px solid #F0F1F3; }
+.right-sidebar .section-title { font-family: 'Bricolage Grotesque', sans-serif; font-size: 16px; font-weight: 700; color: #1F2933; }
+.right-sidebar .view-all { font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 700; color: #007E3E; }
+.right-sidebar .view-all svg { width: 10px; height: 10px; }
+
+.right-sidebar .chats-list { padding: 6px 8px 8px; }
+
+/* Chats header -> list: one single divider, no extra gap.
+   Older css (ChatsSection / Responsive) adds a second short line (title underline
+   or ::after) and extra margin/padding between header and list, so reset them. */
+.dashboard-content > .right-sidebar .chats-section .section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 14px 16px;
+  border: none;
+  border-bottom: 1px solid #F0F1F3;     /* the only line */
+}
+
+.dashboard-content > .right-sidebar .chats-section .section-header::before,
+.dashboard-content > .right-sidebar .chats-section .section-header::after,
+.dashboard-content > .right-sidebar .chats-section .section-title::before,
+.dashboard-content > .right-sidebar .chats-section .section-title::after {
+  content: none;
+  display: none;
+}
+
+.dashboard-content > .right-sidebar .chats-section .section-title {
+  margin: 0;
+  padding: 0;
+  border: none;
+  line-height: 1.2;
+}
+
+.dashboard-content > .right-sidebar .chats-section .chats-list {
+  margin: 0;
+  padding: 6px 8px 8px;
+  border: none;
+  gap: 0;
+  scrollbar-width: thin;
+  scrollbar-color: #D1D5DB transparent;
+}
+
+.dashboard-content > .right-sidebar .chats-section .chats-list::before {
+  content: none;
+  display: none;
+}
+
+.right-sidebar .chat-item {
+  gap: 12px;
+  padding: 10px 8px;
+  border-bottom: none;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  opacity: 1;
+}
+.right-sidebar .chat-item:hover { background: #F7F8F9; opacity: 1; }
+.right-sidebar .chat-avatar { width: 36px; height: 36px; background: #E6F4EC; color: #007E3E; font-size: 12px; font-weight: 700; }
+.right-sidebar .chat-name { font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 700; color: #1F2933; }
+.right-sidebar .chat-message { font-size: 11px; font-weight: 400; color: #6B7280; }
+.right-sidebar .chat-message strong { font-weight: 700; color: #6B7280; }
+.right-sidebar .chat-time { font-size: 11px; color: #6B7280; }
+.right-sidebar .chat-badge { min-width: 18px; height: 18px; padding: 0 4px; border-radius: 100px; font-size: 10px; }
+
+.right-sidebar .milestone-main,
+.right-sidebar .milestone-steps { border: 1px solid #ECEEF1; border-radius: 14px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04); }
+.right-sidebar .due-amount-box { border-radius: 14px; }
+
+/* the right-sidebar css forces full-width/hidden rules on small screens; keep chats/milestone visible */
+.right-sidebar .chats-section,
+.right-sidebar .milestone-section { display: block; }
+
+/* ==========================================================================
+   Messages  (= .vmsg-list-card / .vmsg-chat-card / .vmsg-filter / .vmsg-item)
+   ========================================================================== */
+.chat-list-sidebar,
+.chat-view-main {
+  background: #fff;
+  border: none;
+  border-radius: 16px;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.05);
+}
+.chat-list-sidebar { padding: 14px; }
+.chat-list-title { font-family: 'Bricolage Grotesque', sans-serif; font-size: 17px; font-weight: 700; letter-spacing: 0.3px; }
+.chat-list-search-btn { width: 32px; height: 32px; border-radius: 8px; background: #E6F4EC; color: #007E3E; }
+
+.chat-tab {
+  padding: 6px 14px;
+  border: 1px solid #E5E7EB;
+  background: #fff;
+  color: #6B7280;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.chat-tab:hover { border-color: #007E3E; color: #6B7280; }
+.chat-tab.active,
+.chat-tab.active:hover { border-color: #007E3E; background: #007E3E; color: #fff; }
+
+.chat-list-item { height: auto; padding: 11px 10px; border-radius: 8px; }
+.chat-list-item:hover { background: #F7F8F9; }
+.chat-list-item.active { background: #007E3E; border: none; border-radius: 8px; }
+.chat-vendor-name { font-size: 13px; font-weight: 700; }
+.chat-preview { font-size: 11.5px; color: #6B7280; }
+
+.chat-view-header { border-bottom: 1px solid #F0F1F3; border-radius: 16px 16px 0 0; }
+.vendor-bubble { border-radius: 14px 14px 4px 14px; }
+.user-bubble { border-radius: 14px 14px 14px 4px; background: #F3F4F6; }
+.chat-input { border-radius: 100px; height: 40px; padding-top: 0; padding-bottom: 0; }
+.chat-send-btn { width: 40px; height: 40px; }
+
+/* ==========================================================================
+   Unified headers: ONE look for every detail-view header
+   .bid-detail-header-section  (bid detail, project details, ongoing, completed,
+                                cancelled, installed-by photos)
+   .bids-received-header       (bids received, finalize / confirm & proceed)
+   .vendor-profile-header      (vendor profile)
+   Prefixed with .dashboard-content so they beat the per-view overrides
+   (.ongoing-project-detail-view .bid-detail-header-section etc.)
+   ========================================================================== */
+.dashboard-content .bid-detail-header-section,
+.dashboard-content .bids-received-header,
+.dashboard-content .vendor-profile-header {
+  position: sticky;                /* header stays fixed while the content scrolls */
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 14px 16px;
+  flex-shrink: 0;
+  background: #fff;                /* content never shows through */
+  border: none;
+  border-bottom: 1px solid #F0F1F3;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* back button */
+.dashboard-content .bid-detail-back-btn,
+.dashboard-content .bids-received-header .back-btn,
+.dashboard-content .vendor-profile-header .back-btn {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #E5E7EB;
+  border-radius: 50%;
+  background: transparent;
+  color: #1F2933;
+  cursor: pointer;
+}
+.dashboard-content .bid-detail-back-btn svg,
+.dashboard-content .bids-received-header .back-btn svg,
+.dashboard-content .vendor-profile-header .back-btn svg { width: 20px; height: 20px; color: #1F2933; }
+
+/* title + subtitle wrapper */
+.dashboard-content .bid-detail-header-content,
+.dashboard-content .bids-received-header .header-info,
+.dashboard-content .vendor-profile-title-section {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+}
+
+/* title */
+.dashboard-content .bid-detail-header-content .bid-detail-heading,
+.dashboard-content .bids-received-header .header-title,
+.dashboard-content .vendor-profile-header .vendor-profile-title {
+  margin: 0;
+  padding: 0;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #1F2933;
+  text-align: left;
+}
+
+/* subtitle */
+.dashboard-content .bid-detail-header-content .bid-detail-location,
+.dashboard-content .bid-detail-header-content .bid-detail-subheading,
+.dashboard-content .bids-received-header .header-subtitle,
+.dashboard-content .vendor-profile-header .vendor-profile-subtitle {
+  margin: 2px 0 0;
+  padding: 0;
+  font-family: 'Manrope', sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.3;
+  color: #6B7280;
+  text-align: left;
+}
+
+/* 3-dot menu button + its wrapper */
+.dashboard-content .bid-detail-menu-btn,
+.dashboard-content .bids-received-header .menu-btn,
+.dashboard-content .vendor-profile-header .vendor-profile-menu-btn,
+.dashboard-content .bid-detail-header-section .menu-btn {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #1F2933;
+  cursor: pointer;
+}
+.dashboard-content .bid-detail-menu-btn svg,
+.dashboard-content .bids-received-header .menu-btn svg,
+.dashboard-content .vendor-profile-header .vendor-profile-menu-btn svg,
+.dashboard-content .bid-detail-header-section .menu-btn svg { width: 18px; height: 18px; color: #1F2933; }
+
+.dashboard-content .bid-detail-menu-wrapper,
+.dashboard-content .completed-project-menu-wrapper,
+.dashboard-content .vendor-profile-menu-wrapper { position: relative; flex-shrink: 0; }
+
+/* views that had their own outer padding: header must sit flush with the card edge,
+   so move the padding onto the content instead */
+.dashboard-content .bids-received-view,
+.dashboard-content .vendor-profile-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 0 0 16px;
+}
+.dashboard-content .bids-received-view > :not(.bids-received-header),
+.dashboard-content .vendor-profile-view > :not(.vendor-profile-header) {
+  margin-left: 16px;
+  margin-right: 16px;
+}
+.dashboard-content .bids-received-view > .bids-controls { margin-bottom: 0; }
+.dashboard-content .bid-detail-content-section { padding-top: 16px; }
+
+/* ==========================================================================
+   Mobile bottom navigation  (= VendorBottomNav .vbn)
+   ========================================================================== */
+.mobile-bottom-nav { display: none; }
+
+@media (max-width: 800px) {
+  .mobile-bottom-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: fixed;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    width: calc(100% - 24px);
+    max-width: 460px;
+    padding: 10px 14px;
+    gap: 0;
+    box-sizing: border-box;
+    background: #FFFFFF;
+    border: none;
+    border-radius: 100px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14), 0 2px 8px rgba(0, 0, 0, 0.06);
+    backdrop-filter: none;
+    z-index: 90;               /* below header (100) and modals */
+  }
+
+  .mobile-bottom-nav .mobile-nav-item {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    height: 48px;
+    max-width: 76px;
+    padding: 0;
+    border: none;
+    border-radius: 100px;
+    background: transparent;
+    color: #7A7F87;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+
+  .mobile-bottom-nav .mobile-nav-item svg { width: 26px; height: 26px; color: currentColor; }
+  .mobile-bottom-nav .mobile-nav-item:hover { background: transparent; }
+
+  .mobile-bottom-nav .mobile-nav-item.active,
+  .mobile-bottom-nav .mobile-nav-item.active:hover { background: #E3F1E9; color: #007E3E; }
+  .mobile-bottom-nav .mobile-nav-item.active svg { color: #007E3E; }
+
+  /* "+" post-requirement button: keeps its place, vendor sizing */
+  .mobile-bottom-nav .mobile-nav-item.mobile-nav-add {
+    flex: 0 0 48px;
+    width: 48px;
+    height: 48px;
+    max-width: none;
+    background: #007E3E;
+    color: #fff;
+    box-shadow: none;
+    transform: none;
+  }
+  .mobile-bottom-nav .mobile-nav-item.mobile-nav-add svg { width: 24px; height: 24px; color: #fff; }
+
+  /* bottom nav replaces the left sidebar menu (= .vls-nav hidden at <= 800) */
+  .dashboard-content .sidebar-menu { display: none !important; }
+}
+
+@media (min-width: 801px) {
+  .mobile-bottom-nav { display: none !important; }
+  .dashboard-content .sidebar-menu { display: flex !important; }   /* menu stays on tablets */
+}
+
+/* ==========================================================================
+   <= 1280 : small laptop  (same numbers as VendorResponsive)
+   ========================================================================== */
+@media (max-width: 1280px) {
+  .dashboard-content {
+    --vd-left-width: 260px;
+    --vd-right-width: 300px;
+    gap: 14px;
+    padding: 16px 16px 0;
+  }
+  .dashboard-header { padding: 8px 18px; }
+}
+
+/* ==========================================================================
+   <= 1100 : tablet  -> 2 columns, right sidebar goes below (same as vendor)
+   Here the PAGE scrolls (columns have overflow visible), so no side gutter is
+   needed and the sticky block sticks to the top of the window.
+   If you have a fixed/sticky top header, set --dash-header-h to its height,
+   e.g.  .dashboard-container { --dash-header-h: 60px; }
+   ========================================================================== */
+@media (max-width: 1100px) {
+  .dashboard-container {
+    height: auto !important;
+    min-height: 100vh;
+    overflow: visible !important;
+  }
+
+  .dashboard-content {
+    --vd-left-width: 240px;
+    display: grid;
+    grid-template-columns: var(--vd-left-width) minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-rows: max-content;
+    align-content: start;
+    gap: 14px;
+    padding: 16px 16px 24px;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .dashboard-content > .sidebar,
+  .dashboard-content > .main-content,
+  .dashboard-content > .right-sidebar {
+    width: auto;
+    flex: none;
+    height: auto !important;
+    max-height: none !important;
+    min-height: auto;
+    overflow: visible !important;
+    padding-bottom: 0;
+  }
+
+  .dashboard-content > .main-content { --mp-gutter: 0px; }
+
+  .main-content .mp-sticky,
+  .main-content .dash-sticky { top: var(--dash-header-h, 0px); }
+
+  .dashboard-content > .right-sidebar {
+    grid-column: 1 / -1;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
+  }
+
+  /* the right sidebar already shows milestone, so hide the duplicate mobile card */
+  .mobile-milestone-section { display: none !important; }
+}
+
+/* ==========================================================================
+   <= 800 : single column  (same as vendor)
+   ========================================================================== */
+@media (max-width: 800px) {
+  body { padding-bottom: 0 !important; }                       /* spacing is added once, below */
+  .dashboard-container { padding-bottom: 0 !important; }
+  .dashboard-footer { margin-bottom: 0 !important; }
+
+  .dashboard-content {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px 12px calc(96px + env(safe-area-inset-bottom, 0px));   /* clears the bottom nav once */
+    gap: 12px;
+  }
+
+  .dashboard-content > .sidebar,
+  .dashboard-content > .main-content,
+  .dashboard-content > .right-sidebar { gap: 12px; }
+
+  .dashboard-content > .sidebar { gap: 8px; }
+
+  .dashboard-content > .right-sidebar { grid-template-columns: minmax(0, 1fr); }
+
+  /* stats card -> main content: tight spacing (only the grid gap is left) */
+  .dashboard-content { row-gap: 2px; }
+
+  .dashboard-content > .sidebar,
+  .dashboard-content > .main-content {
+    margin-top: 0;
+    margin-bottom: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .sidebar .stats-section { margin-bottom: 0; }
+
+  .main-content > :first-child,
+  .main-content .dash-sticky,
+  .main-content .mp-sticky,
+  .main-content .top-tabs-section { margin-top: 0; }
+
+  .main-content .dash-sticky,
+  .main-content .mp-sticky { padding-top: 0; }
+
+  .dashboard-header { padding: 8px 14px; gap: 10px; }
+
+  .top-tabs-section { flex-direction: row; flex-wrap: nowrap; }
+  .top-tab { font-size: 12px; letter-spacing: 0; border-radius: 100px; }
+  .top-tab.active { border-radius: 100px; }
+
+  .ask-question-btn { flex: 0 0 38%; }
+  .bid-actions { flex-direction: row; flex-wrap: wrap; }
+
+  /* My Projects: tabs in one swipeable row so the sticky block stays short */
+  .main-content .mp-sticky { padding-bottom: 12px; }
+  .main-content .mp-sticky .sub-tabs-container {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .main-content .mp-sticky .sub-tabs-container::-webkit-scrollbar { display: none; }
+  .main-content .mp-sticky .sub-tab { flex-shrink: 0; white-space: nowrap; }
+
+  .main-content .dash-sticky .sub-tabs-container {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .main-content .dash-sticky .sub-tabs-container::-webkit-scrollbar { display: none; }
+  .main-content .dash-sticky .sub-tab { flex-shrink: 0; white-space: nowrap; }
+}
+
+/* ==========================================================================
+   <= 600 / <= 400 : phones  (same as vendor)
+   ========================================================================== */
+@media (max-width: 600px) {
+  .dashboard-content { padding: 10px 10px calc(96px + env(safe-area-inset-bottom, 0px)); }
+  .project-card,
+  .bid-card { padding: 12px; }
+  .project-header { flex-wrap: nowrap; }
+  .status-badge { width: auto; margin-top: 0; }
+  .sub-tab { padding: 6px 12px; font-size: 12px; }
+  .sub-tabs-container { flex-wrap: wrap; overflow: visible; }
+  .vendor-bid-card { padding: 12px; }
+  .bid-actions { flex-wrap: wrap; }
+  .ask-question-btn { flex: 0 0 40%; }
+}
+
+@media (max-width: 400px) {
+  .dashboard-header { padding: 6px 10px; }
+  .mobile-bottom-nav { padding: 8px 10px; }
+  .mobile-bottom-nav .mobile-nav-item { height: 44px; }
+  .mobile-bottom-nav .mobile-nav-item svg { width: 24px; height: 24px; }
+  .mobile-bottom-nav .mobile-nav-item.mobile-nav-add { flex-basis: 44px; width: 44px; height: 44px; }
+}
+
+/* landscape phones: less height */
+@media (max-width: 800px) and (max-height: 480px) and (orientation: landscape) {
+  .mobile-bottom-nav { bottom: 6px; padding: 4px 10px; }
+  .mobile-bottom-nav .mobile-nav-item { height: 38px; }
+}
+
+/* ==========================================================================
+   Due Amount box (right sidebar milestone card)
+   label left + amount right, full-width "Pay Now ->" pill underneath.
+   ========================================================================== */
+.right-sidebar .due-amount-box {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 8px;
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  text-align: left;
+  background: #FFF8EC;
+  border: 1.5px solid #F5C15A;
+  border-radius: 20px;
+  box-shadow: none;
+}
+
+.right-sidebar .due-amount-box .due-label {
+  grid-column: 1;
+  margin: 0;
+  font-family: 'Manrope', sans-serif;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  text-transform: uppercase;
+  color: #6B6B6B;
+}
+
+.right-sidebar .due-amount-box .due-value {
+  grid-column: 2;
+  margin: 0;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #3E3E3E;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.right-sidebar .due-amount-box .pay-btn {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 32px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 100px;
+  background: radial-gradient(50% 50% at 50% 50%, #FFE2AB 0%, #F7B53A 100%);
+  color: #3E3E3E;
+  font-family: 'Manrope', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* arrow after "Pay Now" (remove this rule if your JSX already has an arrow icon) */
+.right-sidebar .due-amount-box .pay-btn::after {
+  content: "\2192";
+  font-size: 13px;
+  line-height: 1;
+}
+
+
+/* ==========================================================================
+   Fixed (sticky) detail headers
+   "overflow: clip" keeps the rounded corners but, unlike hidden/auto, does not
+   turn the card into a scroll container, so the sticky header sticks to the
+   real scroller (.main-content on desktop, the page on tablet/mobile).
+   ========================================================================== */
+.dashboard-content .bid-detail-view,
+.dashboard-content .bids-received-view,
+.dashboard-content .vendor-profile-view {
+  overflow: hidden;                /* fallback for old browsers */
+  overflow: clip;
+}
+.dashboard-content .vendor-profile-view { height: auto; }
+
+@media (max-width: 1100px) {
+  /* page scrolls here: stick below the top bar (set --dash-header-h if it is sticky) */
+  .dashboard-content .bid-detail-header-section,
+  .dashboard-content .bids-received-header,
+  .dashboard-content .vendor-profile-header { top: var(--dash-header-h, 0px); }
+
+  .dashboard-content .ongoing-project-detail-view,
+  .dashboard-content .completed-project-detail-view {
+    max-height: none;
+    overflow: hidden;
+    overflow: clip;
+  }
+}
+
+/* ==========================================================================
+   Bid timeline: sab dots same size, vertical line dots ke exact center mein
+   (Dashboard.css mein completed/current dot bade the aur line left:6px par thi)
+   ========================================================================== */
+.bid-timeline { --tl-dot: 16px; }
+
+.dashboard-content .bid-timeline .timeline-item {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding-bottom: 14px;
+}
+.dashboard-content .bid-timeline .timeline-item:last-child { padding-bottom: 0; }
+
+/* sab states (pending / completed / current) ka size ek jaisa */
+.dashboard-content .bid-timeline .timeline-dot,
+.dashboard-content .bid-timeline .timeline-item.completed .timeline-dot,
+.dashboard-content .bid-timeline .timeline-item.current .timeline-dot {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  flex: 0 0 var(--tl-dot);
+  width: var(--tl-dot);
+  height: var(--tl-dot);
+  min-width: var(--tl-dot);
+  margin: 2px 0 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+
+/* line: dot ke neeche se agle dot ke upar tak, dot ke center par */
+.dashboard-content .bid-timeline .timeline-item:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  left: calc(var(--tl-dot) / 2 - 1px);   /* 2px line ka center = dot ka center */
+  top: calc(var(--tl-dot) + 2px);
+  bottom: -2px;
+  width: 2px;
+  height: auto;
+  transform: none;
+}

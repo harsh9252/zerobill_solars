@@ -1,0 +1,249 @@
+/* ========================================
+   Dashboard Sidebar Styles
+   ======================================== */
+
+.sidebar {
+  width: 360px;
+  background-color: var(--color-bg-light);
+  border-right: none;
+  padding: 24px 12px;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+/* Menu */
+.sidebar-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-bottom: 28px;
+  background-color: var(--color-bg-white);
+  border-radius: 16px;
+  overflow: visible;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  border: 1.5px solid #e5e7eb;
+  padding: 6px;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  background: none;
+  border: none;
+  border-left: none;
+  border-bottom: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  transition: all 0.3s ease;
+  font-family: var(--font-primary);
+  margin: 0;
+  width: 100%;
+}
+
+.menu-item:last-child {
+  border-bottom: none;
+}
+
+.menu-item:hover {
+  background-color: var(--color-bg-light);
+  color: var(--color-text-primary);
+  border-radius: 12px;
+}
+
+.menu-item.active {
+  background-color: var(--color-primary);
+  color: var(--color-bg-white);
+  border-left: none;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  border-radius: 12px;
+  padding: 12px 18px;
+  margin: 0;
+  width: auto;
+}
+
+.menu-icon {
+  font-size: 20px;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.menu-text {
+  font-weight: 500;
+}
+
+/* ---------- Stats Section ----------
+   Scoped under .sidebar so it wins over the duplicate
+   .stats-section / .stat-* rules in CustomerDashboard.css */
+.sidebar .stats-section {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin-bottom: 2px;
+  padding: 24px 8px 20px;
+  background-color: var(--color-bg-white);
+  border: none;
+  border-radius: 24px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  overflow: visible;
+  min-height: 0;
+}
+
+.sidebar .stats-section .stat-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: center;
+  padding: 0 6px;
+  min-width: 0;
+  flex: none;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  transition: none;
+}
+
+.sidebar .stats-section .stat-card:hover {
+  background: transparent;
+  border-color: transparent;
+}
+
+/* vertical divider between cards */
+.sidebar .stats-section .stat-card:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 8%;
+  height: 84%;
+  width: 1px;
+  background-color: #F0F1F3;
+}
+
+/* round icon holder */
+.sidebar .stats-section .stat-icon {
+  width: clamp(36px, 3.6vw, 46px);
+  height: clamp(36px, 3.6vw, 46px);
+  padding: 0;
+  margin: 0 0 10px;
+  border-radius: 50%;
+  background-color: #F5F3F0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(16px, 1.7vw, 22px);   /* emoji fallback size */
+  line-height: 1;
+  stroke-width: 0;
+}
+
+.sidebar .stats-section .stat-icon img,
+.sidebar .stats-section .stat-icon svg {
+  width: 60%;
+  height: 60%;
+  padding: 0;
+  object-fit: contain;
+}
+
+.sidebar .stats-section .stat-value {
+  margin: 0 0 6px;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: clamp(13px, 1.3vw, 16px);
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+}
+
+.sidebar .stats-section .stat-label {
+  margin: 0;
+  font-family: 'Manrope', sans-serif;
+  font-size: clamp(9px, 0.9vw, 11px);
+  line-height: 1.3;
+  color: var(--color-text-secondary);
+}
+
+/* Post Button */
+.post-requirement-btn {
+  width: 100%;
+  padding: 14px 16px;
+  background: radial-gradient(50% 50% at 50% 50%, #FFE2AB 0%, #F7B53A 100%);
+  color: #3E3E3E;
+  border: none;
+  border-radius: 26px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.post-requirement-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(247, 181, 58, 0.4);
+}
+
+/* ========================================
+   Responsive
+   ======================================== */
+/* Sidebar must go full width when the layout stacks (fixes empty space on the right) */
+@media (max-width: 1024px) {
+  .dashboard-content .sidebar {
+    width: 100%;
+    max-width: 100%;
+    flex-shrink: 1;
+    padding: 16px;
+    overflow: visible;
+  }
+}
+
+@media (max-width: 768px) {
+  .dashboard-content .sidebar { padding: 12px; }
+}
+
+@media (max-width: 480px) {
+  .dashboard-content .sidebar { padding: 8px; }
+}
+
+@media (max-width: 1200px) {
+  .sidebar .stats-section { padding: 18px 4px 16px; }
+  .sidebar .stats-section .stat-card { padding: 0 4px; }
+}
+
+@media (max-width: 1024px) {
+  /* sidebar is full width here, so there is room to breathe */
+  .sidebar .stats-section {
+    display: grid;
+    overflow: visible;
+    padding: 22px 8px 18px;
+  }
+  .sidebar .stats-section .stat-icon { width: 46px; height: 46px; font-size: 22px; }
+  .sidebar .stats-section .stat-value { font-size: 15px; }
+  .sidebar .stats-section .stat-label { font-size: 11px; }
+}
+
+@media (max-width: 480px) {
+  .sidebar .stats-section { padding: 16px 2px 14px; border-radius: 20px; }
+  .sidebar .stats-section .stat-card { padding: 0 3px; }
+  .sidebar .stats-section .stat-icon { width: 38px; height: 38px; font-size: 18px; margin-bottom: 8px; }
+  .sidebar .stats-section .stat-value { font-size: 13px; }
+  .sidebar .stats-section .stat-label { font-size: 10px; }
+}
+
+@media (max-width: 360px) {
+  .sidebar .stats-section .stat-icon { width: 34px; height: 34px; }
+  .sidebar .stats-section .stat-value { font-size: 12px; }
+  .sidebar .stats-section .stat-label { font-size: 9px; }
+}

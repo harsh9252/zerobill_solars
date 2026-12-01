@@ -1,0 +1,462 @@
+/* ==========================================================================
+   Responsive.css
+   Layout-only overrides. Colors, fonts, radii and shadows are untouched.
+   Import this LAST (after every other stylesheet), e.g. in index.js / App.jsx:
+     import './Responsive.css';
+   Breakpoints: 1440 / 1200 / 1024 / 768 / 640 / 480 / 360
+   ========================================================================== */
+
+/* ---------- Global safety ---------- */
+img, svg, video { max-width: 100%; }
+html, body { overflow-x: hidden; }
+
+/* ==========================================================================
+   <= 1440px  (small desktops / laptops)
+   ========================================================================== */
+@media (max-width: 1440px) {
+  .sidebar,
+  .right-sidebar { width: 300px; }
+  .vendor-detail-card { width: 65%; }
+  .chat-list-sidebar { width: 280px; }
+}
+
+/* ==========================================================================
+   <= 1200px
+   ========================================================================== */
+@media (max-width: 1200px) {
+  .sidebar,
+  .right-sidebar { width: 260px; }
+  .stats-section { gap: 8px; padding: 12px 8px; }
+  .vendor-detail-card { width: 80%; }
+  .chat-list-sidebar { width: 250px; margin-left: 12px; margin-right: 12px; }
+  .chat-view-main { margin-right: 12px; }
+}
+
+/* ==========================================================================
+   <= 1024px  (tablets / landscape)
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .dashboard-container { height: auto; min-height: 100vh; overflow: visible; }
+  .dashboard-content { flex-direction: column; overflow: visible; }
+
+  .sidebar,
+  .right-sidebar,
+  .main-content {
+    width: 100%;
+    max-height: none;
+    height: auto;
+    overflow: visible;
+  }
+  .right-sidebar { display: none; }              /* mobile milestone card / overlay replaces it */
+
+  /* Mobile milestone: rounded card like the main content */
+  .mobile-milestone-section {
+    background-color: var(--color-bg-white);
+    border: 1.5px solid #e5e7eb;
+    border-radius: 16px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    padding: 12px;
+    margin: 0 16px 12px;
+    overflow: hidden;
+  }
+
+  .main-content { padding: 8px 16px 16px; }      /* reduced top space */
+  .dashboard-content .sidebar { padding-bottom: 4px; }
+  .sidebar .stats-section { margin-bottom: 8px; }
+
+  .my-account-container,
+  .profile-info-container,
+  .language-settings-container { max-width: 720px; margin-left: auto; margin-right: auto; }
+
+  .vendor-detail-card { width: 100%; max-width: 100%; }
+
+  /* Post requirement form */
+  .form-question { font-size: 24px; line-height: 1.2; }
+}
+
+/* ==========================================================================
+   <= 768px  (large phones / small tablets)
+   ========================================================================== */
+@media (max-width: 768px) {
+  .main-content { padding: 4px 12px 12px; }
+  .mobile-milestone-section { margin: 0 12px 10px; border-radius: 16px; }
+
+  body { padding-bottom: 96px; }                 /* room for floating bottom nav */
+
+  /* ----- Header ----- */
+  .dashboard-header { padding: 8px 12px; gap: 8px; }
+  .header-right { gap: 8px; }
+
+  /* ----- Containers that used fixed heights ----- */
+  .dlp-container,
+  .disputes-container { min-height: 0; max-height: none; }
+  .help-container { min-height: 70vh; }
+  .my-account-container { max-height: none; padding: 20px 12px; }
+
+  /* ----- My Account ----- */
+  .account-title {
+    font-size: 22px;
+    margin: 0 -12px 20px -12px;
+    padding: 0 12px 12px 12px;
+  }
+  .account-section { padding: 16px; margin-bottom: 20px; }
+  .section-title { margin: 0 -16px 12px -16px; padding: 0 16px 10px 16px; }
+  .vendor-switch-card {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 20px;
+    margin: 20px 0;
+  }
+  .vendor-switch-btn { width: 100%; }
+
+  /* ----- Profile / Language ----- */
+  .profile-info-container,
+  .language-settings-container { padding: 20px 12px; }
+  .profile-header { margin: 0 -12px 20px -12px; padding: 0 12px 12px 12px; }
+  .profile-title,
+  .language-title { font-size: 20px; }
+  .language-settings-container .language-header {
+    margin: 0 -12px 16px -12px;
+    padding: 0 12px 12px 12px;
+    width: calc(100% + 24px);
+  }
+  .language-settings-container .languages-list { width: 100%; max-height: 55vh; }
+  .profile-picture { width: 96px; height: 96px; }
+
+  /* ----- Chat section ----- */
+  .messages-container { flex-direction: column; height: auto; }
+  .chat-list-sidebar {
+    width: auto;
+    max-height: 320px;
+    margin: 12px;
+  }
+  .chat-items-list { max-height: 240px; }
+  .chat-view-main {
+    margin: 0 12px 12px 12px;
+    max-height: none;
+    min-height: 60vh;
+  }
+  .chat-view-header { padding: 12px 14px; }
+  .chat-messages { padding: 14px; }
+  .msg-bubble { max-width: 85%; }
+  .chat-input-area { padding: 12px 14px; }
+  .vendor-detail-card { padding: 12px 14px; }
+  .vendor-specs-row { gap: 8px; }
+  .vendor-benefits { gap: 8px; }
+
+  /* ----- Annual maintenance ----- */
+  .amc-progress-row { gap: 12px; }
+  .amc-progress-track { flex-basis: 55%; }
+  .amc-bid-monthly { font-size: 22px; }
+  .amc-bid-actions { flex-wrap: wrap; }
+  .amc-bid-btn.outline { flex: 1 1 40%; }
+  .amc-bid-btn.solid { flex: 1 1 55%; }
+
+  /* ----- Modals (DLP / disputes / project / vendor rating) ----- */
+  .dlp-overlay,
+  .modal-overlay,
+  .cancel-modal-overlay { padding: 12px; align-items: flex-end; }
+  .dlp-modal,
+  .modal-content,
+  .cancel-modal {
+    max-width: 100%;
+    max-height: 92vh;
+    border-radius: 20px 20px 16px 16px;
+  }
+  .modal-content,
+  .cancel-modal { overflow-y: auto; }
+  .dlp-modal-header { padding: 16px 16px 12px; }
+  .dlp-modal-body { padding: 12px 16px 20px; }
+  .dlp-modal .dlp-modal-title { font-size: 18px; }
+  .vendor-rating-modal { max-width: 100%; }
+  .rating-stars { gap: 10px; }
+
+  /* ----- Success screens ----- */
+  .dlp-success,
+  .payment-success-container,
+  .cancel-success-container { padding: 16px; overflow-y: auto; }
+  .dlp-success .dlp-success-title,
+  .payment-success-title,
+  .cancel-success-title { font-size: 22px; }
+  .payment-success-message,
+  .cancel-success-message {
+    font-size: 16px;
+    line-height: 26px;
+    margin-bottom: 28px;
+  }
+  .payment-success-content,
+  .cancel-success-content { padding: 24px 16px; }
+  .dlp-success-btn { max-width: 100%; margin-top: 28px; }
+
+  /* ----- Disputes ----- */
+  .disputes-title { font-size: 18px; }
+  .details-body { padding: 12px; }
+  .details-row { flex-wrap: wrap; font-size: 13px; }
+  .resolved-box { flex-wrap: wrap; }
+
+  /* ----- Bid detail / details views ----- */
+  .bid-detail-request-title { font-size: 20px; }
+  .bid-detail-content-section { max-height: none; }
+  .timeline-header { flex-wrap: wrap; }
+  .recommendation-stats { grid-template-columns: 1fr; }
+
+  /* ----- Bids received / vendor cards ----- */
+  .bids-received-view { padding: 14px; }
+  .bids-controls { flex-wrap: wrap; gap: 8px; }
+  .sort-menu { min-width: 200px; max-width: calc(100vw - 32px); }
+  .bid-price-section { flex-wrap: wrap; gap: 6px; }
+  .features-row { gap: 10px; }
+
+  /* ----- Vendor profile ----- */
+  .vendor-profile-view { padding: 14px; }
+  .vendor-header-top { flex-wrap: wrap; gap: 12px; }
+  .vendor-profile-stats { flex-wrap: wrap; padding: 12px 0; }
+  .vendor-profile-stats .stat-item {
+    flex: 1 1 45%;
+    border-right: none;
+    padding-right: 0;
+  }
+  .reviews-summary { flex-direction: column; gap: 16px; }
+  .rating-display { width: 100%; }
+  .bar { min-width: 0; }
+  .certification-badge { width: auto; min-width: 100px; padding: 6px 12px; }
+  .vendor-profile-actions { flex-wrap: wrap; }
+  .action-btn { flex: 1 1 100%; }
+  .gallery { gap: 8px; }
+
+  /* ----- Finalize view ----- */
+  .finalize-confirmation-view { max-height: none; border-radius: 16px; }
+  .finalize-confirmation-view .bids-received-header { padding: 12px 14px; }
+  .finalize-confirmation-view .project-menu-dropdown { right: 12px; min-width: 180px; }
+  .finalize-vendor-card { padding: 16px; }
+  .finalize-price-section { flex-wrap: wrap; gap: 6px; }
+  .finalize-features { gap: 10px; flex-direction: row; }
+  .finalize-specs { flex-direction: row; }
+
+  /* ----- Ongoing / completed project detail ----- */
+  .ongoing-project-detail-view,
+  .completed-project-detail-view { max-height: none; border-radius: 16px; }
+  .ongoing-project-detail-view .bid-detail-header-section,
+  .completed-project-detail-view .bid-detail-header-section { padding: 12px 14px; }
+  .ongoing-project-detail-content,
+  .completed-project-content { margin: 12px; padding: 14px; border-radius: 16px; }
+  .completed-specs-section,
+  .milestone-payments-section,
+  .defect-liability-section,
+  .installed-by-section,
+  .cancel-reason-section { margin: 12px; padding: 14px; }
+  .completed-success-rings { width: 128px; height: 128px; }
+  .completed-success-inner { width: 96px; height: 96px; }
+  .completed-title { font-size: 20px; }
+  .repost-requirements-btn { width: calc(100% - 24px); margin: 12px; font-size: 14px; }
+  .completed-project-menu,
+  .project-menu-dropdown { max-width: calc(100vw - 32px); }
+
+  /* Defect liability grid -> two columns */
+  .defect-content { grid-template-columns: 1fr 1fr; padding: 12px; }
+  .defect-badge { grid-column: 1; grid-row: 1; }
+  .defect-duration { grid-column: 2; grid-row: 1; }
+  .defect-detail-item:nth-of-type(3) { grid-column: 1; grid-row: 2; }
+  .defect-detail-item:nth-of-type(4) { grid-column: 2; grid-row: 2; }
+
+  /* ----- Post requirement ----- */
+  .form-section { padding-left: 0; padding-right: 0; }
+  .capacity-options { flex-direction: column; }
+  .capacity-input-group { padding: 8px; }
+  .location-map { height: 160px; }
+  .upload-area { padding: 24px 16px; }
+  .success-title { font-size: 22px; }
+}
+
+/* ==========================================================================
+   <= 640px
+   ========================================================================== */
+@media (max-width: 640px) {
+  /* Help & support chat */
+  .help-container { min-height: 75vh; border-radius: 12px; }
+  .help-message-row { max-width: 92%; }
+  .help-header,
+  .contact-header,
+  .terms-header,
+  .dlp-header,
+  .disputes-header { padding: 12px; gap: 8px; }
+
+  /* DLP header: allow the "Raise" button to wrap under the title if needed */
+  .dlp-header { flex-wrap: wrap; }
+  .dlp-container .dlp-title { font-size: 16px; }
+  .dlp-raise-btn { padding: 8px 14px; font-size: 12px; }
+
+  /* Tabs: scroll horizontally rather than overflow */
+  .dlp-tabs,
+  .disputes-tabs {
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 12px 12px 6px;
+  }
+  .dlp-tabs::-webkit-scrollbar,
+  .disputes-tabs::-webkit-scrollbar { display: none; }
+  .dlp-tab,
+  .disputes-tab { flex-shrink: 0; white-space: nowrap; font-size: 13px; padding: 8px 14px; }
+  .dlp-list,
+  .disputes-list { padding: 8px 12px 14px; }
+
+  .contact-form,
+  .terms-content { padding: 12px; }
+  .contact-container .contact-title,
+  .terms-container .terms-title,
+  .disputes-container .disputes-title { font-size: 18px; }
+
+  /* Cards */
+  .dlp-card,
+  .dlp-project-option,
+  .amc-card,
+  .amc-project-card,
+  .dispute-card { padding: 12px; }
+  .amc-card-row { flex-wrap: wrap; }
+  .amc-renew-option { padding: 12px; }
+  .amc-bid-card { padding: 12px; }
+
+  /* Evidence list stacks */
+  .evidence-item { min-width: 100%; }
+
+  /* Vendor bid card */
+  .vendor-bid-card { padding: 16px; }
+  .bid-actions { flex-direction: column; }
+  .ask-question-btn,
+  .finalize-btn { width: 100%; flex: 1 1 auto; }
+  .bid-price { font-size: 26px; }
+  .finalize-price { font-size: 26px; }
+
+  /* Vendor profile */
+  .vendor-profile-stats .stat-item { flex: 1 1 100%; }
+  .vendor-profile-name { font-size: 16px; }
+
+  /* Review / detail text */
+  .detail-main-text { font-size: 14px; }
+  .detail-icon { width: 32px; height: 36px; padding: 6px; }
+  .review-item-icon,
+  .review-document-item i,
+  .review-notes-item i { width: 32px; height: 36px; }
+
+  /* Milestone steps */
+  .milestone-item { flex-wrap: wrap; }
+  .milestone-amount { align-items: flex-start; width: 100%; padding-left: 44px; }
+
+  /* Post requirement */
+  .post-requirement-form { padding: 0 16px 20px; }
+  .form-question { font-size: 20px; }
+  .property-type-options,
+  .solution-type-options { gap: 8px; }
+  .location-current-btn { padding: 12px 14px; font-size: 13px; }
+}
+
+/* ==========================================================================
+   <= 480px  (phones)
+   ========================================================================== */
+@media (max-width: 480px) {
+  .main-content { padding: 2px 8px 10px; }
+  .mobile-milestone-section { margin: 0 8px 8px; padding: 10px; }
+
+  .account-title { font-size: 20px; }
+  .menu-item-content span { font-size: 13px; }
+  .vendor-switch-content h3 { font-size: 18px; }
+  .vendor-switch-content p { font-size: 13px; }
+
+  .profile-title,
+  .language-title { font-size: 18px; }
+  .language-settings-container .language-name { font-size: 15px; }
+  .language-continue-btn,
+  .save-changes-btn { padding: 14px 20px; font-size: 15px; }
+
+  .chat-list-sidebar { margin: 8px; padding: 12px; }
+  .chat-view-main { margin: 0 8px 8px 8px; }
+  .chat-view-avatar { width: 38px; height: 38px; }
+  .chat-send-btn { width: 40px; height: 40px; }
+  .msg-text { font-size: 13px; }
+  .vendor-price { font-size: 18px; }
+  .vendor-price-section { flex-wrap: wrap; }
+
+  .amc-progress-row { flex-direction: column; align-items: stretch; gap: 6px; }
+  .amc-progress-track { flex-basis: auto; width: 100%; }
+  .amc-bid-row { flex-wrap: wrap; }
+  .amc-bid-btn.outline,
+  .amc-bid-btn.solid { flex: 1 1 100%; }
+
+  .dlp-modal-header,
+  .dlp-modal-body { padding-left: 12px; padding-right: 12px; }
+  .dlp-modal .custom-dropdown-trigger { height: 44px; }
+  .dlp-upload { padding: 18px 12px; }
+
+  .completed-cost-value { font-size: 16px; }
+  .defect-content { grid-template-columns: 1fr; }
+  .defect-badge,
+  .defect-duration,
+  .defect-detail-item:nth-of-type(3),
+  .defect-detail-item:nth-of-type(4) { grid-column: 1; grid-row: auto; text-align: left; }
+
+  .rating-big { font-size: 28px; }
+  .rating-stars { gap: 8px; }
+  .rating-star { width: 30px; height: 30px; }
+
+  .success-circle,
+  .cancel-success-circle { width: 68px; height: 68px; }
+  .success-circle svg,
+  .cancel-success-circle svg { width: 38px; height: 38px; }
+  .payment-success-btn,
+  .cancel-success-btn { max-width: 100%; }
+}
+
+/* ==========================================================================
+   <= 360px  (very small phones)
+   ========================================================================== */
+@media (max-width: 360px) {
+  .dlp-container .dlp-title,
+  .disputes-container .disputes-title,
+  .help-container .help-title { font-size: 15px; }
+  .dlp-raise-btn { padding: 8px 12px; }
+  .help-bubble { font-size: 11px; }
+  .vendor-switch-card { padding: 16px; }
+  .finalize-vendor-card,
+  .vendor-bid-card { padding: 12px; }
+  .bid-price,
+  .finalize-price { font-size: 22px; }
+  .certification-badge { min-width: 0; font-size: 10px; padding: 5px 10px; }
+  .action-btn { font-size: 11px; }
+}
+
+/* ==========================================================================
+   Short viewports (landscape phones): keep modals and overlays scrollable
+   ========================================================================== */
+@media (max-height: 500px) {
+  .dlp-modal,
+  .modal-content,
+  .cancel-modal { max-height: 96vh; overflow-y: auto; }
+  .dlp-success,
+  .payment-success-container,
+  .cancel-success-container { align-items: flex-start; overflow-y: auto; }
+}
+
+/* ==========================================================================
+   Touch devices: comfortable tap targets, no sticky hover transforms
+   ========================================================================== */
+@media (hover: none) and (pointer: coarse) {
+  .menu-item,
+  .sub-tab,
+  .top-tab,
+  .dlp-tab,
+  .disputes-tab,
+  .chat-tab,
+  .sort-option,
+  .project-menu-item,
+  .completed-project-menu-item { min-height: 40px; }
+
+  .post-requirement-btn:hover,
+  .form-continue-btn:hover,
+  .form-submit-btn:hover,
+  .language-continue-btn:hover,
+  .save-changes-btn:hover,
+  .accept-continue-btn:hover,
+  .cancel-modal-submit:hover,
+  .modal-submit-btn:hover,
+  .repost-requirements-btn:hover { transform: none; }
+}

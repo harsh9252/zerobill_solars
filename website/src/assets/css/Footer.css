@@ -1,0 +1,279 @@
+.footer {
+  background-color: #0a3d2a;
+  color: #ffffff;
+  padding: 60px 50px;
+  margin: 50px;
+  border-radius: 20px;
+  font-family: 'Inter', sans-serif;
+}
+
+.footer-container {
+  max-width: 1600px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 80px;
+}
+
+.footer-left {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.footer-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo-image {
+  width: 50px;
+  height: 50px;
+  object-fit: contain;
+}
+
+.logo-text-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.footer .logo-text-main {
+  font-size: 18px;
+  font-weight: 800;
+  color: #ffffff !important;
+  font-family: 'Inter', sans-serif;
+  letter-spacing: 0.5px;
+}
+
+.footer .logo-bills {
+  color: #ffffff !important;
+}
+
+.footer .logo-text-sub {
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffffff !important;
+  font-family: 'Inter', sans-serif;
+  letter-spacing: 0.3px;
+}
+
+.footer-description {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #ffffff !important;
+  margin: 0;
+}
+
+.footer-social {
+  display: flex;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.social-icon {
+  width: 40px;
+  height: 40px;
+  background-color: rgba(255, 255, 255, 0.1);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff !important;
+  transition: all 0.3s ease;
+  text-decoration: none;
+}
+
+.social-icon:hover {
+  background-color: #0dab3a;
+  transform: translateY(-2px);
+}
+
+.footer-links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+}
+
+.footer-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.footer-title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  margin: 0;
+  color: #ffffff !important;
+}
+
+.footer-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.footer-list li {
+  margin: 0;
+}
+
+.footer-list a {
+  color: #ffffff !important;
+  text-decoration: none;
+  font-size: 14px;
+  transition: color 0.3s ease;
+  display: block;
+}
+
+.footer-list a:hover {
+  color: #0dab3a;
+}
+
+.reach-list {
+  gap: 16px;
+}
+
+.reach-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  color: #ffffff !important;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.reach-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #0dab3a;
+}
+
+@media (max-width: 1024px) {
+  .footer {
+    padding: 50px 30px;
+    margin: 30px;
+  }
+
+  .footer-container {
+    grid-template-columns: 1fr;
+    gap: 50px;
+  }
+
+  .footer-links {
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+  }
+}
+
+@media (max-width: 768px) {
+  .footer {
+    padding: 40px 20px;
+    margin: 20px;
+  }
+
+  .footer-container {
+    gap: 40px;
+  }
+
+  .footer-left {
+    gap: 20px;
+  }
+
+  .logo-image {
+    width: 44px;
+    height: 44px;
+  }
+
+  .logo-text-main {
+    font-size: 16px;
+  }
+
+  .logo-text-sub {
+    font-size: 10px;
+  }
+
+  .footer-description {
+    font-size: 13px;
+  }
+
+  .footer-description br {
+    display: none;
+  }
+
+  .social-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .footer-links {
+    grid-template-columns: 1fr;
+    gap: 30px;
+  }
+
+  .footer-title {
+    font-size: 12px;
+  }
+
+  .footer-list a,
+  .reach-item {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 480px) {
+  .footer {
+    padding: 30px 15px;
+    margin: 15px;
+    border-radius: 16px;
+  }
+
+  .footer-container {
+    gap: 30px;
+  }
+
+  .logo-image {
+    width: 40px;
+    height: 40px;
+  }
+
+  .logo-text-main {
+    font-size: 15px;
+  }
+
+  .logo-text-sub {
+    font-size: 9px;
+  }
+
+  .footer-description {
+    font-size: 12px;
+  }
+
+  .social-icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .footer-social {
+    gap: 12px;
+  }
+
+  .footer-title {
+    font-size: 11px;
+  }
+
+  .footer-list a,
+  .reach-item {
+    font-size: 12px;
+  }
+
+  .reach-icon {
+    width: 14px;
+    height: 14px;
+  }
+}

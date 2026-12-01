@@ -1,0 +1,917 @@
+/* =====================================================================
+   B2BMyMarketplace.css
+   My Marketplace flow: review, bids received, submit bid, finalize, payment.
+   Base styles B2BDashboard.css (b2b-page, b2b-overlay, b2b-modal...) aur
+   vendor ki vm-* classes se aati hain.
+   ===================================================================== */
+
+/* ---------- Page header extras ---------- */
+.b2b-page-headtext {
+  flex: 1;
+  min-width: 0;
+}
+
+.b2b-page-sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #6B7280;
+  overflow-wrap: anywhere;
+}
+
+.b2b-body > .vm-card,
+.b2b-body > .b2b-section {
+  flex-shrink: 0;
+}
+
+.b2b-footer {
+  display: flex;
+  gap: 10px;
+  padding: 0 16px 16px;
+}
+
+.b2b-footer .vm-btn.outline { flex: 0 0 38%; }
+.b2b-footer .vm-btn.solid { flex: 1; }
+.b2b-footer .vm-btn.wide { flex: 1 1 100%; }
+
+/* ---------- Section cards ---------- */
+.b2b-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #ECEEF1;
+  border-radius: 14px;
+  background: white;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+}
+
+.b2b-section-label {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: #6B7280;
+}
+
+.b2b-sep {
+  height: 1px;
+  background: #F0F1F3;
+}
+
+.b2b-more-info {
+  margin: 6px 0 0;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: #1F2933;
+}
+
+.b2b-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.b2b-row.top {
+  align-items: flex-start;
+}
+
+.b2b-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.b2b-row-text b {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: #1F2933;
+}
+
+.b2b-row-text small {
+  font-size: 12px;
+  color: #6B7280;
+  line-height: 1.5;
+}
+
+.b2b-icon-box {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #E6F4EC;
+  color: #007E3E;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.b2b-icon-box svg { width: 18px; height: 18px; }
+.b2b-icon-box.sm { width: 32px; height: 32px; }
+
+.b2b-person {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #E6F4EC;
+  color: #007E3E;
+  font-weight: 700;
+  object-fit: cover;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.b2b-avatar-sq {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: #E6F4EC;
+  color: #007E3E;
+  font-size: 15px;
+  font-weight: 700;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vm-bookmark.big.ring {
+  width: 36px;
+  height: 36px;
+  border: 1.5px solid #F5A524;
+}
+
+/* Documents */
+.b2b-docs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.b2b-doc {
+  width: 76px;
+  height: 76px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: linear-gradient(135deg, #BFD7EA, #6FA3D8);
+}
+
+.b2b-doc.more {
+  background: #E6F4EC;
+  color: #007E3E;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.b2b-doc-more-icon {
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+}
+
+.b2b-doc-more-icon svg { width: 100%; height: 100%; }
+
+.b2b-notes {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.b2b-notes .b2b-row-text b { font-size: 14px; }
+
+/* ---------- Bidding details ---------- */
+.b2b-bid-top,
+.b2b-bid-price-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.b2b-amount {
+  margin: 0;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 30px;
+  font-weight: 800;
+  color: #1F2933;
+}
+
+.b2b-badge {
+  padding: 4px 10px;
+  border-radius: 100px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+.b2b-badge.pending { background: #FFF3DC; color: #F5A524; }
+.b2b-badge.lost { background: #F3F4F6; color: #4B5563; }
+.b2b-badge.won { background: #E6F4EC; color: #007E3E; }
+
+.b2b-level {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 1px solid #ECEEF1;
+  border-radius: 6px;
+  background: white;
+  font-size: 10px;
+  font-weight: 700;
+  color: #4B5563;
+}
+
+.b2b-level svg {
+  width: 11px;
+  height: 11px;
+  color: #F5B400;
+}
+
+/* Requirement lines (brand / price chips) */
+.b2b-req {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.b2b-req-total {
+  font-size: 12px;
+  font-weight: 700;
+  color: #007E3E;
+  white-space: nowrap;
+}
+
+.b2b-pchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.b2b-pchip {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #F3F4F6;
+  font-size: 11px;
+  color: #4B5563;
+}
+
+.b2b-pchip b {
+  font-weight: 700;
+  color: #1F2933;
+}
+
+.b2b-pchip.more {
+  background: #E6F4EC;
+  border: 1px solid #BFE3CE;
+  color: #007E3E;
+  font-weight: 700;
+}
+
+/* ---------- Lists ---------- */
+.b2b-row-price {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  color: #1F2933;
+}
+
+/* ---------- Bids received ---------- */
+.b2b-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.b2b-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 100px;
+  background: #E6F4EC;
+  color: #1F2933;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.b2b-verified-icon {
+  width: 15px;
+  height: 15px;
+  color: #007E3E;
+  display: inline-flex;
+}
+
+.b2b-verified-icon svg { width: 100%; height: 100%; }
+
+.b2b-sort-wrap { position: relative; }
+
+.b2b-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid #E5E7EB;
+  border-radius: 100px;
+  background: white;
+  font-family: 'Manrope', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1F2933;
+  cursor: pointer;
+}
+
+.b2b-sort-icon {
+  width: 12px;
+  height: 12px;
+  display: inline-flex;
+}
+
+.b2b-sort-icon svg { width: 100%; height: 100%; }
+
+.b2b-sort-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 220px;
+  padding: 12px 14px;
+  background: white;
+  border: 1px solid #ECEEF1;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  z-index: 30;
+}
+
+.b2b-sort-title {
+  margin: 0 0 6px;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.b2b-sort-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 9px 0;
+  border: none;
+  background: transparent;
+  font-family: 'Manrope', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1F2933;
+  cursor: pointer;
+}
+
+.b2b-radio {
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid #9CA3AF;
+  border-radius: 50%;
+  background: white;
+  flex-shrink: 0;
+}
+
+.b2b-radio.on {
+  border-color: #007E3E;
+  background: #007E3E;
+  box-shadow: inset 0 0 0 3px white;
+}
+
+.b2b-rating {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.b2b-star {
+  width: 12px;
+  height: 12px;
+  display: inline-flex;
+  color: #F5B400;
+}
+
+.b2b-star svg { width: 100%; height: 100%; }
+
+.b2b-chat-btn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: #007E3E;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.b2b-chat-btn svg { width: 18px; height: 18px; }
+
+.b2b-price-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.b2b-subsidy {
+  font-size: 14px;
+  font-weight: 700;
+  color: #007E3E;
+}
+
+.b2b-perks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  text-align: center;
+}
+
+.b2b-perk {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1F2933;
+}
+
+.b2b-perk + .b2b-perk { border-left: 1px solid #F0F1F3; }
+
+.b2b-perk-icon {
+  width: 18px;
+  height: 18px;
+  color: #007E3E;
+  display: inline-flex;
+}
+
+.b2b-perk-icon svg { width: 100%; height: 100%; }
+
+/* ---------- Payment ---------- */
+.b2b-pay-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  color: #6B7280;
+}
+
+.b2b-pay-row.green { color: #007E3E; }
+
+.b2b-pay-row.total {
+  font-weight: 700;
+  color: #1F2933;
+}
+
+.b2b-pay-row.total span:first-child { text-decoration: underline; }
+
+.b2b-paybar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px 16px;
+}
+
+.b2b-paybar-total {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.b2b-paybar-total small { font-size: 13px; color: #6B7280; }
+
+.b2b-paybar-total b {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  color: #1F2933;
+}
+
+.b2b-paybtn {
+  flex: 1;
+  max-width: 320px;
+  height: 44px;
+}
+
+/* ---------- Submit Bid popup ---------- */
+.b2b-modal-sub {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: #6B7280;
+}
+
+.b2b-modal-sub.big { font-size: 16px; }
+
+.b2b-modal-title.big { font-size: 24px; }
+
+.b2b-modal.b2b-bid {
+  max-width: 720px;
+  gap: 12px;
+  overflow: visible; /* CustomDropdown ki list clip na ho */
+}
+
+@media (max-height: 860px) {
+  .b2b-modal.b2b-bid { overflow-y: auto; }
+}
+
+.b2b-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+}
+
+.b2b-input-wrap:focus-within { border-color: #007E3E; }
+
+.b2b-input-wrap input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: 'Manrope', sans-serif;
+  font-size: 14px;
+  color: #1F2933;
+}
+
+.b2b-rupee { color: #6B7280; }
+
+.b2b-est {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  color: #007E3E;
+}
+
+.b2b-upload {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 22px 12px;
+  border: 1.5px dashed #007E3E;
+  border-radius: 14px;
+  background: #F1F8F4;
+  font-family: 'Manrope', sans-serif;
+  color: #1F2933;
+  cursor: pointer;
+}
+
+.b2b-upload b { font-size: 13px; }
+.b2b-upload small { font-size: 11px; color: #6B7280; }
+.b2b-upload-files { max-width: 100%; overflow-wrap: anywhere; }
+
+.b2b-upload-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: white;
+  color: #007E3E;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.b2b-upload-icon svg { width: 18px; height: 18px; }
+
+/* ---------- Finalize popup ---------- */
+.b2b-modal.b2b-final {
+  max-width: 900px;
+  gap: 18px;
+  padding: 26px 28px 28px;
+}
+
+.b2b-final-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.b2b-final-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid #ECEEF1;
+  border-radius: 18px;
+  background: white;
+}
+
+.b2b-final-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.b2b-final-icon svg { width: 30px; height: 30px; }
+.b2b-final-icon.platform { background: #E6F4EC; color: #007E3E; }
+.b2b-final-icon.whatsapp { background: #E6F4EC; color: #25B83D; }
+
+.b2b-final-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+  color: #374151;
+  flex: 1;
+}
+
+.b2b-final-btn {
+  height: 44px;
+  min-height: 44px;
+  flex: 0 0 44px;
+  justify-content: flex-start;
+  padding-left: 18px;
+}
+
+@media (max-width: 700px) {
+  .b2b-final-grid { grid-template-columns: minmax(0, 1fr); }
+  .b2b-modal.b2b-final { padding: 20px 16px; }
+  .b2b-modal-title.big { font-size: 20px; }
+}
+
+/* ---------- Success screen ---------- */
+.b2b-success {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  background: #007E3E;
+  font-family: 'Manrope', sans-serif;
+  text-align: center;
+}
+
+.b2b-success-ring {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.b2b-success-circle {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.b2b-success-circle svg { width: 30px; height: 30px; color: white;}
+
+.b2b-success-title {
+  margin: 12px 0 0;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.b2b-success-text {
+  max-width: 420px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.b2b-success-btn {
+  width: 100%;
+  max-width: 620px;
+  height: 44px;
+  margin-top: 28px;
+  border: none;
+  border-radius: 100px;
+  background: white;
+  color: #007E3E;
+  font-family: 'Manrope', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ---------- Mobile ---------- */
+@media (max-width: 600px) {
+  .b2b-footer { padding: 0 12px 12px; }
+  .b2b-footer .vm-btn.outline { flex: 0 0 42%; }
+  .b2b-amount { font-size: 26px; }
+  .b2b-paybar { padding: 12px; }
+  .b2b-doc { width: calc(33.333% - 6px); height: auto; aspect-ratio: 1 / 1; }
+  .b2b-modal.b2b-bid { padding: 16px 14px; }
+  .b2b-sort-menu { width: min(220px, calc(100vw - 48px)); }
+}
+/* Review / Bid / Payment pages: sections ke beech spacing */
+.b2b-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 14px; /* header aur pehle card ke beech gap */
+}
+
+/* flex gap use ho raha hai, isliye purane margins hata do (double spacing na ho) */
+.b2b-body > .b2b-section,
+.b2b-body > .vm-card {
+  margin: 0;
+}
+
+/* "MORE INFORMATION" heading ke aas-paas thoda extra space */
+.b2b-more-info {
+  margin: 6px 0 -4px;
+}
+/* POSTED BY card: bookmark ko row ke andar normal flow mein rakho */
+.b2b-row > .vm-bookmark.ring {
+  position: static;      /* float / absolute hatao */
+  margin-left: auto;     /* row ke right end par */
+  flex-shrink: 0;
+  inset: auto;
+  transform: none;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid #f5c26b;
+  background: #fff4dc;
+  color: #e8a21a;
+}
+
+.b2b-row > .vm-bookmark.ring svg {
+  width: 18px;
+  height: 18px;
+}
+
+.b2b-row > .vm-bookmark.ring.saved {
+  background: #e8a21a;
+  border-color: #e8a21a;
+  color: #fff;
+}
+/* ---------- Hero (Completed / Cancelled) ---------- */
+.b2b-hero-card { text-align: center; padding-bottom: 18px; }
+.b2b-hero { display: flex; justify-content: center; padding: 10px 0 6px; }
+.b2b-hero-ring {
+  width: 120px; height: 120px; border-radius: 50%;
+  background: #e6f3ea;
+  display: flex; align-items: center; justify-content: center;
+}
+.b2b-hero-circle {
+  width: 88px; height: 88px; border-radius: 50%;
+  background: #cfe7d8; color: #0b7a3c;
+  display: flex; align-items: center; justify-content: center;
+}
+.b2b-hero-circle svg { width: 40px; height: 40px; }
+.b2b-hero-card.cancel .b2b-hero-ring { background: #fdf3e2; }
+.b2b-hero-card.cancel .b2b-hero-circle { background: #fde9c6; color: #f5a623; }
+.b2b-hero-title { margin: 12px 0 4px; font-size: 20px; font-weight: 700; color: #1f2a24; }
+.b2b-hero-text { margin: 0 auto; max-width: 340px; font-size: 13px; line-height: 1.45; color: #6b746f; }
+
+/* Selected method */
+.b2b-method {
+  margin-top: 18px; padding: 12px 14px; text-align: left;
+  border: 1px solid #e4e8e5; border-radius: 14px; background: #fff;
+}
+.b2b-method .b2b-section-label { margin-bottom: 10px; }
+
+/* Transaction id pill */
+.b2b-txn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border: 0; border-radius: 8px;
+  background: #f0f2f1; color: #3a443f; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.b2b-txn-icon { display: inline-flex; width: 14px; height: 14px; }
+.b2b-txn-icon svg { width: 100%; height: 100%; }
+
+/* Completed card: progress */
+.b2b-progress-wrap { margin-top: 12px; }
+.b2b-progress-row { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 8px; }
+.b2b-progress-date { display: flex; flex-direction: column; font-size: 12px; color: #6b746f; }
+.b2b-progress-date b { color: #1f2a24; font-size: 12px; }
+.b2b-progress-pct { font-size: 12px; font-weight: 700; color: #0b7a3c; }
+.b2b-progress { height: 8px; border-radius: 99px; background: #e4ece7; overflow: hidden; }
+.b2b-progress span { display: block; height: 100%; border-radius: 99px; background: #0b7a3c; }
+/* Saare B2B pages: body ke left/right/bottom mein padding */
+.b2b-body {
+  padding: 14px 14px 20px;
+  box-sizing: border-box;
+}
+
+/* Bids Received: toolbar ko bhi andar rakho (body ka padding ab handle karega) */
+.b2b-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+}
+
+/* Cards ke andar ka content border se door */
+.b2b-body > .vm-card {
+  padding: 16px 18px;
+  box-sizing: border-box;
+}
+
+/* Bid card ke andar ke rows */
+.b2b-body > .vm-card .b2b-row,
+.b2b-body > .vm-card .b2b-price-row,
+.b2b-body > .vm-card .b2b-pchips,
+.b2b-body > .vm-card .b2b-perks,
+.b2b-body > .vm-card .vm-actions {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+/* Price row aur chips ke beech thoda gap */
+.b2b-body > .vm-card .b2b-price-row { margin: 6px 0 10px; }
+.b2b-body > .vm-card .b2b-pchips { margin-bottom: 10px; }
+
+@media (max-width: 800px) {
+  .b2b-body { padding: 12px 12px 18px; }
+  .b2b-body > .vm-card { padding: 14px; }
+}
+/* Check Revenue button */
+.b2b-revenue {
+  display: flex; align-items: center; justify-content: space-between;
+  width: 100%; margin-top: 12px; padding: 12px 14px;
+  border: 0; border-radius: 12px; background: #0b7a3c; color: #fff;
+  font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.b2b-revenue-left { display: inline-flex; align-items: center; gap: 8px; }
+.b2b-revenue-icon, .b2b-revenue-arrow { display: inline-flex; width: 18px; height: 18px; }
+.b2b-revenue-icon svg, .b2b-revenue-arrow svg { width: 100%; height: 100%; }
+.b2b-revenue-arrow { width: 14px; height: 14px; }
+
+/* My Projects card clickable */
+.b2b-clickable { cursor: pointer; }
+
+/* Hourglass success icon */
+.b2b-success-circle svg { width: 36px; height: 36px; color: white; }
+/* Saare B2B pages: header scroll par upar fixed rahe */
+.b2b-page {
+  overflow: visible; /* overflow hidden/auto hoga to sticky kaam nahi karega */
+}
+
+.b2b-page-head {
+  position: sticky;
+  top: 0;               /* upar koi fixed header ho to uski height yahan do, e.g. top: 64px */
+  z-index: 20;
+  background: #fff;     /* piche ka content dikhe nahi */
+  border-radius: 20px 20px 0 0;
+}
+
+/* 3-dot menu header ke upar hi khule */
+.b2b-page-head .b2b-more-menu {
+  z-index: 30;
+}
+
+/* Modals / success screen header ke upar rahein */
+.b2b-overlay,
+.b2b-success {
+  z-index: 100;
+}
+
+/* Bottom bars (Submit Bid footer / Pay bar) bhi fixed rakhne ho to */
+.b2b-footer,
+.b2b-paybar {
+  position: sticky;
+  bottom: 0;
+  z-index: 15;
+}

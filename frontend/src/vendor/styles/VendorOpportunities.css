@@ -1,0 +1,96 @@
+/* Tabs: NEW JOBS | AMC */
+.vo-tabs {
+  display: flex;
+  padding: 4px;
+  border-radius: 100px;
+  background: white;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+  font-family: 'Manrope', sans-serif;
+}
+
+.vo-tab {
+  flex: 1;
+  height: 34px;
+  border: none;
+  border-radius: 100px;
+  background: transparent;
+  color: #4B5563;
+  font-family: 'Manrope', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  cursor: pointer;
+}
+
+.vo-tab.active {
+  background: #007E3E;
+  color: white;
+}
+
+/* Card top row: status + time */
+.vo-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.vo-status {
+  padding: 4px 8px;
+  border-radius: 100px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+.vo-status.new     { background: #E6F4EC; color: #007E3E; }
+.vo-status.pending { background: #FFF3DC; color: #F5A524; }
+.vo-status.won     { background: #2E8B2E; color: white; }
+.vo-status.lost    { background: #F5A524; color: white; }
+
+.vo-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #F3F4F6;
+  color: #4B5563;
+  font-family: 'Manrope', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.vo-time-icon {
+  width: 11px;
+  height: 11px;
+  display: inline-flex;
+  color: #007E3E;
+}
+
+.vo-time-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* "Your Bid: 4.5 Lakh" / "Winning Bid: ..." */
+.vo-bid-line {
+  font-family: 'Manrope', sans-serif;
+  font-size: 12px;
+  color: #6B7280;
+}
+
+.vo-bid-line b {
+  margin-left: 4px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #1F2933;
+}
+
+.vo-bid-line b.green {
+  color: #007E3E;
+}
+
+.vo-status.approved { 
+    background: #E6F4EC; color: #2E8B2E; 
+}

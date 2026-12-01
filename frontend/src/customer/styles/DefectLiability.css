@@ -1,0 +1,529 @@
+.dlp-container {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  min-height: 460px;
+  max-height: calc(100vh - 32px);
+  background: white;
+  border: 1.5px solid #E5E7EB;
+  border-radius: 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  overflow: hidden;
+  box-sizing: border-box;
+  font-family: 'Manrope', sans-serif;
+}
+
+/* Header */
+.dlp-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border-bottom: 1px solid #E5E7EB;
+  flex-shrink: 0;
+}
+
+.dlp-back-btn {
+  width: 36px;
+  height: 36px;
+  border: 1px solid #E5E7EB;
+  background: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #111;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.dlp-back-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.dlp-container .dlp-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  text-align: left;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: #1F2933;
+  font-family: 'Bricolage Grotesque', sans-serif;
+}
+
+.dlp-raise-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 200px;
+  background: radial-gradient(50% 50% at 50% 50%, #FFE2AB 0%, #F7B53A 100%);
+  color: #1F2933;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: 'Manrope', sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(246, 183, 60, 0.35);
+  transition: filter 0.2s ease;
+}
+
+.dlp-raise-btn:hover {
+  filter: brightness(0.95);   /* purana background hover hata diya */
+}
+
+.dlp-raise-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Tabs */
+.dlp-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 16px 16px 8px;
+  flex-shrink: 0;
+}
+
+.dlp-tab {
+  padding: 8px 16px;
+  border: 1px solid #E5E7EB;
+  border-radius: 200px;
+  background: white;
+  color: #1F2933;
+  font-size: 13px;
+  font-weight: 500;
+  font-family: 'Manrope', sans-serif;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.dlp-tab.active {
+  background: #007E3E;
+  border-color: #007E3E;
+  color: white;
+}
+
+/* List */
+.dlp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 16px 16px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.dlp-list::-webkit-scrollbar {
+  display: none;
+}
+
+.dlp-card,
+.dlp-project-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  background: white;
+  border: none;
+  border-left: 4px solid #007E3E;
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  box-sizing: border-box;
+  text-align: left;
+  font-family: 'Manrope', sans-serif;
+}
+
+.dlp-project-option {
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.dlp-card-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #E6F4EC;
+  color: #007E3E;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dlp-card-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.dlp-card-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;                     /* 4 -> 0 */
+  min-width: 0;
+}
+
+.dlp-container .dlp-card-title,
+.dlp-modal .dlp-card-title {
+  margin: 0;
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.3;           /* line-height bhi kam */
+  font-weight: 700;
+  color: #1F2933;
+}
+
+.dlp-container .dlp-card-meta,
+.dlp-modal .dlp-card-meta {
+  margin: 0;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.3;
+  color: #6B7280;
+}
+
+.dlp-chevron {
+  color: #1F2933;
+  display: flex;
+  flex-shrink: 0;
+}
+
+.dlp-chevron svg {
+  width: 16px;
+  height: 16px;
+}
+
+.dlp-empty {
+  text-align: center;
+  font-size: 14px;
+  color: #9CA3AF;
+  margin: 24px 0;
+}
+
+/* ---------- Modal ---------- */
+.dlp-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 1000;
+}
+
+.dlp-modal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 640px; 
+  max-height: calc(100vh - 32px);
+  background: white;
+  border-radius: 20px;
+  overflow: hidden;
+  font-family: 'Manrope', sans-serif;
+}
+
+.dlp-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid #E5E7EB;
+  flex-shrink: 0;
+}
+
+.dlp-modal-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.dlp-modal .dlp-modal-title {
+  margin: 0;
+  text-align: left;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: #1F2933;
+  font-family: 'Bricolage Grotesque', sans-serif;
+}
+
+.dlp-modal-step {
+  font-size: 12px;
+  font-weight: 700;
+  color: #007E3E;
+  letter-spacing: 0.5px;
+}
+
+.dlp-modal-close {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: #1F2933;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.dlp-modal-close svg {
+  width: 14px;
+  height: 14px;
+}
+
+.dlp-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 24px 24px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.dlp-modal-body::-webkit-scrollbar {
+  display: none;
+}
+
+/* Form */
+.dlp-field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.dlp-modal .dlp-label {
+  display: block;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 500;
+  color: #1F2933;
+}
+
+.dlp-modal .custom-dropdown-label {
+  display: block;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 500;
+  color: #1F2933;
+  margin-bottom: 8px;
+}
+
+.dlp-modal .custom-dropdown-trigger {
+  width: 100%;
+  height: 48px;
+  padding: 0 16px 0 14px;
+  border: 1px solid #E5E7EB;
+  border-radius: 16px;
+  background: white;
+  font-size: 14px;
+  font-family: 'Manrope', sans-serif;
+}
+
+.dlp-modal .custom-dropdown-text.placeholder {
+  color: #9CA3AF;
+}
+
+.dlp-textarea {
+  width: 100%;
+  min-height: 100px;
+  padding: 14px;
+  border: 1px solid #E5E7EB;
+  border-radius: 16px;
+  font-size: 14px;
+  font-family: 'Manrope', sans-serif;
+  color: #1F2933;
+  resize: none;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.dlp-textarea::placeholder {
+  color: #9CA3AF;
+}
+
+.dlp-textarea:focus {
+  border-color: #007E3E;
+}
+
+/* Upload */
+.dlp-upload {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 24px 16px;
+  border: 1.5px dashed #007E3E;
+  border-radius: 16px;
+  background: #F0F7F3;
+  cursor: pointer;
+  font-family: 'Manrope', sans-serif;
+  box-sizing: border-box;
+}
+
+.dlp-upload-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: white;
+  border: 1px solid #E5E7EB;
+  color: #007E3E;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.dlp-upload-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.dlp-upload-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1F2933;
+}
+
+.dlp-upload-hint {
+  font-size: 11px;
+  color: #6B7280;
+}
+
+.dlp-upload-files {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #007E3E;
+  word-break: break-all;
+}
+
+/* Submit */
+.dlp-submit-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 14px 24px;
+  border: none;
+  border-radius: 200px;
+  background: #007E3E;
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: 'Manrope', sans-serif;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.dlp-submit-btn:hover:not(:disabled) {
+  background: #006835;
+}
+
+.dlp-submit-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.dlp-submit-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* ---------- Success screen ---------- */
+.dlp-success {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: #007E3E;
+  text-align: center;
+  font-family: 'Manrope', sans-serif;
+}
+
+.dlp-success-ring {
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dlp-success-ring-inner {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dlp-success-ring-inner svg {
+  width: 38px;
+  height: 38px;
+}
+
+.dlp-success .dlp-success-title {
+  margin: 40px 0 8px;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: white;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  text-align: center;
+}
+
+.dlp-success .dlp-success-text {
+  margin: 0;
+  max-width: 440px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.65);
+  text-align: center;
+}
+
+.dlp-success-btn {
+  width: 100%;
+  max-width: 640px;
+  margin-top: 40px;
+  padding: 14px 24px;
+  border: none;
+  border-radius: 200px;
+  background: white;
+  color: #007E3E;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: 'Manrope', sans-serif;
+  cursor: pointer;
+}
+.dlp-card.clickable {
+  cursor: pointer;
+}

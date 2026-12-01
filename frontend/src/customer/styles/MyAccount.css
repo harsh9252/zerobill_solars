@@ -1,0 +1,270 @@
+/* ==========================================================================
+   Customer My Account  (same look as VendorMyAccount.css: ma-card / ma-list / ma-switch)
+   Sirf CSS, JSX change nahi. Purani customer My Account css ko isse replace karo.
+   Selectors ".my-account-container ..." se shuru hote hain taaki CustomerTheme.css
+   ke saath bhi conflict na ho.
+   ========================================================================== */
+
+/* Outer card (= .ma-card.ma-outer) */
+.my-account-container {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  max-width: 100%;
+  max-height: none;
+  overflow: visible;
+  background: #fff;
+  border: 1px solid #ECEEF1;
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  text-align: left;
+  font-family: 'Manrope', sans-serif;
+}
+
+/* Side/top extra spacing hatao: card poori width le, upar-neeche sirf column gap rahe.
+   Purane css ka margin/padding (container ya uske wrapper par) yahan reset hota hai. */
+.dashboard-content .my-account-container {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+}
+
+.dashboard-content .main-content > :has(> .my-account-container) {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* Heading (= .ma-heading) */
+.my-account-container .account-title {
+  margin: 0;
+  padding: 0;
+  border: none;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: #111827;
+  text-align: left;
+}
+
+/* Inner section card (= .ma-card inside .ma-outer) */
+.my-account-container .account-section {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #ECEEF1;
+  border-radius: 14px;
+  box-shadow: none;
+}
+
+/* Section title (= .ma-section-title) */
+.my-account-container .section-title {
+  margin: 0;
+  padding: 14px 16px;
+  border: none;
+  border-bottom: 1px solid #F0F1F3;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #4B5563;
+  text-align: left;
+}
+
+/* Menu rows (= .ma-row) */
+.my-account-container .account-menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: none;
+  border-bottom: 1px solid #F0F1F3;
+  background: transparent;
+  color: #1F2933;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: none;
+}
+
+.my-account-container .account-menu-item:last-child {
+  border-bottom: none;
+}
+
+/* hover: sirf label green (padding shift nahi) */
+.my-account-container .account-menu-item:hover {
+  background: transparent;
+  padding: 12px 16px;
+}
+
+.my-account-container .account-menu-item:hover .menu-item-content span {
+  color: #007E3E;
+}
+
+.my-account-container .menu-item-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.my-account-container .menu-item-content svg {
+  width: 18px;
+  height: 18px;
+  color: #1F2933;
+  flex-shrink: 0;
+}
+
+.my-account-container .menu-item-content span {
+  font-family: 'Manrope', sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  color: #1F2933;
+  text-align: left;
+}
+
+/* right arrow (= .ma-row-arrow) */
+.my-account-container .account-menu-item > svg {
+  width: 18px;
+  height: 18px;
+  color: #1F2933;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   Switch to Vendor card (= .ma-switch)
+   Grid use kiya hai (flex nahi), taaki purane css ka flex-direction / width
+   isse tod na sake: row 1 = icon + button, row 2 = text.
+   ========================================================================== */
+.my-account-container .vendor-switch-card {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px 12px;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 16px;
+  border-radius: 14px;
+  color: #fff;
+  text-align: left;
+  background: linear-gradient(135deg, #0FA855 0%, #007E3E 100%);
+}
+
+/* soft decorative circles */
+.my-account-container .vendor-switch-card::before {
+  content: '';
+  position: absolute;
+  right: -30px;
+  bottom: -50px;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+
+.my-account-container .vendor-switch-card::after {
+  content: '';
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+  pointer-events: none;
+}
+
+.my-account-container .vendor-switch-icon {
+  grid-column: 1;
+  grid-row: 1;
+  position: relative;
+  z-index: 1;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.my-account-container .vendor-switch-icon svg {
+  width: 14px;
+  height: 14px;
+  color: #fff;
+}
+
+.my-account-container .vendor-switch-btn {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  position: relative;
+  z-index: 1;
+  width: auto;
+  min-width: 0;
+  height: 26px;
+  margin: 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: #007E3E;
+  font-family: 'Manrope', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  transform: none;
+  transition: none;
+}
+
+.my-account-container .vendor-switch-btn:hover {
+  background: #fff;
+  transform: none;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+.my-account-container .vendor-switch-content {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+
+.my-account-container .vendor-switch-content h3 {
+  margin: 0;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.my-account-container .vendor-switch-content p {
+  margin: 0;
+  font-family: 'Manrope', sans-serif;
+  font-size: 11px;
+  color: #fff;
+  opacity: 0.9;
+}

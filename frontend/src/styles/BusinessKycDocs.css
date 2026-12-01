@@ -1,0 +1,738 @@
+/* ========================================
+   Business & KYC Docs Page Styles
+   ======================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&display=swap');
+
+:root {
+  --color-primary: #007E3E;
+  --color-text-primary: #1a1a1a;
+  --color-text-secondary: #666666;
+  --color-text-tertiary: #999999;
+  --color-bg-white: #ffffff;
+  --color-bg-light: #f5f5f5;
+  --color-bg-lighter: #fafafa;
+  --color-bg-green-light: #f0fdf4;
+  --color-border: #e0e0e0;
+  --font-primary: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-heading: 'Manrope', 'Inter', sans-serif;
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--font-primary);
+  background-color: var(--color-bg-white);
+}
+
+/* Main KYC Container */
+.kyc-container {
+  display: flex;
+  height: 100vh;
+  background-color: var(--color-bg-white);
+  overflow: hidden;
+}
+
+/* Left Side - Image */
+.kyc-left {
+  width: 50%;
+  height: 100vh;
+  display: flex;
+  overflow: hidden;
+  box-shadow: inset -2px 0 8px rgba(0, 0, 0, 0.05);
+}
+
+.kyc-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center bottom;
+}
+
+/* Right Side - Form */
+.kyc-right {
+  width: 50%;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 15px 25px;
+  background: linear-gradient(135deg, #ffffff 0%, #fafafa 100%);
+  overflow: hidden;
+}
+
+.kyc-form-wrapper {
+  width: 100%;
+  max-width: 450px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+}
+
+.kyc-form-wrapper::-webkit-scrollbar {
+  display: none;
+}
+
+/* Logo Section */
+.kyc-logo-section {
+  text-align: center;
+  margin-bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  background: linear-gradient(135deg, #ffffff 0%, #fafafa 100%);
+  padding-bottom: 10px;
+  z-index: 10;
+}
+
+.logo-rings {
+  position: relative;
+  width: 160px;
+  height: 160px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+  padding-top: 32px;
+}
+
+.ring {
+  position: absolute;
+  border: 2px solid rgba(0, 126, 62, 0.2);
+  border-radius: 50%;
+}
+
+.ring-1 {
+  width: 160px;
+  height: 160px;
+  border: 2px solid rgba(0, 126, 62, 0.2);
+}
+
+.ring-2 {
+  width: 112px;
+  height: 112px;
+  border: 2px solid rgba(0, 126, 62, 0.2);
+}
+
+.ring-3 {
+  width: 80px;
+  height: 80px;
+  border: 6px solid #009D3B;
+}
+
+.kyc-logo {
+  width: 68px;
+  height: 68px;
+  display: block;
+  filter: drop-shadow(0 2px 4px rgba(0, 126, 62, 0.1));
+  transition: transform 0.3s ease;
+  position: relative;
+  z-index: 2;
+}
+
+.kyc-logo:hover {
+  transform: scale(1.05);
+}
+
+.kyc-brand-name {
+  font-size: 26px;
+  font-weight: 700;
+  font-family: var(--font-heading);
+  color: var(--color-text-primary);
+  letter-spacing: 0.5px;
+  margin-bottom: 2px;
+  line-height: 1.2;
+}
+
+.brand-bills {
+  color: var(--color-primary);
+}
+
+.kyc-brand-tagline {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 16px;
+  color: #000000e5;
+  letter-spacing: 0;
+}
+
+/* Form Content */
+.kyc-form-content {
+  width: 100%;
+  text-align: left;
+  flex: 1;
+}
+
+.kyc-title {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-weight: 700;
+  font-size: 24px;
+  line-height: 100%;
+  color: var(--color-text-primary);
+  margin-bottom: 20px;
+  margin-top: 0;
+}
+
+.kyc-subtitle {
+  font-family: var(--font-heading);
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 140%;
+  color: var(--color-text-secondary);
+  margin-bottom: 14px;
+}
+
+.kyc-hint {
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+  margin-top: 4px;
+  margin-bottom: 8px;
+}
+
+/* Logo Upload Circle */
+.logo-upload-circle {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background-color: var(--color-bg-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 16px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.logo-upload-circle:hover {
+  background-color: #ebebeb;
+}
+
+.camera-icon {
+  font-size: 32px;
+  color: #9ca3af;
+}
+
+/* Work Gallery */
+.work-gallery {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.work-gallery::-webkit-scrollbar {
+  height: 6px;
+}
+
+.work-gallery::-webkit-scrollbar-track {
+  background: var(--color-bg-light);
+  border-radius: 3px;
+}
+
+.work-gallery::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 3px;
+}
+
+.work-gallery::-webkit-scrollbar-thumb:hover {
+  background: #9ca3af;
+}
+
+.work-preview-item {
+  width: 120px;
+  height: 120px;
+  border-radius: 12px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.work-preview-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.add-photo-btn {
+  width: 120px;
+  height: 120px;
+  border: 2px dashed var(--color-border);
+  border-radius: 12px;
+  background-color: var(--color-bg-white);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  flex-shrink: 0;
+}
+
+.add-photo-btn:hover {
+  border-color: var(--color-primary);
+  background-color: var(--color-bg-green-light);
+}
+
+.add-photo-icon {
+  font-size: 24px;
+  color: #9ca3af;
+}
+
+.add-photo-btn:hover .add-photo-icon {
+  color: var(--color-primary);
+}
+
+.add-photo-text {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+/* KYC Group */
+.kyc-group {
+  margin-bottom: 7px;
+}
+
+.kyc-group:nth-child(2) {
+  margin-top: 0;
+}
+
+.kyc-group:nth-child(2) .kyc-label {
+  margin-bottom: 6px;
+}
+
+.kyc-label-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.kyc-label {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--color-text-primary);
+}
+
+.status-badge {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 4px;
+  letter-spacing: 0.4px;
+  background-color: var(--color-bg-green-light);
+  border: 1px solid rgba(0, 126, 62, 0.2);
+  line-height: 1;
+}
+
+.status-badge.ready {
+  background-color: #ecfdf5;
+  color: var(--color-primary);
+  border: 1px solid rgba(0, 126, 62, 0.3);
+}
+
+/* Upload Box */
+.kyc-upload-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 12px;
+  border: 2px dashed var(--color-primary);
+  border-radius: 12px;
+  background-color: var(--color-bg-green-light);
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.kyc-upload-box:hover {
+  border-color: #006835;
+  background-color: #e8faf0;
+}
+
+.upload-icon {
+  font-size: 22px;
+  color: var(--color-primary);
+  margin-bottom: 4px;
+  transition: transform 0.3s ease;
+}
+
+.kyc-upload-box:hover .upload-icon {
+  transform: scale(1.1);
+}
+
+.upload-text {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--color-text-primary);
+  margin-bottom: 1px;
+  line-height: 1.2;
+}
+
+.upload-hint {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.hidden-input {
+  display: none;
+}
+
+/* File Preview */
+.kyc-file-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px;
+  border: 1.5px solid var(--color-border);
+  border-radius: 10px;
+  background-color: var(--color-bg-white);
+  box-shadow: var(--shadow-sm);
+}
+
+.file-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+}
+
+.file-icon {
+  font-size: 24px;
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+.file-details {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.file-name {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--color-text-primary);
+  line-height: 1.2;
+}
+
+.file-size {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.delete-btn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 6px;
+  background-color: transparent;
+  color: #9ca3af;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  transition: all 0.3s ease;
+  flex-shrink: 0;
+}
+
+.delete-btn:hover {
+  background-color: #f3f4f6;
+  color: #6b7280;
+}
+
+/* Error Message */
+.error-message {
+  display: block;
+  font-size: 11px;
+  color: #ef4444;
+  margin-top: 4px;
+  font-weight: 500;
+}
+
+/* Continue Button */
+.continue-button {
+  width: 100%;
+  padding: 13px 20px;
+  margin-top: 8px;
+  background-color: #007E3E;
+  color: var(--color-bg-white);
+  border: none;
+  border-radius: 26px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: var(--font-primary);
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  letter-spacing: 0.3px;
+  box-shadow: 0 4px 12px rgba(0, 126, 62, 0.2);
+}
+
+.continue-button:hover {
+  background-color: #006835;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 126, 62, 0.3);
+}
+
+.continue-button:active {
+  transform: translateY(0);
+  box-shadow: 0 4px 12px rgba(0, 126, 62, 0.2);
+}
+
+.arrow {
+  font-weight: 700;
+  font-size: 15px;
+  transition: transform 0.3s ease;
+}
+
+.continue-button:hover .arrow {
+  transform: translateX(2px);
+}
+
+/* Responsive Design */
+@media (max-width: 1024px) {
+  .kyc-container {
+    flex-direction: column;
+  }
+
+  .kyc-left {
+    width: 100%;
+    height: 0;
+    display: none;
+  }
+
+  .kyc-right {
+    width: 100%;
+    height: 100%;
+    padding: 15px 20px;
+  }
+
+  .kyc-form-wrapper {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 768px) {
+  .kyc-right {
+    padding: 14px 18px;
+  }
+
+  .logo-rings {
+    width: 150px;
+    height: 150px;
+  }
+
+  .ring-1 {
+    width: 150px;
+    height: 150px;
+  }
+
+  .ring-2 {
+    width: 105px;
+    height: 105px;
+  }
+
+  .ring-3 {
+    width: 70px;
+    height: 70px;
+  }
+
+  .kyc-logo {
+    width: 56px;
+    height: 56px;
+  }
+
+  .kyc-brand-name {
+    font-size: 20px;
+  }
+
+  .kyc-title {
+    font-size: 18px;
+  }
+
+  .kyc-subtitle {
+    font-size: 13px;
+  }
+
+  .kyc-upload-box {
+    padding: 14px 12px;
+  }
+
+  .upload-icon {
+    font-size: 20px;
+    margin-bottom: 4px;
+  }
+}
+
+@media (max-width: 640px) {
+  .kyc-right {
+    padding: 12px 16px;
+  }
+
+  .logo-rings {
+    width: 140px;
+    height: 140px;
+  }
+
+  .ring-1 {
+    width: 140px;
+    height: 140px;
+  }
+
+  .ring-2 {
+    width: 98px;
+    height: 98px;
+  }
+
+  .ring-3 {
+    width: 64px;
+    height: 64px;
+  }
+
+  .kyc-logo {
+    width: 48px;
+    height: 48px;
+  }
+
+  .kyc-brand-name {
+    font-size: 18px;
+  }
+
+  .kyc-title {
+    font-size: 16px;
+    margin-bottom: 3px;
+  }
+
+  .kyc-subtitle {
+    font-size: 12px;
+    margin-bottom: 10px;
+  }
+
+  .kyc-group {
+    margin-bottom: 12px;
+  }
+
+  .kyc-upload-box {
+    padding: 12px 10px;
+  }
+
+  .upload-icon {
+    font-size: 18px;
+    margin-bottom: 4px;
+  }
+
+  .upload-text {
+    font-size: 12px;
+  }
+
+  .upload-hint {
+    font-size: 10px;
+  }
+
+  .continue-button {
+    padding: 11px 16px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .kyc-right {
+    padding: 12px 14px;
+  }
+
+  .kyc-logo-section {
+    margin-bottom: 6px;
+  }
+
+  .logo-rings {
+    width: 130px;
+    height: 130px;
+  }
+
+  .ring-1 {
+    width: 130px;
+    height: 130px;
+  }
+
+  .ring-2 {
+    width: 91px;
+    height: 91px;
+  }
+
+  .ring-3 {
+    width: 60px;
+    height: 60px;
+  }
+
+  .kyc-logo {
+    width: 44px;
+    height: 44px;
+  }
+
+  .kyc-brand-name {
+    font-size: 16px;
+  }
+
+  .kyc-brand-tagline {
+    font-size: 10px;
+  }
+
+  .kyc-title {
+    font-size: 14px;
+    margin-bottom: 2px;
+  }
+
+  .kyc-subtitle {
+    font-size: 11px;
+    margin-bottom: 8px;
+  }
+
+  .kyc-group {
+    margin-bottom: 10px;
+  }
+
+  .kyc-upload-box {
+    padding: 10px 8px;
+  }
+
+  .upload-icon {
+    font-size: 16px;
+    margin-bottom: 3px;
+  }
+
+  .upload-text {
+    font-size: 11px;
+  }
+
+  .upload-hint {
+    font-size: 9px;
+  }
+
+  .continue-button {
+    padding: 10px 14px;
+    font-size: 11px;
+  }
+}

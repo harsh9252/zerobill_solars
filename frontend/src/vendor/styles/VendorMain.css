@@ -1,0 +1,365 @@
+/* Filters */
+.vm-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-family: 'Manrope', sans-serif;
+}
+
+.vm-filter {
+  padding: 6px 14px;
+  border: 1px solid #E5E7EB;
+  border-radius: 100px;
+  background: white;
+  color: #4B5563;
+  font-family: 'Manrope', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vm-filter.active {
+  background: #E6F4EC;
+  border-color: #BFE3CE;
+  color: #007E3E;
+}
+
+/* Section */
+.vm-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-family: 'Manrope', sans-serif;
+}
+
+.vm-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.vm-section-title {
+  margin: 0;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  color: #1F2933;
+}
+
+.vm-view-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #007E3E;
+  font-family: 'Manrope', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.vm-view-all-icon {
+  width: 10px;
+  height: 10px;
+  display: inline-flex;
+}
+
+.vm-view-all-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Card */
+.vm-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  background: white;
+  border: 1px solid #ECEEF1;
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+  text-align: left;
+}
+
+/* card ke andar koi item (button wagairah) sikude nahi */
+.vm-card > * {
+  flex-shrink: 0;
+}
+
+.vm-card-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.vm-spacer {
+  flex: 1;
+}
+
+.vm-icon-box {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vm-icon-box svg {
+  width: 24px;
+  height: 24px;
+}
+
+.vm-icon-box.green {
+  background: #E6F4EC;
+  color: #007E3E;
+}
+
+.vm-icon-box.blue {
+  background: #E8ECF3;
+  color: #1B3A6B;
+}
+
+.vm-card-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.vm-card-title {
+  margin: 0;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1F2933;
+}
+
+.vm-card-title.big {
+  font-size: 17px;
+}
+
+.vm-card-meta {
+  margin: 0;
+  font-size: 13px;
+  color: #6B7280;
+}
+
+.vm-bookmark {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: #FFF3DC;
+  color: #F5A524;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.vm-bookmark svg {
+  width: 14px;
+  height: 14px;
+}
+
+.vm-bookmark.saved {
+  background: #F5A524;
+  color: white;
+}
+
+/* Bids + chip row */
+.vm-card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vm-bids {
+  display: flex;
+  align-items: center;
+}
+
+.vm-avatars {
+  display: flex;
+  align-items: center;
+}
+
+.vm-avatar {
+  width: 20px;
+  height: 20px;
+  margin-left: -5px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #9CA3AF;
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  object-fit: cover;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vm-avatar:first-child {
+  margin-left: 0;
+}
+
+.vm-bids-pill {
+  margin-left: -4px;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: #F5A524;
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.vm-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border: none;
+  border-radius: 6px;
+  background: #F3F4F6;
+  color: #1F2933;
+  font-family: 'Manrope', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vm-chip-btn.static {
+  cursor: default;
+  color: #4B5563;
+}
+
+.vm-chip-icon {
+  width: 12px;
+  height: 12px;
+  display: inline-flex;
+  color: #6B7280;
+}
+
+.vm-chip-icon.green {
+  color: #007E3E;
+}
+
+.vm-chip-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Buttons */
+.vm-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.vm-btn {
+  height: 38px;
+  min-height: 38px;
+  flex-shrink: 0;
+  border-radius: 100px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.vm-btn.solid {
+  flex: 1;
+  border: none;
+  background: #007E3E;
+  color: white;
+}
+
+.vm-btn.outline {
+  flex: 0 0 32%;
+  border: 1.5px solid #007E3E;
+  background: white;
+  color: #007E3E;
+}
+
+.vm-btn.wide {
+  width: 100%;
+  height: 38px;
+  min-height: 38px;
+  flex: 0 0 38px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vm-btn-arrow {
+  position: absolute;
+  right: 14px;
+  width: 12px;
+  height: 12px;
+  display: inline-flex;
+}
+
+.vm-btn-arrow svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* DLP */
+.vm-dlp-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.vm-new-pill {
+  padding: 4px 8px;
+  border-radius: 100px;
+  background: #E6F4EC;
+  color: #007E3E;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+.vm-time-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #F5A524;
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.vm-time-icon {
+  width: 11px;
+  height: 11px;
+  display: inline-flex;
+}
+
+.vm-time-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.vm-divider {
+  height: 1px;
+  background: #F0F1F3;
+}
+
+.vm-card-info.stacked {
+  flex: none;
+}

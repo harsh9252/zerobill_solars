@@ -1,0 +1,698 @@
+/* ==========================================================================
+   auth-common.css  -  ZeroBills login / onboarding pages (shared + scoped)
+
+   Kya karta hai:
+   1. Sabhi auth pages ka common layout ek jagah (logo, rings, inputs, buttons)
+   2. Sab kuch ".app + page container" ke andar scoped hai, isliye dashboards
+      ya doosri CSS files ke generic classes (.input-icon, .form-label ...)
+      ab in pages ko kharab nahi kar sakte
+   3. Sizes screen HEIGHT (vh) ke hisaab se chhote/bade hote hain, isliye
+      normal laptop screens par form bina scroll ke fit hota hai.
+      (Company page mein fields zyada hain, wahan scroll chalega.)
+
+   Import: App.jsx mein sabhi page/dashboard imports ke BAAD.
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&family=Inter:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap');
+
+
+/* ---------- 1. Container + design tokens ---------- */
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) {
+  --logo-size: clamp(100px, 24vh, 180px);
+  --ring-border: clamp(4px, 0.9vh, 6px);
+  --gap: clamp(8px, 1.6vh, 18px);
+  --field-pad-y: clamp(8px, 1.4vh, 13px);
+  --title-size: clamp(18px, 3.2vh, 26px);
+  --text-size: clamp(12px, 1.9vh, 14px);
+  --icon-size: clamp(34px, 6vh, 46px);
+  --thumb-size: clamp(64px, 13vh, 110px);
+  --brand-size: clamp(20px, 3.6vh, 28px);
+  /* logo block ki fixed height = rings + brand + tagline + gap (sab pages par same) */
+  --logo-block-h: calc(var(--logo-size) + 4px + (var(--brand-size) * 1.2) + 2px + 16px + var(--gap));
+  --sticky-bg: #fdfdfd;
+
+  --c-primary: #007E3E;
+  --c-primary-dark: #006835;
+  --c-text: #1a1a1a;
+  --c-text-2: #666666;
+  --c-text-3: #999999;
+  --c-border: #e0e0e0;
+  --c-bg-soft: #fafafa;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-head: 'Manrope', 'Inter', sans-serif;
+
+  display: flex;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: #ffffff;
+  font-family: var(--font-body);
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) *,
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) *::before,
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) *::after {
+  box-sizing: border-box;
+}
+
+
+/* ---------- 2. Left image / right form panels ---------- */
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) > [class$="-left"] {
+  width: 50%;
+  height: 100%;
+  flex-shrink: 0;
+  display: flex;
+  overflow: hidden;
+  box-shadow: inset -2px 0 8px rgba(0, 0, 0, 0.05);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) > [class$="-left"] img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center bottom;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) > [class$="-right"] {
+  width: 50%;
+  height: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: clamp(8px, 2vh, 20px) 25px;
+  background: linear-gradient(135deg, #ffffff 0%, #fafafa 100%);
+  overflow: hidden;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) :is([class$="-form-wrapper"], .success-wrapper) {
+  width: 100%;
+  max-width: 450px;
+  height: 100%;
+  padding: 0 4px 8px;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) :is([class$="-form-wrapper"], .success-wrapper)::-webkit-scrollbar {
+  display: none;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .company-form-wrapper {
+  max-width: 520px;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) :is([class$="-form-content"], .success-content) {
+  width: 100%;
+  flex: 0 0 auto;
+  text-align: left;
+}
+
+
+/* ---------- 3. Logo + rings + brand ---------- */
+/* Logo + brand: hamesha top par fixed, scroll hone par bhi nahi hilta */
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) [class$="-logo-section"] {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  flex: 0 0 auto;
+  height: var(--logo-block-h);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+  padding: 0 0 var(--gap);
+  background: var(--sticky-bg);
+  text-align: center;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .logo-rings {
+  position: relative;
+  flex-shrink: 0;
+  width: var(--logo-size);
+  height: var(--logo-size);
+  margin: 0 0 4px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .logo-rings .ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2px solid rgba(0, 126, 62, 0.2);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .logo-rings .ring-1 { width: 100%; height: 100%; }
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .logo-rings .ring-2 { width: 70%;  height: 70%; }
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .logo-rings .ring-3 {
+  width: 50%;
+  height: 50%;
+  border: var(--ring-border) solid #009D3B;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .logo-rings img {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: calc(50% - (2 * var(--ring-border)));
+  height: calc(50% - (2 * var(--ring-border)));
+  object-fit: contain;
+  filter: drop-shadow(0 2px 4px rgba(0, 126, 62, 0.1));
+  transition: transform 0.3s ease;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .logo-rings img:hover {
+  transform: scale(1.05);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) [class$="-brand-name"] {
+  margin: 0 0 2px;
+  font-family: var(--font-head);
+  font-size: var(--brand-size);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.5px;
+  text-transform: none;
+  color: var(--c-text);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .brand-bills {
+  color: var(--c-primary);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) [class$="-brand-tagline"] {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 16px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: rgba(0, 0, 0, 0.9);
+}
+
+
+/* ---------- 4. Titles + subtitles ---------- */
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) :is(.login-title, .otp-title, .role-title, .vendor-role-title, .profile-title,
+       .individual-title, .company-title, .kyc-title, .bank-title) {
+  position: sticky;
+  top: var(--logo-block-h);
+  z-index: 9;
+  margin: 0;
+  padding: 0 0 4px;
+  background: var(--sticky-bg);
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: var(--title-size);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: left;
+  color: var(--c-text);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) :is(.bank-title, .kyc-title) {
+  padding-bottom: var(--gap);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) :is(.login-subtitle, .otp-subtitle, .role-subtitle, .vendor-role-subtitle,
+       .profile-subtitle, .individual-subtitle, .company-subtitle, .kyc-subtitle) {
+  margin: 0 0 var(--gap);
+  font-family: var(--font-head);
+  font-size: var(--text-size);
+  font-weight: 400;
+  line-height: 1.4;
+  text-transform: none;
+  text-align: left;
+  color: var(--c-text-2);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .otp-subtitle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+
+/* ---------- 5. Form groups, labels, inputs (login / individual / company) ---------- */
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .form-group {
+  margin: 0 0 var(--gap);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 0 0 var(--gap);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .form-row .form-group-half {
+  margin: 0;
+  min-width: 0;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) :is(.business-email-group, .pincode-group) {
+  margin-top: 0;
+  margin-bottom: var(--gap);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .form-label {
+  display: block;
+  margin: 0 0 clamp(4px, 0.9vh, 8px);
+  font-family: var(--font-head);
+  font-size: var(--text-size);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--c-text);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) :is(.input-wrapper, .phone-input-wrapper) {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1.5px solid var(--c-border);
+  border-radius: 10px;
+  background: var(--c-bg-soft);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  transition: all 0.3s ease;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) :is(.input-wrapper, .phone-input-wrapper):hover {
+  border-color: #d0d0d0;
+  background: #ffffff;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) :is(.input-wrapper, .phone-input-wrapper):focus-within {
+  border-color: var(--c-primary);
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(0, 126, 62, 0.08), 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) :is(.input-wrapper, .phone-input-wrapper).error {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.05);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) :is(.input-wrapper, .phone-input-wrapper).error:focus-within {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1), 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+/* Icon: hamesha input ke LEFT mein alag jagah (text ke upar nahi) */
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) :is(.input-wrapper, .phone-input-wrapper) :is(.input-icon, .phone-icon, .phone-icon-fa) {
+  position: static;
+  inset: auto;
+  transform: none;
+  width: auto;
+  height: auto;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--c-primary);
+  background: none;
+  pointer-events: none;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) :is(.input-wrapper, .phone-input-wrapper) :is(.form-input, .phone-input) {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  height: auto;
+  margin: 0;
+  padding: var(--field-pad-y) 12px var(--field-pad-y) 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
+  background: transparent;
+  font-family: var(--font-body);
+  font-size: 14px;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--c-text);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) :is(.form-input, .phone-input)::placeholder {
+  font-size: 14px;
+  color: var(--c-text-3);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .form-input:disabled,
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .form-input.read-only {
+  color: var(--c-text-2);
+  -webkit-text-fill-color: var(--c-text-2);
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .input-wrapper .optional-text {
+  position: static;
+  flex-shrink: 0;
+  margin: 0 12px 0 0;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--c-text-3);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .input-wrapper .checkmark-icon {
+  position: static;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  font-size: 16px;
+  color: #22c55e;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .error-message {
+  display: block;
+  margin: 4px 0 0;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: #ef4444;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .otp-form-content > .error-message {
+  margin: 0 0 var(--gap);
+}
+
+
+/* ---------- 6. Continue button ---------- */
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .continue-button {
+  width: 100%;
+  margin: clamp(4px, 1vh, 8px) 0 0;
+  padding: clamp(10px, 1.8vh, 14px) 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 26px;
+  background: var(--c-primary);
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  text-transform: none;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 126, 62, 0.2);
+  transition: all 0.3s ease;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .continue-button:hover:not(:disabled) {
+  background: var(--c-primary-dark);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 126, 62, 0.3);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .continue-button:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: 0 4px 12px rgba(0, 126, 62, 0.2);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .continue-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .continue-button .arrow {
+  font-size: 15px;
+  font-weight: 700;
+  transition: transform 0.3s ease;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .continue-button:hover:not(:disabled) .arrow {
+  transform: translateX(2px);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) :is(.login-form-content, .otp-form-content) .continue-button {
+  margin-bottom: var(--gap);
+}
+
+
+/* ---------- 7. Login ---------- */
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .social-login-section {
+  margin: 0;
+  text-align: center;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .or-divider-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0 0 var(--gap);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .or-divider {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .social-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .social-button {
+  width: clamp(36px, 6vh, 44px);
+  height: clamp(36px, 6vh, 44px);
+  font-size: clamp(16px, 2.8vh, 20px);
+}
+
+
+/* ---------- 8. OTP ---------- */
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .otp-inputs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  width: 100%;
+  margin: 0 0 var(--gap);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .otp-input {
+  width: 100%;
+  height: clamp(40px, 7vh, 50px);
+  font-size: clamp(16px, 2.8vh, 20px);
+}
+
+
+/* ---------- 9. Select role / vendor role / create profile cards ---------- */
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) :is(.role-options, .vendor-role-options) {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1.2vh, 10px);
+  margin: 0 0 var(--gap);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) :is(.role-card, .vendor-role-card) {
+  padding: clamp(8px, 1.6vh, 12px) 12px;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) :is(.role-icon, .vendor-role-icon) {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  font-size: calc(var(--icon-size) * 0.47);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .vendor-role-icon {
+  --icon-size: clamp(32px, 5.4vh, 42px);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .profile-options {
+  gap: 12px;
+  margin: 0 0 var(--gap);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .profile-card {
+  padding: clamp(8px, 1.6vh, 12px) 10px;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .profile-icon {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  font-size: calc(var(--icon-size) * 0.45);
+}
+
+
+/* ---------- 10. Bank details ---------- */
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .bank-group {
+  margin: 0 0 var(--gap);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .bank-label {
+  display: block;
+  margin: 0 0 4px;
+  font-size: var(--text-size);
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .bank-input {
+  width: 100%;
+  padding: var(--field-pad-y) 14px;
+  font-size: 14px;
+}
+
+
+/* ---------- 11. Business KYC / Company profile ---------- */
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .kyc-group {
+  margin: 0 0 clamp(6px, 1.2vh, 10px);
+}
+
+/* Brand logo group: circle upar, label + hint neeche (design ke jaisa) */
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .kyc-form-content > .kyc-group:nth-child(2) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .kyc-form-content > .kyc-group:nth-child(2) .logo-upload-circle { order: 1; }
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .kyc-form-content > .kyc-group:nth-child(2) .kyc-label          { order: 2; margin: 0; }
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .kyc-form-content > .kyc-group:nth-child(2) .kyc-hint           { order: 3; margin: 2px 0 0; }
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .kyc-form-content > .kyc-group:nth-child(2) .error-message      { order: 4; }
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .logo-upload-circle {
+  width: var(--thumb-size);
+  height: var(--thumb-size);
+  margin: 0 auto 6px;
+  overflow: hidden;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .kyc-label {
+  display: block;
+  margin: 0 0 clamp(4px, 0.9vh, 6px);
+  font-size: var(--text-size);
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .kyc-hint {
+  margin: 2px 0 0;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .kyc-upload-box {
+  padding: clamp(6px, 1.2vh, 12px) 12px;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .work-gallery {
+  gap: 10px;
+  padding-bottom: 6px;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) :is(.work-preview-item, .add-photo-btn) {
+  width: var(--thumb-size);
+  height: var(--thumb-size);
+}
+
+
+/* ---------- 12. Submission success ---------- */
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .success-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .success-checkmark {
+  margin: 0 0 clamp(6px, 1.2vh, 12px);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .checkmark-circle {
+  width: clamp(52px, 9vh, 72px);
+  height: clamp(52px, 9vh, 72px);
+  margin: 0;
+  font-size: clamp(26px, 4.5vh, 36px);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .success-title {
+  margin: 0 0 6px;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: clamp(20px, 3.4vh, 26px);
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  color: var(--c-text);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .success-message {
+  max-width: 360px;
+  margin: 0 0 var(--gap);
+  font-size: var(--text-size);
+  line-height: 1.4;
+  color: var(--c-text-2);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .review-time-box {
+  width: 100%;
+  margin: 0 0 var(--gap);
+  padding: clamp(10px, 1.8vh, 14px) 12px;
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .review-time-value {
+  font-size: clamp(18px, 3vh, 22px);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .support-section {
+  margin-top: 4px;
+}
+
+
+/* ---------- 13. Responsive ---------- */
+@media (max-width: 1024px) {
+  .app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) > [class$="-left"] {
+    display: none;
+  }
+
+  .app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) > [class$="-right"] {
+    width: 100%;
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  .app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) :is([class$="-form-wrapper"], .success-wrapper) {
+    max-width: 520px;
+  }
+}
+
+@media (max-width: 640px) {
+  .app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) > [class$="-right"] {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .form-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .form-row .form-group-half {
+    margin-bottom: var(--gap);
+  }
+}

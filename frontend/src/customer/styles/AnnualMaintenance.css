@@ -1,0 +1,693 @@
+/* + button (header) */
+.amc-add-btn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: radial-gradient(50% 50% at 50% 50%, #FFE2AB 0%, #F7B53A 100%);
+  color: #1F2933;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(246, 183, 60, 0.35);
+}
+
+.amc-add-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* List card */
+.amc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  background: white;
+  border-left: 4px solid #007E3E;
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  cursor: pointer;
+  flex-shrink: 0;
+  font-family: 'Manrope', sans-serif;
+}
+
+/* Pending (bids) card: navy left border */
+.amc-card.bid {
+  border-left-color: #0B2E6B;
+}
+
+.amc-card-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.amc-card-divider {
+  height: 1px;
+  background: #F0F1F3;
+}
+
+.amc-card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: #6B7280;
+  text-align: left;
+}
+
+.amc-next {
+  color: #1F2933;
+  white-space: nowrap;
+}
+
+.amc-next b {
+  font-weight: 700;
+}
+
+/* Progress */
+.amc-progress-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.amc-progress-track {
+  flex: 0 1 62%;
+  height: 6px;
+  border-radius: 200px;
+  background: #E5E7EB;
+  overflow: hidden;
+}
+
+.amc-progress-fill {
+  height: 100%;
+  border-radius: 200px;
+  background: #007E3E;
+}
+
+.amc-progress-label {
+  font-size: 11px;
+  color: #6B7280;
+  white-space: nowrap;
+}
+
+.amc-progress-label b {
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #007E3E;
+}
+
+/* ---------- Pending: bids row ---------- */
+.amc-bid-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.amc-bidders {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: #1F2933;
+}
+
+.amc-avatars {
+  display: flex;
+  align-items: center;
+}
+
+.amc-avatar {
+  width: 22px;
+  height: 22px;
+  margin-left: -6px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #D1D5DB;
+  color: #4B5563;
+  font-size: 10px;
+  font-weight: 700;
+  object-fit: cover;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.amc-avatar:first-child {
+  margin-left: 0;
+}
+
+.amc-avatar.count {
+  background: #007E3E;
+  color: white;
+  font-size: 9px;
+}
+
+.amc-bid-price {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 16px;
+  font-weight: 800;
+  color: #1F2933;
+}
+
+.amc-bid-price small {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* ---------- Details ---------- */
+.amc-summary-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.amc-summary-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.disputes-container .amc-summary-name {
+  margin: 0;
+  text-align: left;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1F2933;
+  font-family: 'Bricolage Grotesque', sans-serif;
+}
+
+.disputes-container .amc-summary-plan {
+  margin: 0;
+  text-align: left;
+  font-size: 13px;
+  color: #6B7280;
+}
+
+.amc-badge {
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  flex-shrink: 0;
+}
+
+.amc-badge.active {
+  background: #E6F4EC;
+  color: #007E3E;
+}
+
+.amc-badge.pending {
+  background: #FFF3DC;
+  color: #C98A00;
+}
+
+.amc-badge.expired {
+  background: #FFF6E5;
+  color: #F2A51A;
+}
+
+.amc-details-progress {
+  padding-top: 12px;
+}
+
+.amc-visit-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.amc-visit-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #007E3E;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.amc-visit-icon svg {
+  width: 10px;
+  height: 10px;
+}
+
+.disputes-container .amc-no-visits {
+  margin: 12px 0 0;
+  text-align: left;
+  font-size: 13px;
+  color: #9CA3AF;
+}
+
+/* Bottom footer (Schedule / Renew / Continue) */
+.amc-footer {
+  padding: 12px 16px 16px;
+  flex-shrink: 0;
+  background: white;
+}
+
+/* Renew Plan (outlined button) */
+.amc-renew-btn {
+  width: 100%;
+  height: 48px;
+  border-radius: 100px;
+  border: 1.5px solid #007E3E;
+  background: white;
+  color: #007E3E;
+  font-family: 'Manrope', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Renew: vendor choice cards */
+.amc-renew-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.amc-renew-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  background: white;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+  text-align: left;
+  cursor: pointer;
+  font-family: 'Manrope', sans-serif;
+}
+
+.amc-renew-option.selected {
+  background: #E6F4EC;
+  border-color: #007E3E;
+}
+
+.amc-renew-option-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.amc-renew-option-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1F2933;
+}
+
+.amc-renew-option-desc {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #6B7280;
+}
+
+.amc-radio {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid #D1D5DB;
+  background: white;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.amc-renew-option.selected .amc-radio {
+  border-color: #007E3E;
+  background: #007E3E;
+}
+
+.amc-renew-option.selected .amc-radio::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: white;
+}
+
+/* ---------- Modals ---------- */
+
+/* Modal subtitle (Schedule Visit) */
+.dlp-modal .amc-modal-sub {
+  margin: 0;
+  text-align: left;
+  font-size: 12px;
+  color: #6B7280;
+}
+
+/* Modal step label (Post Contract) */
+.dlp-modal .amc-step {
+  margin: 2px 0 0;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  color: #007E3E;
+}
+
+/* Post Contract step 1: project list */
+.amc-project-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.amc-project-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  background: white;
+  border: none;
+  border-left: 4px solid #007E3E;
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  text-align: left;
+  cursor: pointer;
+  font-family: 'Manrope', sans-serif;
+}
+
+.amc-project-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: #E6F4EC;
+  color: #007E3E;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.amc-project-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.amc-project-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.amc-project-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1F2933;
+}
+
+.amc-project-meta {
+  font-size: 11px;
+  color: #6B7280;
+}
+
+.amc-project-chevron {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: #1F2933;
+}
+
+.amc-project-chevron svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* "+ Add New Project" (amc-renew-btn ke saath use hota hai) */
+.amc-add-project-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.amc-add-project-btn svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* ---------- Bids Received screen ---------- */
+.amc-bids-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: 'Manrope', sans-serif;
+}
+
+.amc-verified-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 100px;
+  background: #E6F4EC;
+  border: 1px solid #BFE3CE;
+  color: #007E3E;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.amc-verified-icon {
+  width: 14px;
+  height: 14px;
+  display: inline-flex;
+}
+
+.amc-verified-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.amc-sort-wrap {
+  position: relative;
+}
+
+.amc-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border: 1px solid #E5E7EB;
+  border-radius: 23px;
+  background: white;
+  color: #1F2933;
+  font-family: 'Manrope', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.amc-sort-arrow {
+  width: 10px;
+  height: 10px;
+  display: inline-flex;
+}
+
+.amc-sort-arrow svg {
+  width: 100%;
+  height: 100%;
+}
+
+.amc-sort-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  min-width: 140px;
+  padding: 4px;
+  background: white;
+  border-radius: 10px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+}
+
+.amc-sort-item {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  font-family: 'Manrope', sans-serif;
+  font-size: 12px;
+  color: #1F2933;
+  cursor: pointer;
+}
+
+.amc-sort-item.active {
+  background: #E6F4EC;
+  color: #007E3E;
+  font-weight: 700;
+}
+
+.amc-bid-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  background: white;
+  border: 1px solid #ECEEF1;
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  font-family: 'Manrope', sans-serif;
+  flex-shrink: 0;
+}
+
+.amc-bid-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.amc-bid-initials {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: #E6F4EC;
+  color: #007E3E;
+  font-size: 13px;
+  font-weight: 700;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.amc-bid-vendor {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.amc-bid-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1F2933;
+  text-decoration: underline;
+}
+
+.amc-bid-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: #6B7280;
+}
+
+.amc-bid-meta b {
+  color: #1F2933;
+  font-weight: 700;
+}
+
+.amc-star {
+  width: 11px;
+  height: 11px;
+  display: inline-flex;
+  color: #F5B400;
+}
+
+.amc-star svg {
+  width: 100%;
+  height: 100%;
+}
+
+.amc-bid-doc {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: #007E3E;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.amc-bid-doc svg {
+  width: 16px;
+  height: 16px;
+}
+
+.amc-bid-monthly {
+  text-align: left;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 26px;
+  font-weight: 800;
+  color: #1F2933;
+}
+
+.amc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.amc-chip {
+  padding: 5px 8px;
+  border-radius: 4px;
+  background: #F3F4F6;
+  font-size: 10px;
+  color: #6B7280;
+  text-align: left;
+}
+
+.amc-chip b {
+  color: #1F2933;
+  font-weight: 700;
+}
+
+.amc-bid-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.amc-bid-btn {
+  height: 40px;
+  border-radius: 100px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.amc-bid-btn.outline {
+  flex: 0 0 32%;
+  border: 1.5px solid #007E3E;
+  background: white;
+  color: #007E3E;
+}
+
+.amc-bid-btn.solid {
+  flex: 1;
+  border: none;
+  background: #007E3E;
+  color: white;
+}

@@ -1,0 +1,344 @@
+/* ========================================
+   Vendor Dashboard Header (customer header jaisa + B2C mode pill)
+   ======================================== */
+
+.dashboard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 24px;
+  background-color: var(--color-bg-white);
+  border-bottom: 1px solid var(--color-border-light);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  gap: 16px;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo-image {
+  height: 28px;
+  width: auto;
+  object-fit: contain;
+}
+
+.logo-text-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.logo-text {
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--color-text-primary);
+  font-family: var(--font-heading);
+}
+
+.logo-bills {
+  color: var(--color-primary);
+}
+
+.logo-tagline {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 13px;
+  color: #24BA4F;
+  letter-spacing: 0;
+  margin: 0;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* B2C / B2B mode pill */
+.mode-selector-wrapper {
+  position: relative;
+}
+
+.btn-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: none;
+  border-radius: 20px;
+  background-color: #007E3E;
+  color: white;
+  font-family: var(--font-primary);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mode-icon,
+.mode-arrow {
+  width: 14px;
+  height: 14px;
+  display: inline-flex;
+}
+
+.mode-icon svg,
+.mode-arrow svg {
+  width: 100%;
+  height: 100%;
+}
+
+.mode-dropdown {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 8px;
+  min-width: 100px;
+  padding: 4px;
+  background: var(--color-bg-white);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  z-index: 200;
+}
+
+.mode-option {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+  font-family: var(--font-primary);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.mode-option:hover {
+  background-color: var(--color-bg-light);
+}
+
+.mode-option.active {
+  background-color: #f0fdf4;
+  color: #007E3E;
+}
+
+/* Language selector */
+.language-selector-wrapper {
+  position: relative;
+}
+
+.btn-language {
+  padding: 6px 14px;
+  border: 1px solid #d1d5db;
+  background-color: var(--color-bg-white);
+  color: var(--color-text-primary);
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-family: var(--font-primary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-language:hover {
+  background-color: var(--color-bg-light);
+  border-color: var(--color-primary);
+}
+
+.language-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--color-primary);
+}
+
+.dropdown-arrow {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.3s ease;
+}
+
+.btn-language:hover .dropdown-arrow {
+  transform: rotate(180deg);
+}
+
+.language-dropdown {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  background: var(--color-bg-white);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  min-width: 180px;
+  max-height: 280px;
+  overflow-y: auto;
+  z-index: 200;
+  margin-top: 8px;
+  scrollbar-width: none;
+}
+
+.language-dropdown::-webkit-scrollbar {
+  display: none;
+}
+
+.language-option {
+  width: 100%;
+  padding: 10px 14px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: left;
+  font-family: var(--font-primary);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.language-option:hover {
+  background-color: var(--color-bg-light);
+}
+
+.language-option.active {
+  background-color: #f0fdf4;
+}
+
+.language-native {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.language-english {
+  font-size: 9px;
+  color: var(--color-text-secondary);
+}
+
+/* Header icon buttons */
+.header-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 16px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  transition: all 0.3s ease;
+  color: var(--color-text-secondary);
+  font-family: var(--font-primary);
+}
+
+.header-btn:hover {
+  background-color: var(--color-bg-light);
+  color: var(--color-text-primary);
+}
+
+.chat-btn, .notification-btn {
+  font-size: 18px;
+}
+
+.profile-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: var(--color-bg-light);
+  padding: 0;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.profile-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.header-icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: #E8F5E9;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+  position: relative;
+}
+
+.header-icon-btn svg {
+  width: 18px;
+  height: 18px;
+  color: var(--color-primary);
+}
+
+.header-icon-btn:hover {
+  background-color: #c8e6e1;
+}
+
+.notification-dot {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  background-color: #ef4444;
+  color: var(--color-bg-white);
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  border: 2px solid var(--color-bg-white);
+}
+
+.chat-btn, .notification-btn, .profile-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------- Language dropdown position fix ----------
+   Dropdown ko language button ke neeche, right edge se align karta hai */
+.lang-slot {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.lang-slot .language-selector-wrapper {
+  position: relative;
+}
+
+.lang-slot .language-dropdown {
+  position: absolute !important;
+  top: calc(100% + 8px) !important;
+  right: 0 !important;
+  left: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  margin: 0 !important;
+  z-index: 300;
+}

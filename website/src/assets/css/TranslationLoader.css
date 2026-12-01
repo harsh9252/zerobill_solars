@@ -1,0 +1,72 @@
+.translation-loader {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  padding: 12px 20px;
+  border-radius: 25px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: 'Inter', sans-serif;
+  animation: slideIn 0.3s ease;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.translation-loader-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.translation-spinner {
+  width: 20px;
+  height: 20px;
+  border: 3px solid #e5e7eb;
+  border-top-color: #22c55e;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.translation-loader-content span {
+  font-size: 14px;
+  font-weight: 500;
+  color: #1a1a1a;
+}
+
+@media (max-width: 768px) {
+  .translation-loader {
+    bottom: 15px;
+    right: 15px;
+    padding: 10px 16px;
+  }
+
+  .translation-loader-content span {
+    font-size: 13px;
+  }
+
+  .translation-spinner {
+    width: 18px;
+    height: 18px;
+    border-width: 2.5px;
+  }
+}

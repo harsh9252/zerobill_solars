@@ -1,0 +1,699 @@
+/* =====================================================================
+   VendorResponsive.css
+   Saari vendor screens ke liye responsive overrides.
+   IMPORTANT: ise sabse LAST import karo (baaki sab Vendor*.css ke baad),
+   taaki yeh rules unhe override kar sakein.
+
+   Breakpoints (desktop-first):
+     >= 1600  extra large   (content centered, max width)
+     <= 1280  small laptop
+     <= 1100  tablet landscape
+     <= 900   tablet
+     <= 800   large phone / small tablet  (single column)
+     <= 600   phone
+     <= 400   small phone
+   ===================================================================== */
+
+/* ---------- Global safety ---------- */
+.vd-page,
+.vd-layout,
+.vd-left,
+.vd-main,
+.vd-right {
+  max-width: 100%;
+}
+
+.vd-layout img,
+.vd-layout svg {
+  max-width: 100%;
+}
+
+/* Lambe text container se bahar na nikle */
+.vm-card-title,
+.vm-card-meta,
+.vp-title,
+.vp-meta,
+.vnt-card-title,
+.vnt-card-text,
+.vmsg-chat-info b,
+.vpd-title,
+.vpd-sub,
+.vr-title,
+.vr-sub,
+.ma-page-title,
+.ma-page-sub {
+  overflow-wrap: anywhere;
+}
+
+/* Mobile par buttons ke liye achha touch target */
+@media (hover: none) and (pointer: coarse) {
+  .vls-nav-item,
+  .ma-row,
+  .vmsg-item,
+  .vrs-chat {
+    min-height: 44px;
+  }
+}
+
+/* =====================================================================
+   >= 1600 : bahut badi screen
+   ===================================================================== */
+@media (min-width: 1600px) {
+  .vd-layout {
+    --vd-left-width: 320px;
+    --vd-right-width: 400px;
+    max-width: 1800px;
+    margin: 0 auto;
+    width: 100%;
+    gap: 20px;
+  }
+}
+
+/* =====================================================================
+   <= 1280 : small laptop
+   ===================================================================== */
+@media (max-width: 1280px) {
+  .vd-layout {
+    --vd-left-width: 260px;
+    --vd-right-width: 300px;
+    gap: 14px;
+    padding: 16px 16px 0;
+  }
+
+  .dashboard-header {
+    padding: 8px 18px;
+  }
+
+  .vls-name { font-size: 15px; }
+  .vls-revenue-amount { font-size: 23px; }
+  .vrs-rating-score { font-size: 27px; }
+}
+
+/* =====================================================================
+   <= 1100 : tablet landscape (dashboard 2 column, right sidebar neeche)
+   ===================================================================== */
+@media (max-width: 1100px) {
+  .vd-layout {
+    --vd-left-width: 240px;
+    padding: 16px 16px 24px;
+    -webkit-overflow-scrolling: touch;
+    /* FIX: pehle rows container ki fixed height mein sikud jaati thi,
+       isse left/main/right ek doosre ke upar overlap hote the */
+    grid-template-rows: none;
+    grid-auto-rows: max-content;
+    align-content: start;
+    overflow-y: auto;
+  }
+
+  .vd-left,
+  .vd-main,
+  .vd-right {
+    min-height: auto;
+    height: auto;
+    overflow: visible;
+    padding-bottom: 0;
+  }
+
+  /* right sidebar ke cards 2 column mein barabar */
+  .vd-right {
+    gap: 14px;
+    align-items: start;
+  }
+
+  .vmsg {
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+
+/* =====================================================================
+   <= 900 : tablet
+   ===================================================================== */
+@media (max-width: 900px) {
+  .vd-layout {
+    --vd-left-width: 220px;
+    gap: 12px;
+  }
+
+  .header-right {
+    gap: 10px;
+  }
+
+  .vls-nav-item {
+    font-size: 13px;
+    padding: 8px 10px;
+  }
+
+  /* Project details modal */
+  .vpd-modal {
+    max-width: 92vw;
+  }
+}
+
+/* =====================================================================
+   <= 800 : single column
+   ===================================================================== */
+@media (max-width: 800px) {
+  .vd-layout {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px 12px 24px;
+    gap: 12px;
+  }
+
+  .vd-left,
+  .vd-main,
+  .vd-right {
+    gap: 12px;
+  }
+
+  /* Left sidebar mobile par: profile + switch side-by-side na ho, simple stack */
+  .vd-left {
+    gap: 10px;
+  }
+
+  /* Nav items horizontal scroll chips banne ki jagah wrap ho jayein */
+  .vls-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .vls-nav-item {
+    width: auto;
+    flex: 1 1 calc(50% - 6px);
+    min-width: 0;
+  }
+
+  .vm-btn.outline {
+    flex: 0 0 38%;
+  }
+
+  /* Messages: list ya chat ek hi, full height dvh se */
+  .vmsg-list-card,
+  .vmsg-chat-card {
+    height: calc(100dvh - 150px);
+    min-height: 420px;
+  }
+
+  .vmsg-bubble {
+    max-width: 85%;
+  }
+
+  /* Dashboard header */
+  .dashboard-header {
+    padding: 8px 14px;
+    gap: 10px;
+  }
+}
+
+/* =====================================================================
+   <= 600 : phone
+   ===================================================================== */
+@media (max-width: 600px) {
+  /* ---------- Header ---------- */
+  .dashboard-header {
+    padding: 8px 12px;
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .logo-tagline {
+    display: none;
+  }
+
+  .logo-image {
+    height: 24px;
+  }
+
+  .header-right {
+    gap: 8px;
+    margin-left: auto;
+  }
+
+  .header-btn {
+    padding: 6px 8px;
+  }
+
+  .btn-mode {
+    padding: 6px 10px;
+  }
+
+  .btn-language {
+    padding: 6px 10px;
+  }
+
+  .language-dropdown {
+    min-width: 160px;
+    max-width: calc(100vw - 24px);
+  }
+
+  /* ---------- Dashboard ---------- */
+  .vd-layout {
+    padding: 10px 10px 24px;
+  }
+
+  .vd-right {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vls-nav-item {
+    flex: 1 1 100%;
+  }
+
+  .vls-switch {
+    min-height: 96px;
+  }
+
+  .vrs-rating-score {
+    font-size: 26px;
+  }
+
+  /* ---------- Main cards ---------- */
+  .vm-card {
+    padding: 12px;
+  }
+
+  .vm-card-row {
+    flex-wrap: wrap;
+  }
+
+  .vm-actions {
+    flex-wrap: wrap;
+  }
+
+  .vm-btn.outline {
+    flex: 0 0 40%;
+  }
+
+  .vm-filter {
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+
+  .vo-tab {
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+
+  .vp-card {
+    padding: 12px 12px 14px;
+  }
+
+  /* ---------- Notifications ---------- */
+  .vnt-head {
+    flex-wrap: wrap;
+    padding: 14px 12px 12px;
+  }
+
+  .vnt-title {
+    font-size: 18px;
+  }
+
+  .vnt-body {
+    padding: 12px;
+  }
+
+  .vnt-card {
+    padding: 12px;
+  }
+
+  /* ---------- Messages ---------- */
+  .vmsg-list-card {
+    padding: 12px;
+  }
+
+  .vmsg-chat-head {
+    padding: 12px;
+  }
+
+  .vmsg-chat-body {
+    padding: 14px 12px;
+  }
+
+  .vmsg-composer {
+    padding: 10px 12px 12px;
+    gap: 8px;
+  }
+
+  /* ---------- Project details ---------- */
+  .vpd {
+    padding: 14px 12px;
+    gap: 14px;
+    border-radius: 14px;
+  }
+
+  .vpd-card {
+    padding: 14px 12px;
+  }
+
+  .vpd-status-row {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .vpd-status-row .vpd-bar {
+    flex: 1 1 100%;
+    order: 3;
+  }
+
+  .vpd-btn-row {
+    flex-wrap: wrap;
+  }
+
+  .vpd-btn-row .vpd-gray-btn {
+    flex: 1 1 calc(50% - 4px);
+    min-width: 0;
+  }
+
+  .vpd-ms {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .vpd-ms-info {
+    flex: 1 1 140px;
+  }
+
+  .vpd-dlp-top,
+  .vpd-dlp-bottom {
+    flex-wrap: wrap;
+  }
+
+  .vpd-photos {
+    gap: 8px;
+  }
+
+  .vpd-photo {
+    width: calc(33.333% - 6px);
+    min-width: 72px;
+    aspect-ratio: 1 / 1;
+    height: auto;
+  }
+
+  .vpd-proof {
+    width: calc(50% - 6px);
+    min-width: 96px;
+  }
+
+  .vpd-menu {
+    width: min(230px, calc(100vw - 32px));
+  }
+
+  /* Project details modals */
+  .vpd-overlay {
+    padding: 10px;
+  }
+
+  .vpd-modal {
+    max-width: 100%;
+    max-height: 94dvh;
+  }
+
+  .vpd-modal-actions {
+    flex-wrap: wrap;
+  }
+
+  .vpd-modal-actions .vpd-primary-btn {
+    flex: 1 1 100%;
+  }
+
+  .vpd-ghost-btn {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .vpd-otp {
+    gap: 8px;
+  }
+
+  .vpd-success-title {
+    font-size: 22px;
+  }
+
+  .vpd-success-btn {
+    max-width: 100%;
+  }
+
+  /* AMC */
+  .amc-amount {
+    font-size: 22px;
+  }
+
+  .amc-row {
+    gap: 10px;
+  }
+
+  /* ---------- Review ---------- */
+  .vr-header {
+    padding: 12px;
+  }
+
+  .vr-body {
+    padding: 12px;
+  }
+
+  .vr-section {
+    padding: 12px;
+  }
+
+  .vr-footer {
+    padding: 0 12px 12px;
+    flex-wrap: wrap;
+  }
+
+  .vr-footer .vm-btn.outline {
+    flex: 1 1 100%;
+  }
+
+  .vr-doc {
+    width: calc(33.333% - 6px);
+    height: auto;
+    aspect-ratio: 1 / 1;
+  }
+
+  .vr-bid-price {
+    font-size: 26px;
+  }
+
+  .vr-overlay {
+    padding: 10px;
+  }
+
+  .vr-modal {
+    padding: 16px 14px;
+    max-height: 94dvh;
+    overflow-y: auto;
+  }
+
+  .vr-modal.wide {
+    overflow-y: auto;
+  }
+
+  .vr-modal-title {
+    font-size: 19px;
+  }
+
+  .vr-grid-2,
+  .vr-grid-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vr-upload {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .vr-delete-actions {
+    flex-wrap: wrap;
+  }
+
+  .vr-delete-actions .vm-btn.outline,
+  .vr-delete-actions .vm-btn.solid {
+    flex: 1 1 100%;
+  }
+
+  .vr-success h2 {
+    font-size: 21px;
+  }
+
+  .vr-success-btn {
+    max-width: 100%;
+  }
+
+  /* ---------- My Account ---------- */
+  .ma-card.ma-outer {
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .ma-heading {
+    font-size: 21px;
+  }
+
+  .ma-page-head {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .ma-page-body {
+    padding: 12px;
+  }
+
+  .ma-bid-actions {
+    flex-wrap: wrap;
+  }
+
+  .ma-bid-actions .ma-solid-btn,
+  .ma-bid-actions .ma-outline-btn {
+    flex: 1 1 calc(50% - 5px);
+    min-width: 0;
+  }
+
+  .ma-modal-overlay {
+    padding: 10px;
+  }
+
+  .ma-modal {
+    padding: 24px 16px 18px;
+    max-height: 94dvh;
+    border-radius: 20px;
+  }
+
+  .ma-modal-actions {
+    gap: 10px;
+  }
+
+  .ma-chat {
+    min-height: 55dvh;
+  }
+
+  .ma-chat-list {
+    max-height: 52dvh;
+  }
+
+  .ma-balance-amount {
+    font-size: 28px;
+  }
+
+  .ma-kebab-menu {
+    min-width: 180px;
+    max-width: calc(100vw - 32px);
+  }
+
+  .ma-evidence {
+    padding: 12px;
+  }
+
+  .ma-file {
+    min-width: 100%;
+  }
+
+  .ma-info > div {
+    gap: 12px;
+  }
+
+  .ma-info dd {
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* =====================================================================
+   <= 400 : small phone
+   ===================================================================== */
+@media (max-width: 400px) {
+  .dashboard-header {
+    padding: 6px 10px;
+  }
+
+  .logo-text {
+    font-size: 13px;
+  }
+
+  .btn-mode,
+  .btn-language {
+    font-size: 10px;
+    padding: 5px 8px;
+  }
+
+  .header-icon-btn,
+  .profile-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  .vmsg-title {
+    font-size: 15px;
+  }
+
+  .vpd-title,
+  .vr-title,
+  .ma-page-title {
+    font-size: 15px;
+  }
+
+  .vpd-percent {
+    font-size: 21px;
+  }
+
+  .vpd-otp-box {
+    font-size: 16px;
+  }
+
+  .ma-two-col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ma-tab {
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+
+  .ma-switch-text small {
+    font-size: 10.5px;
+  }
+
+  .ma-txn {
+    flex-wrap: wrap;
+  }
+
+  .ma-balance-top {
+    flex-wrap: wrap;
+  }
+
+  .ma-bank {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .ma-bank-icon {
+    width: 44px;
+    height: 44px;
+  }
+
+  .ma-bank-num {
+    font-size: 14px;
+  }
+
+  .vr-bid-price {
+    font-size: 23px;
+  }
+}
+
+/* =====================================================================
+   Landscape phone: kam height
+   ===================================================================== */
+@media (max-height: 480px) and (orientation: landscape) {
+  .vmsg-list-card,
+  .vmsg-chat-card {
+    height: calc(100dvh - 110px);
+    min-height: 300px;
+  }
+
+  .vpd-modal,
+  .vr-modal,
+  .ma-modal {
+    max-height: 96dvh;
+    overflow-y: auto;
+  }
+}

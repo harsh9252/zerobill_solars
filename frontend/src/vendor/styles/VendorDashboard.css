@@ -1,0 +1,107 @@
+/* Page: header upar, neeche 3 columns (har column apne aap scroll hota hai) */
+.vd-page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: #F4F5F7;
+}
+
+/* Vendor dashboard: 3 column layout */
+.vd-layout {
+  --vd-left-width: 300px;   /* left sidebar width */
+  --vd-right-width: 360px;  /* right sidebar width */
+  display: grid;
+  grid-template-columns: var(--vd-left-width) minmax(0, 1fr) var(--vd-right-width);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 16px;
+  flex: 1;
+  min-height: 0;
+  padding: 20px 20px 0;
+  box-sizing: border-box;
+  font-family: 'Manrope', sans-serif;
+  color: #1F2933;
+}
+
+.vd-left,
+.vd-main,
+.vd-right {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 24px; /* last card kategi nahi */
+  scrollbar-width: thin;
+  scrollbar-color: #D1D5DB transparent;
+}
+
+.vd-left::-webkit-scrollbar,
+.vd-main::-webkit-scrollbar,
+.vd-right::-webkit-scrollbar {
+  width: 6px;
+}
+
+.vd-left::-webkit-scrollbar-thumb,
+.vd-main::-webkit-scrollbar-thumb,
+.vd-right::-webkit-scrollbar-thumb {
+  background: #D1D5DB;
+  border-radius: 6px;
+}
+
+/* flex column mein cards sikud na jayein */
+.vd-left > *,
+.vd-main > *,
+.vd-right > * {
+  flex-shrink: 0;
+}
+
+/* Tablet: pura layout ek saath scroll, right sidebar neeche */
+@media (max-width: 1100px) {
+  .vd-layout {
+    grid-template-columns: var(--vd-left-width) minmax(0, 1fr);
+    grid-template-rows: auto;
+    align-content: start;
+    overflow-y: auto;
+    padding-bottom: 24px;
+  }
+  .vd-left,
+  .vd-main,
+  .vd-right {
+    overflow: visible;
+    padding-bottom: 0;
+  }
+  .vd-right {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Mobile: single column */
+@media (max-width: 800px) {
+  .vd-layout {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px 12px 24px;
+  }
+  .vd-right {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Left sidebar: compact gap */
+.vd-left {
+  gap: 10px;
+}
+
+/* Main (mid) section: scroll chalta hai par scrollbar nahi dikhega */
+.vd-main {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.vd-main::-webkit-scrollbar {
+  display: none;
+}

@@ -1,0 +1,112 @@
+/* =====================================================================
+   VendorBottomNav.css
+   Mobile floating pill bottom navigation.
+   Sirf <= 800px par dikhega. VendorBottomNav.jsx ke andar import hota hai,
+   aur VendorDashboard mein ye import sabse LAST hona chahiye.
+   ===================================================================== */
+
+.vbn {
+  display: none;
+}
+
+@media (max-width: 800px) {
+  .vbn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    width: calc(100% - 24px);
+    max-width: 460px;
+    padding: 10px 14px;
+    box-sizing: border-box;
+    background: #FFFFFF;
+    border-radius: 100px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14), 0 2px 8px rgba(0, 0, 0, 0.06);
+    z-index: 90; /* header (100) aur modals (500+) ke neeche */
+  }
+
+  .vbn-item {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    max-width: 76px;
+    padding: 0;
+    border: none;
+    border-radius: 100px;
+    background: transparent;
+    color: #7A7F87;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+
+  .vbn-item svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .vbn-item.active {
+    background: #E3F1E9;
+    color: #007E3E;
+  }
+
+  /* Bottom nav ne left sidebar ke nav ki jagah le li, duplicate hata do */
+  .vls-nav {
+    display: none;
+  }
+
+  /* Content nav ke peeche na chhupe */
+  .vd-layout {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Messages list: nav ke upar fit ho */
+  .vmsg-list-card {
+    height: calc(100dvh - 210px);
+  }
+
+  /* Chat khula ho to nav hide (message box free rahe) */
+  body:has(.vmsg.show-chat) .vbn {
+    display: none;
+  }
+
+  body:has(.vmsg.show-chat) .vd-layout {
+    padding-bottom: 12px;
+  }
+}
+
+@media (max-width: 400px) {
+  .vbn {
+    padding: 8px 10px;
+  }
+
+  .vbn-item {
+    height: 44px;
+  }
+
+  .vbn-item svg {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+/* Landscape phone: kam height */
+@media (max-width: 800px) and (max-height: 480px) and (orientation: landscape) {
+  .vbn {
+    bottom: 6px;
+    padding: 4px 10px;
+  }
+
+  .vbn-item {
+    height: 38px;
+  }
+
+  .vmsg-list-card {
+    height: calc(100dvh - 160px);
+  }
+}

@@ -1,0 +1,203 @@
+/* Language Settings Container */
+.language-settings-container {
+  padding: 32px 16px;
+  border: 1.5px solid #E5E7EB;
+  border-radius: 16px;
+  background-color: white;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Header */
+.language-settings-container .language-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0 -16px 24px -16px;
+  padding: 0 16px 16px 16px;
+  border-bottom: 1px solid #E5E7EB;
+  width: calc(100% + 32px);
+  box-sizing: border-box;
+}
+
+.language-back-btn {
+  width: 40px;
+  height: 40px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #111;
+  border-radius: 50%;
+  transition: all 0.2s ease;
+}
+
+.language-back-btn:hover {
+  background-color: #F3F4F6;
+}
+
+.language-back-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.language-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #111;
+  margin: 0;
+  font-family: 'Bricolage Grotesque', sans-serif;
+}
+
+/* Languages List */
+.language-settings-container .languages-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-bottom: 24px;
+  align-items: stretch;
+  text-align: left;
+  width: calc(100% - 32px);
+  max-height: 420px;
+  overflow-y: auto;
+  scrollbar-width: none;       /* Firefox */
+  -ms-overflow-style: none;    /* Old Edge/IE */
+}
+
+.language-settings-container .languages-list::-webkit-scrollbar {
+  display: none;               /* Chrome, Safari, Edge */
+}
+
+/* Row */
+.language-settings-container .language-option {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 16px 0;
+  text-align: left;
+  border-bottom: 1px solid #F0F1F3;
+  cursor: pointer;
+}
+
+.language-settings-container .language-option:hover {
+  background-color: transparent;
+}
+
+.language-settings-container .language-option:last-child {
+  border-bottom: none;
+}
+
+/* Name + native name */
+.language-settings-container .language-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  flex: 1;
+  min-width: 0;
+}
+
+.language-settings-container .language-name {
+  display: block;
+  width: auto;
+  text-align: left;
+  font-size: 16px;
+  line-height: 1.3;
+  font-weight: 500;
+  color: #1F2933;
+  font-family: 'Manrope', sans-serif;
+}
+
+.language-settings-container .language-native {
+  display: block;
+  width: auto;
+  text-align: left;
+  direction: ltr;
+  font-size: 13px;
+  line-height: 1.3;
+  font-weight: 400;
+  color: #9CA3AF;
+  font-family: 'Manrope', sans-serif;
+}
+
+/* Radio Button */
+.language-radio {
+  display: none;
+}
+
+.language-settings-container .radio-custom {
+  width: 20px;                /* 24 -> 20 */
+  height: 20px;               /* 24 -> 20 */
+  box-sizing: border-box;
+  border: 1.5px solid #6B7280;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 0 0 auto;
+  flex-shrink: 0;
+  transition: border-color 0.2s ease;
+}
+
+.radio-custom::after {
+  content: '';
+  width: 10px;                /* 12 -> 10 */
+  height: 10px;               /* 12 -> 10 */
+  background-color: #007E3E;
+  border-radius: 50%;
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.language-settings-container .radio-custom.checked {
+  border: 2px solid #007E3E;
+}
+
+.radio-custom.checked::after {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Continue Button */
+.language-continue-btn {
+  width: 100%;
+  padding: 16px 24px;
+  background-color: #007E3E;
+  color: white;
+  border: none;
+  border-radius: 200px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: 'Manrope', sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.3s ease;
+}
+
+.language-continue-btn:hover {
+  background-color: #006835;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 126, 62, 0.3);
+}
+
+.language-continue-btn svg {
+  width: 20px;
+  height: 20px;
+}

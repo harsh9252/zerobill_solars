@@ -1,0 +1,168 @@
+.vnt {
+  width: 100%;
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.05);
+  font-family: 'Manrope', sans-serif;
+  text-align: left;
+  color: #1F2933;
+  box-sizing: border-box;
+}
+
+.vnt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 16px 14px;
+  border-bottom: 1px solid #F0F1F3;
+}
+
+.vnt-title {
+  margin: 0;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+.vnt-mark {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid #D1D5DB;
+  border-radius: 100px;
+  background: white;
+  color: #1F2933;
+  font-family: 'Manrope', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.vnt-mark:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.vnt-mark-icon {
+  width: 14px;
+  height: 14px;
+  display: flex;
+}
+
+.vnt-mark-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.vnt-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 16px 18px;
+}
+
+.vnt-tabs {
+  display: flex;
+  gap: 8px;
+}
+
+.vnt-tab {
+  padding: 6px 16px;
+  border: 1px solid #E5E7EB;
+  border-radius: 100px;
+  background: white;
+  color: #6B7280;
+  font-family: 'Manrope', sans-serif;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vnt-tab.active {
+  border-color: #007E3E;
+  background: #007E3E;
+  color: white;
+}
+
+.vnt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vnt-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+  background: white;
+  font-family: 'Manrope', sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+
+.vnt-card:hover {
+  border-color: #BFD9C9;
+}
+
+.vnt-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vnt-type {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  color: #6B7280;
+}
+
+.vnt-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.vnt-time {
+  font-size: 10.5px;
+  color: #6B7280;
+}
+
+.vnt-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #007E3E;
+}
+
+.vnt-card-title {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #1F2933;
+}
+
+.vnt-card-text {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #6B7280;
+}
+
+.vnt-empty {
+  margin: 20px 0;
+  text-align: center;
+  font-size: 12px;
+  color: #9CA3AF;
+}

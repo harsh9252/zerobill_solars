@@ -1,0 +1,197 @@
+.help-container {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 560px;
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  overflow: hidden;
+  box-sizing: border-box;
+  font-family: 'Manrope', sans-serif;
+}
+
+/* Header */
+.help-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border-bottom: 1px solid #E5E7EB;
+}
+
+.help-back-btn {
+  width: 36px;
+  height: 36px;
+  border: 1px solid #E5E7EB;
+  background: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #111;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.help-back-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.help-container .help-title {
+  flex: 1;
+  margin: 0;
+  text-align: left;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.5px;       /* spacing badhane ke liye */
+  color: #1F2933;
+  font-family: 'Bricolage Grotesque', sans-serif;
+}
+
+.help-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #007E3E;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.help-logo svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Messages */
+.help-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  scrollbar-width: none;
+}
+
+.help-messages::-webkit-scrollbar {
+  display: none;
+}
+
+.help-message-row {
+  display: flex;
+  flex-direction: column;
+  max-width: 85%;
+  gap: 4px;
+}
+
+.help-message-row.user {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.help-message-row.bot {
+  align-self: flex-start;
+  align-items: flex-start;
+}
+
+.help-bubble {
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  border-radius: 8px;
+  word-break: break-word;
+}
+
+.help-bubble.user {
+  background: #007E3E;
+  color: white;
+}
+
+.help-bubble.bot {
+  background: white;
+  color: #1F2933;
+  border: 1px solid #F0F1F3;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.help-time {
+  font-size: 9px;
+  color: #9CA3AF;
+}
+
+/* Input bar */
+.help-input-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+}
+
+.help-input-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  border: 1px solid #E5E7EB;
+  border-radius: 24px;
+  padding: 0 12px 0 14px;
+  height: 40px;
+  box-sizing: border-box;
+}
+
+.help-input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 12px;
+  font-family: 'Manrope', sans-serif;
+  color: #1F2933;
+}
+
+.help-input::placeholder {
+  color: #9CA3AF;
+}
+
+.help-attach-btn {
+  border: none;
+  background: transparent;
+  color: #6B7280;
+  cursor: pointer;
+  display: flex;
+  padding: 0;
+}
+
+.help-attach-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.help-send-btn {
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: #007E3E;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease;
+}
+
+.help-send-btn:hover {
+  background: #006835;
+}
+
+.help-send-btn svg {
+  width: 16px;
+  height: 16px;
+}

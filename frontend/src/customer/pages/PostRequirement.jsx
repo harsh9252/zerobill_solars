@@ -1,0 +1,756 @@
+import React, { useState, useEffect } from 'react';
+import '../styles/PostRequirement.css';
+import { requirementApi } from '../../services/api';
+
+export default function PostRequirement({ onClose, onContinue }) {
+  const [formData, setFormData] = useState({
+    projectTitle: '',
+    propertyType: 'residential',
+    solutionType: []
+  });
+
+  const [currentStep, setCurrentStep] = useState(() => {
+    // Initialize from URL on first render
+    const params = new URLSearchParams(window.location.search);
+    const stepFromUrl = params.get('step');
+    if (stepFromUrl) {
+      const step = parseInt(stepFromUrl);
+      if (step >= 1 && step <= 5) {
+        return step;
+      }
+    }
+    return 1;
+  });
+  
+  const [capacity, setCapacity] = useState('');
+  const [capacityKnown, setCapacityKnown] = useState('yes');
+  const [location, setLocation] = useState('');
+  const [selectedLocation, setSelectedLocation] = useState(null);
+  const [errors, setErrors] = useState({});
+  const [uploadedFiles, setUploadedFiles] = useState([]);
+  const [additionalNotes, setAdditionalNotes] = useState('');
+  const [isPosted, setIsPosted] = useState(false);
+
+  // Update URL when step changes
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    params.set('step', currentStep);
+    window.history.replaceState({}, '', `${window.location.pathname}?${params.toString()}`);
+  }, [currentStep]);
+
+  const propertyTypes = [
+    { id: 'residential', label: 'Residential', icon: 'home' },
+    { id: 'commercial', label: 'Commercial', icon: 'building' },
+    { id: 'industrial', label: 'Industrial', icon: 'factory' }
+  ];
+
+  const solutionTypes = [
+    { id: 'rooftop-solar', label: 'Rooftop solar', icon: 'sun' },
+    { id: 'solar-heater', label: 'Solar heater', icon: 'flame' },
+    { id: 'solar-pump', label: 'Solar pump', icon: 'droplet' },
+    { id: 'wind-turbine', label: 'Wind Turbine', icon: 'wind' },
+    { id: 'bos', label: 'BOS(balance of system)', icon: 'gear' },
+    { id: 'battery-storage', label: 'Battery energy storage', icon: 'battery' },
+    { id: 'solar-battery', label: 'Solar + battery energy storage', icon: 'sun-battery' }
+  ];
+
+  const renderIcon = (iconType) => {
+    switch(iconType) {
+      case 'home':
+        return (
+          <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+            <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+          </svg>
+        );
+      case 'building':
+        return (
+          <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/><path d="M9.5 9h1v4h-1zm3 0h1v4h-1z"/>
+          </svg>
+        );
+      case 'factory':
+        return (
+          <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+            <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14z"/><path d="M7 7h2v10H7zm5 0h2v10h-2zm5 0h2v10h-2z"/>
+          </svg>
+        );
+      case 'sun':
+        return (
+          <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="12" cy="12" r="5"/><path d="M12 1v6m0 6v6M4.22 4.22l4.24 4.24m5.08 5.08l4.24 4.24M1 12h6m6 0h6m-15.78 7.78l4.24-4.24m5.08-5.08l4.24-4.24"/>
+          </svg>
+        );
+      case 'flame':
+        return (
+          <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+            <path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67z"/>
+          </svg>
+        );
+      case 'droplet':
+        return (
+          <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.32 0z"/>
+          </svg>
+        );
+      case 'wind':
+        return (
+          <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+            <path d="M9.59 4.59A2 2 0 1 1 7.46 6.73m1.97-2.38A6 6 0 0 1 21 9a6 6 0 0 1-9.09 5.55m7.12-7.12A9.01 9.01 0 0 0 7.07 12H2.26m19.48 0a9 9 0 0 1-5.12 4.86M2.26 12.5a9 9 0 0 0 17.37 5"/>
+          </svg>
+        );
+      case 'gear':
+        return (
+          <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+            <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.62l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.48.1.62l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.62l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.48-.1-.62l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+          </svg>
+        );
+      case 'battery':
+        return (
+          <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+            <path d="M17 4h-1V3h-4v1H7c-1.1 0-1.99.9-1.99 2L5 20c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H7V6h10v14zm-5-2h2v-2h-2v2zm0-4h2v-2h-2v2z"/>
+          </svg>
+        );
+      case 'sun-battery':
+        return (
+          <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="8" cy="8" r="3"/><path d="M8 1v4m0 4v4M3.22 3.22l2.83 2.83m2 4.24l2.83 2.83M1 8h4m4 0h4m-10.78 7.78l2.83-2.83m2 2.83l2.83-2.83"/>
+          </svg>
+        );
+      default:
+        return null;
+    }
+  };
+
+  const handleProjectTitleChange = (e) => {
+    setFormData({ ...formData, projectTitle: e.target.value });
+  };
+
+  const handlePropertyTypeChange = (type) => {
+    setFormData({ ...formData, propertyType: type });
+  };
+
+  const handleSolutionTypeToggle = (solutionId) => {
+    setFormData(prev => ({
+      ...prev,
+      solutionType: prev.solutionType.includes(solutionId)
+        ? prev.solutionType.filter(id => id !== solutionId)
+        : [...prev.solutionType, solutionId]
+    }));
+  };
+
+  const handleCapacityIncrease = () => {
+    const currentValue = parseInt(capacity) || 0;
+    setCapacity((currentValue + 1).toString());
+  };
+
+  const handleCapacityDecrease = () => {
+    const currentValue = parseInt(capacity) || 0;
+    if (currentValue > 0) {
+      setCapacity((currentValue - 1).toString());
+    }
+  };
+
+  const handleContinue = () => {
+    if (currentStep === 1) {
+      // Step 1 validation
+      const newErrors = {};
+      if (!formData.projectTitle) {
+        newErrors.projectTitle = 'Please enter a project title';
+      }
+      if (formData.solutionType.length === 0) {
+        newErrors.solutionType = 'Please select at least one solution type';
+      }
+      
+      if (Object.keys(newErrors).length === 0) {
+        setCurrentStep(2);
+        setErrors({});
+      } else {
+        setErrors(newErrors);
+      }
+    } else if (currentStep === 2) {
+      // Step 2 validation
+      if (capacityKnown === 'yes' && !capacity) {
+        setErrors({ capacity: 'Please enter the capacity value' });
+        return;
+      }
+      if (capacityKnown === 'yes' && capacity) {
+        setCurrentStep(3);
+        setErrors({});
+      } else if (capacityKnown === 'no') {
+        setCurrentStep(3);
+        setErrors({});
+      } else {
+        setErrors({ capacity: 'Please select a capacity option' });
+      }
+    } else if (currentStep === 3) {
+      // Step 3 validation
+      if (!location) {
+        setErrors({ location: 'Please enter a location' });
+        return;
+      }
+      // Continue to Step 4
+      setCurrentStep(4);
+      setErrors({});
+    } else if (currentStep === 4) {
+      // Step 4 validation - require at least one file uploaded
+      if (uploadedFiles.length === 0) {
+        setErrors({ uploadedFiles: 'Please upload at least one photograph' });
+        return;
+      }
+      // Continue to Step 5 (Review)
+      setCurrentStep(5);
+      setErrors({});
+    }
+  };
+
+  const handleBack = () => {
+    if (currentStep > 1) {
+      setCurrentStep(currentStep - 1);
+    } else {
+      // If on Step 1, close the modal
+      onClose();
+    }
+  };
+
+  const handleFileUpload = (e) => {
+    const files = Array.from(e.target.files);
+    const maxSize = 10 * 1024 * 1024; // 10MB
+    const allowedTypes = ['image/jpeg', 'image/png', 'application/pdf'];
+    
+    const validFiles = files.filter(file => {
+      if (file.size > maxSize) {
+        alert(`File ${file.name} is too large. Max size is 10MB`);
+        return false;
+      }
+      if (!allowedTypes.includes(file.type)) {
+        alert(`File ${file.name} has unsupported format. Allowed: PDF, JPG, PNG`);
+        return false;
+      }
+      return true;
+    });
+    
+    setUploadedFiles([...uploadedFiles, ...validFiles]);
+    // Clear error when files are uploaded
+    if (validFiles.length > 0) {
+      setErrors({});
+    }
+  };
+
+  const handleRemoveFile = (index) => {
+    setUploadedFiles(uploadedFiles.filter((_, i) => i !== index));
+  };
+
+  const renderStep = () => {
+    if (currentStep === 1) {
+      return (
+        <div className="form-section">
+          <h1 className="post-requirement-title">Post Requirement</h1>
+          <p className="post-requirement-subtitle">Enter your business details accordingly.</p>
+
+          <div className="form-group">
+            <h2 className="form-question">What solar solutions are you looking for?</h2>
+
+            <div className="form-group">
+              <label className="form-label">PROJECT TITLE</label>
+              <input
+                type="text"
+                className="form-input"
+                placeholder="e.g., Rooftop Solar for 3-Bedroom Home"
+                value={formData.projectTitle}
+                onChange={handleProjectTitleChange}
+              />
+              {errors.projectTitle && (
+                <p className="form-error">{errors.projectTitle}</p>
+              )}
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">PROPERTY TYPE</label>
+              <div className="property-type-options">
+                {propertyTypes.map(type => (
+                  <button
+                    key={type.id}
+                    className={`property-type-btn ${formData.propertyType === type.id ? 'active' : ''}`}
+                    onClick={() => handlePropertyTypeChange(type.id)}
+                  >
+                    <span className="property-icon">{renderIcon(type.icon)}</span>
+                    <span className="property-label">{type.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">SOLUTION TYPE</label>
+              <div className="solution-type-options">
+                {solutionTypes.map(solution => (
+                  <button
+                    key={solution.id}
+                    className={`solution-type-btn ${formData.solutionType.includes(solution.id) ? 'active' : ''}`}
+                    onClick={() => handleSolutionTypeToggle(solution.id)}
+                  >
+                    <span className="solution-icon">{renderIcon(solution.icon)}</span>
+                    <span className="solution-label">{solution.label}</span>
+                  </button>
+                ))}
+              </div>
+              {errors.solutionType && (
+                <p className="form-error">{errors.solutionType}</p>
+              )}
+            </div>
+
+            <button className="form-continue-btn" onClick={handleContinue}>
+              Continue →
+            </button>
+          </div>
+        </div>
+      );
+    } else if (currentStep === 2) {
+      return (
+        <div className="form-section">
+          <h1 className="post-requirement-title">Post Requirement</h1>
+          <p className="post-requirement-subtitle">Enter your business details accordingly.</p>
+
+          <h2 className="form-question">Do you know the capacity you need?</h2>
+
+          <div className="capacity-options">
+            <button
+              className={`capacity-option ${capacityKnown === 'yes' ? 'active' : ''}`}
+              onClick={() => setCapacityKnown('yes')}
+            >
+              <span className="capacity-radio"></span>
+              <span className="capacity-text">I know it</span>
+              <span className="capacity-subtext">Understand kW's & location</span>
+            </button>
+            <button
+              className={`capacity-option ${capacityKnown === 'no' ? 'active' : ''}`}
+              onClick={() => setCapacityKnown('no')}
+            >
+              <span className="capacity-radio"></span>
+              <span className="capacity-text">I don't know</span>
+              <span className="capacity-badge">NEE APPLIES</span>
+              <span className="capacity-subtext">Upload 3-6 months bills</span>
+            </button>
+          </div>
+
+          {capacityKnown === 'yes' && (
+            <div className="capacity-input-group">
+              <button 
+                type="button"
+                className="capacity-decrease"
+                onClick={handleCapacityDecrease}
+              >
+                −
+              </button>
+              <input
+                type="number"
+                className="capacity-input"
+                placeholder="e.g., 3"
+                value={capacity}
+                onChange={(e) => setCapacity(e.target.value)}
+                min="0"
+              />
+              <button 
+                type="button"
+                className="capacity-increase"
+                onClick={handleCapacityIncrease}
+              >
+                +
+              </button>
+            </div>
+          )}
+
+          {errors.capacity && (
+            <p className="form-error">{errors.capacity}</p>
+          )}
+
+          <button className="form-continue-btn" onClick={handleContinue}>
+            Continue →
+          </button>
+        </div>
+      );
+    } else if (currentStep === 3) {
+      return (
+        <div className="form-section">
+          <h1 className="post-requirement-title">Post Requirement</h1>
+          <p className="post-requirement-subtitle">Enter your business details accordingly.</p>
+
+          <h2 className="form-question">Where is your project located?</h2>
+
+          <div className="form-group">
+            <div className="location-search">
+              <svg className="location-icon" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2C7.58 2 4 5.58 4 10c0 5.25 8 13 8 13s8-7.75 8-13c0-4.42-3.58-8-8-8zm0 11c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3z"/>
+              </svg>
+              <input
+                type="text"
+                className="location-input"
+                placeholder="Search for your area, street or city..."
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+              />
+            </div>
+            {errors.location && (
+              <p className="form-error">{errors.location}</p>
+            )}
+          </div>
+
+          <div className="location-map">
+            <div className="map-placeholder">
+              <div className="map-marker"></div>
+              <span>Barcelona</span>
+            </div>
+          </div>
+
+          <div className="location-divider-wrapper">
+            <div className="location-divider-line"></div>
+            <p className="location-manual-text">or search manually</p>
+            <div className="location-divider-line"></div>
+          </div>
+
+          <button className="location-current-btn">
+            <i className="fa-solid fa-crosshairs"></i>
+            <span>Use current location</span>
+            <svg className="chevron-icon" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+              <path d="M8.59 16.34l4.58-4.59-4.58-4.59L10 5.75l6 6-6 6z"/>
+            </svg>
+          </button>
+
+          <button className="form-continue-btn" onClick={handleContinue}>
+            Continue →
+          </button>
+        </div>
+      );
+    } else if (currentStep === 4) {
+      return (
+        <div className="form-section">
+          <h1 className="post-requirement-title">Post Requirement</h1>
+          <p className="post-requirement-subtitle">Enter your business details accordingly.</p>
+
+          <h2 className="form-question">About your project</h2>
+
+          <div className="form-group">
+            <label className="form-label">UPLOAD ROOF OR SITE PHOTOGRAPHS</label>
+            <label className="upload-area">
+              <div className="upload-icon">
+                <i className="fa-solid fa-arrow-up-from-bracket"></i>
+              </div>
+              <p className="upload-text">Tap to upload</p>
+              <p className="upload-subtext">Supports PDF, JPG, PNG up to 10MB</p>
+              <input
+                type="file"
+                multiple
+                accept=".pdf,.jpg,.jpeg,.png"
+                onChange={handleFileUpload}
+                style={{ display: 'none' }}
+              />
+            </label>
+            {errors.uploadedFiles && (
+              <p className="form-error">{errors.uploadedFiles}</p>
+            )}
+            {uploadedFiles.length > 0 && (
+              <div className="uploaded-files-list">
+                {uploadedFiles.map((file, index) => (
+                  <div key={index} className="uploaded-file-item">
+                    <i className="fa-solid fa-file"></i>
+                    <span>{file.name}</span>
+                    <button
+                      type="button"
+                      className="file-delete-btn"
+                      onClick={() => handleRemoveFile(index)}
+                      title="Remove file"
+                    >
+                      <i className="fa-solid fa-trash"></i>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">ADDITIONAL NOTES</label>
+            <textarea
+              className="form-textarea"
+              placeholder="Add any specific notes or roof conditions (optional)"
+              rows="4"
+              value={additionalNotes}
+              onChange={(e) => setAdditionalNotes(e.target.value)}
+            />
+          </div>
+
+          <button className="form-continue-btn" onClick={handleContinue}>
+            Continue →
+          </button>
+        </div>
+      );
+    } else if (currentStep === 5) {
+      return (
+        <div className="form-section">
+          <h1 className="post-requirement-title">Review your project requirements</h1>
+          <p className="post-requirement-subtitle">Enter your business details accordingly.</p>
+
+          {/* LOCATION */}
+          <div className="review-section">
+            <div className="review-section-header">
+              <label className="review-label">LOCATION</label>
+              <button 
+                className="review-edit-btn"
+                onClick={() => setCurrentStep(3)}
+              >
+                <i className="fa-solid fa-pen"></i>
+                Edit
+              </button>
+            </div>
+            <div className="review-item">
+              <div className="review-item-icon">
+                <i className="fa-solid fa-location-dot"></i>
+              </div>
+              <div className="review-item-content">
+                <p className="review-item-title">{location || 'Barcelona'}</p>
+                <p className="review-item-subtitle">Atlantic Seacoast Region</p>
+              </div>
+            </div>
+          </div>
+
+          {/* SYSTEM SIZE */}
+          <div className="review-section">
+            <div className="review-section-header">
+              <label className="review-label">SYSTEM SIZE</label>
+              <button 
+                className="review-edit-btn"
+                onClick={() => setCurrentStep(2)}
+              >
+                <i className="fa-solid fa-pen"></i>
+                Edit
+              </button>
+            </div>
+            <div className="review-item">
+              <div className="review-item-icon">
+                <i className="fa-solid fa-bolt"></i>
+              </div>
+              <div className="review-item-content">
+                <p className="review-item-title">{capacity || '0'} kWp System Capacity</p>
+                <p className="review-item-subtitle">Suitable for medium sized homes</p>
+              </div>
+            </div>
+          </div>
+
+          {/* SPECIFICATIONS */}
+          <div className="review-section">
+            <div className="review-section-header">
+              <label className="review-label">SPECIFICATIONS</label>
+              <button 
+                className="review-edit-btn"
+                onClick={() => setCurrentStep(1)}
+              >
+                <i className="fa-solid fa-pen"></i>
+                Edit
+              </button>
+            </div>
+            {formData.solutionType.map((solutionId, index) => {
+              const solution = solutionTypes.find(s => s.id === solutionId);
+              return (
+                <div key={index} className="review-item">
+                  <div className="review-item-icon">
+                    {renderIcon(solution.icon)}
+                  </div>
+                  <div className="review-item-content">
+                    <p className="review-item-title">{solution.label}</p>
+                    <p className="review-item-subtitle">
+                      {solutionId === 'rooftop-solar' && 'Generate clean electricity from sunlight'}
+                      {solutionId === 'solar-heater' && 'Solar heating solution'}
+                      {solutionId === 'solar-pump' && 'Solar powered pump system'}
+                      {solutionId === 'wind-turbine' && 'Wind energy generation'}
+                      {solutionId === 'bos' && 'Balance of system components'}
+                      {solutionId === 'battery-storage' && 'Energy storage solution'}
+                      {solutionId === 'solar-battery' && 'Solar with battery storage'}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+            <div className="review-item">
+              <div className="review-item-icon">
+                <i className="fa-solid fa-home"></i>
+              </div>
+              <div className="review-item-content">
+                <p className="review-item-title">{formData.propertyType.charAt(0).toUpperCase() + formData.propertyType.slice(1)} Property</p>
+                <p className="review-item-subtitle">Single family household setup</p>
+              </div>
+            </div>
+          </div>
+
+          {/* DOCUMENTS */}
+          {uploadedFiles.length > 0 && (
+            <div className="review-section">
+              <div className="review-section-header">
+                <label className="review-label">DOCUMENTS</label>
+                <button 
+                  className="review-edit-btn"
+                  onClick={() => setCurrentStep(4)}
+                >
+                  <i className="fa-solid fa-pen"></i>
+                  Edit
+                </button>
+              </div>
+              {uploadedFiles.map((file, index) => (
+                <div key={index} className="review-document-item">
+                  <i className="fa-solid fa-file"></i>
+                  <div className="review-document-content">
+                    <p className="review-document-name">{file.name}</p>
+                    <p className="review-document-size">{(file.size / 1024 / 1024).toFixed(2)} MB · Uploaded successfully</p>
+                  </div>
+                </div>
+              ))}
+              {additionalNotes && (
+                <div className="review-notes-item">
+                  <i className="fa-solid fa-note-sticky"></i>
+                  <div className="review-notes-content">
+                    <p className="review-notes-title">Additional notes</p>
+                    <p className="review-notes-text">{additionalNotes}</p>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          <button className="form-submit-btn" onClick={async () => {
+            const reqPayload = {
+              projectTitle: formData.projectTitle || 'Rooftop Solar',
+              propertyType: formData.propertyType || 'residential',
+              solutionType: formData.solutionType || [],
+              capacity: capacityKnown === 'yes' ? `${capacity || '5'} kW` : 'Under Calculation',
+              capacityKnown,
+              location: location || 'Chandigarh',
+              additionalNotes,
+              sitePhotos: uploadedFiles.map(f => f.name)
+            };
+
+            let savedReq = null;
+            try {
+              const res = await requirementApi.createRequirement(reqPayload);
+              if (res?.data?.requirement) {
+                const r = res.data.requirement;
+                savedReq = {
+                  id: r.project_code,
+                  name: r.project_title,
+                  propertyType: r.property_type,
+                  solutionType: r.solution_type,
+                  capacity: r.capacity || 'Under Calculation',
+                  capacityValue: r.capacity || '5',
+                  capacityKnown: r.capacity_known,
+                  location: r.location,
+                  additionalNotes: r.additional_notes,
+                  status: r.status || 'Under Review',
+                  createdAt: r.created_at,
+                  timeline: [
+                    { icon: '✓', title: 'Requirement Submitted', desc: 'Your system installation requirement was captured successfully.', time: 'Just now', status: 'completed' },
+                    { icon: '✓', title: 'Admin Review', desc: 'Average energy bill calculations in progress by specialists.', time: 'In review', status: 'current' }
+                  ],
+                  checks: [
+                    { icon: 'consumption', title: 'Monthly Consumption', desc: 'Analyzing average kWh usage across 6-month statements.' },
+                    { icon: 'property', title: 'Property Assessment', desc: `Shadow-free rooftop space analysis for ${r.property_type}.` },
+                    { icon: 'location', title: 'Location Analysis', desc: `Calculating average peak sun hours for ${r.location || 'local'} grid.` },
+                    { icon: 'solar', title: 'Solar Potential', desc: 'Estimating total system offset to guarantee maximum net-metering benefit.' }
+                  ]
+                };
+              }
+            } catch (err) {
+              console.warn('Backend requirement API call failed, fallback to local:', err);
+            }
+
+            // Fallback requirement if offline / local
+            if (!savedReq) {
+              savedReq = {
+                id: 'ZBE-' + Math.floor(10000 + Math.random() * 90000),
+                name: formData.projectTitle || 'Rooftop Solar',
+                propertyType: formData.propertyType || 'residential',
+                solutionType: formData.solutionType || [],
+                capacity: capacityKnown === 'yes' ? `${capacity || '5'} kW` : 'Capacity Under Calculation',
+                capacityValue: capacity || '5',
+                capacityKnown,
+                location: location || 'Chandigarh',
+                additionalNotes,
+                status: 'Under Review',
+                createdAt: new Date().toISOString(),
+                timeline: [
+                  { icon: '✓', title: 'Requirement Submitted', desc: 'Your system installation requirement was captured successfully.', time: 'Just now', status: 'completed' },
+                  { icon: '✓', title: 'Admin Review', desc: 'Average energy bill calculations in progress by specialists.', time: 'In review', status: 'current' }
+                ],
+                checks: [
+                  { icon: 'consumption', title: 'Monthly Consumption', desc: 'Analyzing average kWh usage across 6-month statements.' },
+                  { icon: 'property', title: 'Property Assessment', desc: `Shadow-free rooftop space analysis for ${formData.propertyType}.` },
+                  { icon: 'location', title: 'Location Analysis', desc: `Calculating average peak sun hours for ${location || 'local'} grid.` },
+                  { icon: 'solar', title: 'Solar Potential', desc: 'Estimating total system offset to guarantee maximum net-metering benefit.' }
+                ]
+              };
+            }
+
+            try {
+              const existing = JSON.parse(localStorage.getItem('customer_requirements') || '[]');
+              // Avoid duplicates
+              const filtered = existing.filter(x => x.id !== savedReq.id);
+              filtered.unshift(savedReq);
+              localStorage.setItem('customer_requirements', JSON.stringify(filtered));
+              window.dispatchEvent(new Event('customerRequirementAdded'));
+            } catch (err) {
+              console.error('Failed to update local storage:', err);
+            }
+
+            setIsPosted(true);
+            if (onContinue) onContinue(savedReq);
+          }}>
+            Post Project
+          </button>
+        </div>
+      );
+    }
+  };
+
+  return (
+    <div className="post-requirement-container">
+      <div className={`post-requirement-left ${isPosted ? 'hidden' : ''}`}>
+        <img src="/login-images/1.jpg" alt="Solar and Wind Energy" className="post-requirement-image" />
+      </div>
+
+      <div className={`post-requirement-right ${isPosted ? 'full-screen' : ''}`}>
+        {isPosted ? (
+          <div className="success-screen">
+            <div className="success-icon">
+              <i className="fa-solid fa-hourglass"></i>
+            </div>
+            <h2 className="success-title">Your Project is Under Review</h2>
+            <p className="success-subtitle">Your project is currently under review by our admin team. Once it's approved, we'll notify you.</p>
+            <button className="success-button" onClick={onClose}>
+              Go Back to Dashboard
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="post-requirement-header">
+              <button className="post-requirement-back" onClick={handleBack}>
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M15 18L9 12L15 6" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+              
+              {currentStep !== 5 && (
+                <div className="post-requirement-progress">
+                  <span className="progress-text">Step {currentStep} of 4</span>
+                  <div className="progress-bar">
+                    <div className="progress-fill" style={{ width: `${(currentStep / 4) * 100}%` }}></div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="post-requirement-form">
+              {renderStep()}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

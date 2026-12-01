@@ -1,0 +1,303 @@
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Manrope:wght@400;500;600;700&display=swap');
+
+/* ---------- Select Your Next Action popup ---------- */
+.b2b-chooser { width: min(560px, 94vw); }
+.b2b-chooser-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; }
+.b2b-chooser-card {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  padding: 30px 12px; border: 0; border-radius: 16px; background: #f3f4f4;
+  font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 600; color: #1a1a1a;
+  cursor: pointer; text-align: center; transition: all 0.3s ease;
+}
+.b2b-chooser-card:hover { background: #f0fdf4; color: #007E3E; }
+.b2b-chooser-icon { display: inline-flex; width: 44px; height: 44px; }
+.b2b-chooser-icon svg { width: 100%; height: 100%; }
+
+/* ---------- Full screen flow: 50/50 (customer PostRequirement jaisa) ---------- */
+.b2b-pf {
+  position: fixed; inset: 0; z-index: 200;
+  display: flex; background: #fff; overflow: hidden;
+  font-family: 'Manrope', sans-serif;
+}
+.b2b-pf-img {
+  width: 50%; height: 100vh; flex-shrink: 0;
+  background-size: cover; background-position: center bottom;
+  box-shadow: inset -2px 0 8px rgba(0, 0, 0, 0.05);
+}
+.b2b-pf-panel {
+  width: 50%; height: 100vh; overflow-y: auto; overflow-x: hidden;
+  padding: 0; background: linear-gradient(135deg, #ffffff 0%, #fafafa 100%);
+}
+.b2b-pf-inner {
+  width: 100%; max-width: 100%; min-height: 100%;
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 0 40px 20px; box-sizing: border-box;
+}
+
+/* Header: back + progress (sticky) */
+.b2b-pf-top {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; gap: 16px;
+  margin: 0 -40px; padding: 12px 40px;
+  background: linear-gradient(135deg, #ffffff 0%, #fafafa 100%);
+}
+.b2b-pf-back {
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 32px; height: 32px; padding: 0; border: 1.5px solid #e5e7eb; border-radius: 50%;
+  background: none; color: #1a1a1a; cursor: pointer; transition: all 0.2s ease;
+}
+.b2b-pf-back:hover { color: #007E3E; border-color: #007E3E; background: #f0fdf4; }
+.b2b-pf-back svg { width: 20px; height: 20px; }
+.b2b-pf-progress {
+  flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 500; color: #666; white-space: nowrap;
+}
+.b2b-pf-bar { display: block; width: 200px; height: 6px; border-radius: 3px; background: #e0e0e0; overflow: hidden; flex-shrink: 0; }
+.b2b-pf-bar span { display: block; height: 100%; border-radius: 3px; background: #007E3E; transition: width 0.3s ease; }
+
+/* Titles */
+.b2b-pf-title {
+  margin: 0 0 2px; font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 26px; font-weight: 700; line-height: 1; color: #1a1a1a; text-align: left;
+}
+.b2b-pf-sub {
+  margin: 4px 0 6px; font-family: 'Manrope', sans-serif;
+  font-size: 14px; font-weight: 400; line-height: 1.4; color: #666; text-align: left;
+}
+.b2b-pf-question {
+  margin: 4px 0 10px; font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 28px; font-weight: 700; line-height: 1.2; color: #1a1a1a; text-align: left;
+}
+
+/* Labels */
+.b2b-pf .b2b-section-label,
+.b2b-pf .b2b-label {
+  display: block; margin: 0 0 8px; font-family: 'Manrope', sans-serif;
+  font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #666;
+}
+.b2b-pf .b2b-label { text-transform: none; letter-spacing: 0.3px; }
+.b2b-pf .b2b-field { margin-bottom: 10px; }
+
+/* Inputs */
+.b2b-pf-input,
+.b2b-pf .b2b-textarea {
+  width: 100%; box-sizing: border-box; padding: 12px 14px;
+  border: 1.5px solid #e0e0e0; border-radius: 10px; background: #fafafa;
+  font-family: 'Manrope', sans-serif; font-size: 14px; color: #1a1a1a;
+  outline: none; transition: all 0.3s ease; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+.b2b-pf .b2b-textarea { min-height: 96px; resize: vertical; box-shadow: none; }
+.b2b-pf-input:hover, .b2b-pf .b2b-textarea:hover { border-color: #d0d0d0; background: #fff; }
+.b2b-pf-input:focus, .b2b-pf .b2b-textarea:focus {
+  border-color: #007E3E; background: #fff; box-shadow: 0 0 0 3px rgba(0, 126, 62, 0.08);
+}
+.b2b-pf-input::placeholder, .b2b-pf .b2b-textarea::placeholder { color: #999; }
+
+/* Product rows */
+.b2b-pf-itemrow { position: relative; display: grid; grid-template-columns: 1fr 120px; gap: 12px; align-items: end; }
+.b2b-pf-remove {
+  position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; padding: 4px;
+  border: 0; border-radius: 50%; background: #e5e7eb; color: #3a443f; cursor: pointer;
+}
+.b2b-pf-remove svg { width: 100%; height: 100%; }
+.b2b-pf-addmore {
+  display: flex; align-items: center; justify-content: space-between; width: 100%;
+  padding: 9px 14px; border: 0; border-radius: 99px; background: #fdf3e2;
+  font-family: 'Manrope', sans-serif; font-size: 12px; font-weight: 600; color: #d98a00; cursor: pointer;
+}
+.b2b-pf-addmore-icon { display: inline-flex; width: 16px; height: 16px; }
+.b2b-pf-addmore-icon svg { width: 100%; height: 100%; }
+
+/* Property options (customer capacity-option jaisa) */
+.b2b-pf-options { display: flex; flex-direction: column; gap: 10px; }
+.b2b-pf-option {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; text-align: left;
+  border: 1.5px solid #e5e7eb; border-radius: 16px; background: #fff;
+  font-family: 'Manrope', sans-serif; cursor: pointer; transition: all 0.3s ease;
+}
+.b2b-pf-option:hover, .b2b-pf-option.on { border-color: #007E3E; background: #f0fdf4; }
+.b2b-pf-option .b2b-row-text { flex: 1; }
+
+/* Search + map */
+.b2b-pf-search {
+  position: relative; display: flex; align-items: center; gap: 10px; padding: 0 14px;
+  border: 1.5px solid #e5e7eb; border-radius: 10px; background: #fafafa; transition: all 0.3s ease;
+}
+.b2b-pf-search:hover { border-color: #d0d0d0; background: #fff; }
+.b2b-pf-search:focus-within { border-color: #007E3E; background: #fff; box-shadow: 0 0 0 3px rgba(0, 126, 62, 0.08); }
+.b2b-pf-search-icon { display: inline-flex; width: 20px; height: 20px; color: #007E3E; flex-shrink: 0; }
+.b2b-pf-search-icon svg { width: 100%; height: 100%; }
+.b2b-pf-search input {
+  flex: 1; min-width: 0; padding: 12px 0; border: 0; outline: none; background: transparent;
+  font-family: 'Manrope', sans-serif; font-size: 14px; color: #1a1a1a;
+}
+.b2b-pf-search input::placeholder { color: #999; }
+.b2b-pf-map {
+  position: relative; width: 100%; height: 200px; border: 1.5px solid #e5e7eb; border-radius: 16px;
+  background: linear-gradient(135deg, #fafafa 0%, #f5f5f5 100%); overflow: hidden;
+}
+.b2b-pf-map-pin {
+  position: absolute; top: 50%; left: 50%; display: inline-flex; width: 28px; height: 28px;
+  transform: translate(-50%, -70%); color: #007E3E;
+}
+.b2b-pf-map-pin svg { width: 100%; height: 100%; }
+.b2b-pf-or {
+  display: flex; align-items: center; justify-content: center; gap: 12px; margin: 4px 0;
+  font-family: 'Manrope', sans-serif; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: #999;
+}
+.b2b-pf-or::before, .b2b-pf-or::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, #e5e7eb, transparent); }
+.b2b-pf-locate {
+  display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; padding: 14px 20px;
+  border: 1.5px solid #e5e7eb; border-radius: 26px; background: #fff;
+  font-family: 'Manrope', sans-serif; font-size: 14px; font-weight: 500; color: #1a1a1a;
+  cursor: pointer; transition: all 0.3s ease;
+}
+.b2b-pf-locate:hover { border-color: #007E3E; background: #f0fdf4; color: #007E3E; }
+.b2b-pf-locate-icon { display: inline-flex; width: 18px; height: 18px; color: #007E3E; }
+.b2b-pf-locate-icon svg { width: 100%; height: 100%; }
+.b2b-pf-locate-arrow { display: inline-flex; width: 18px; height: 18px; margin-left: auto; }
+.b2b-pf-locate-arrow svg { width: 100%; height: 100%; }
+
+/* Available / Wanted toggle (pill style) */
+.b2b-pf-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.b2b-pf-toggle button {
+  padding: 10px 20px; border: 1.5px solid #e5e7eb; border-radius: 44px; background: #fff;
+  font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 500; color: #666;
+  cursor: pointer; transition: all 0.3s ease;
+}
+.b2b-pf-toggle button:hover { border-color: #007E3E; color: #1a1a1a; }
+.b2b-pf-toggle button.on { background: #f0fdf4; color: #007E3E; border-color: #007E3E; font-weight: 600; }
+
+/* Upload area */
+.b2b-pf .b2b-upload {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 100%;
+  padding: 32px 20px; border: 2px dashed #007E3E; border-radius: 16px; background: rgba(0, 126, 62, 0.03);
+  font-family: 'Manrope', sans-serif; text-align: center; cursor: pointer; transition: all 0.3s ease;
+}
+.b2b-pf .b2b-upload:hover { border-color: #006835; background: rgba(0, 126, 62, 0.08); }
+.b2b-pf .b2b-upload-icon {
+  display: flex; align-items: center; justify-content: center; width: 40px; height: 40px;
+  border-radius: 50%; background: rgba(0, 126, 62, 0.1); color: #007E3E;
+}
+.b2b-pf .b2b-upload-icon svg { width: 18px; height: 18px; }
+.b2b-pf .b2b-upload b { font-size: 14px; font-weight: 600; color: #1a1a1a; }
+.b2b-pf .b2b-upload small { font-size: 12px; color: #666; }
+.b2b-pf .b2b-upload-files { color: #007E3E; word-break: break-word; }
+
+/* Continue / Post buttons */
+.b2b-pf-footer { margin-top: 16px; padding-top: 0; }
+.b2b-pf .b2b-submit {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
+  padding: 14px 20px; border: 0; border-radius: 26px; background: #007E3E; color: #fff;
+  font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; letter-spacing: 0.3px;
+  box-shadow: 0 4px 12px rgba(0, 126, 62, 0.2); cursor: pointer; transition: all 0.3s ease;
+}
+.b2b-pf .b2b-submit:hover:not(:disabled) { background: #006835; transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0, 126, 62, 0.3); }
+.b2b-pf .b2b-submit:disabled { opacity: 0.55; cursor: not-allowed; }
+.b2b-pf .b2b-submit-arrow { display: inline-flex; width: 16px; height: 16px; }
+.b2b-pf .b2b-submit-arrow svg { width: 100%; height: 100%; }
+
+/* Review cards (customer review-section jaisa) */
+.b2b-pf .b2b-section {
+  margin: 0 0 8px; padding: 10px; background: #f9fafb;
+  border: 1px solid #e5e7eb; border-radius: 12px;
+}
+.b2b-pf-cardhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.b2b-pf-cardhead .b2b-section-label { margin: 0; }
+.b2b-pf-edit {
+  display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none;
+  font-family: 'Manrope', sans-serif; font-size: 12px; font-weight: 600; color: #007E3E; cursor: pointer;
+}
+.b2b-pf-edit:hover { opacity: 0.8; }
+.b2b-pf-edit-icon { display: inline-flex; width: 12px; height: 12px; }
+.b2b-pf-edit-icon svg { width: 100%; height: 100%; }
+.b2b-pf .b2b-row { display: flex; align-items: center; gap: 10px; }
+.b2b-pf .b2b-icon-box {
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 36px; height: 40px; border-radius: 8px; background: rgba(0, 126, 62, 0.15); color: #007E3E;
+}
+.b2b-pf .b2b-icon-box svg { width: 16px; height: 16px; }
+.b2b-pf .b2b-row-text { flex: 1; text-align: left; min-width: 0; }
+.b2b-pf .b2b-row-text b {
+  display: block; margin: 0 0 1px; font-family: 'Manrope', sans-serif;
+  font-size: 13px; font-weight: 600; color: #1a1a1a; word-break: break-word;
+}
+.b2b-pf .b2b-row-text small {
+  display: block; font-family: 'Manrope', sans-serif; font-size: 11px; line-height: 1.4;
+  color: #666; word-break: break-word;
+}
+.b2b-pf .b2b-sep { height: 1px; margin: 6px 0; background: #e5e7eb; }
+.b2b-pf-empty { color: #666; font-size: 12px; font-family: 'Manrope', sans-serif; }
+.b2b-pf-notes {
+  margin: 0; font-family: 'Manrope', sans-serif; font-size: 11px; line-height: 1.4; color: #666; word-break: break-word;
+}
+
+/* ---------- Responsive (customer jaisa: image hide, full width) ---------- */
+@media (max-width: 1024px) {
+  .b2b-pf-img { display: none; }
+  .b2b-pf-panel { width: 100%; }
+  .b2b-pf-inner { padding: 0 30px 30px; }
+  .b2b-pf-top { margin: 0 -30px; padding: 12px 30px; }
+  .b2b-pf-title { font-size: 22px; }
+  .b2b-pf-question { font-size: 22px; }
+  .b2b-chooser-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .b2b-pf-inner { padding: 0 20px 20px; }
+  .b2b-pf-top { margin: 0 -20px; padding: 10px 20px; flex-direction: column; align-items: stretch; gap: 8px; }
+  .b2b-pf-back { align-self: flex-start; }
+  .b2b-pf-progress { flex-direction: column; align-items: stretch; gap: 6px; font-size: 12px; }
+  .b2b-pf-bar { width: 100%; height: 4px; }
+  .b2b-pf-title { font-size: 18px; }
+  .b2b-pf-question { font-size: 18px; }
+  .b2b-pf-itemrow { grid-template-columns: 1fr; }
+  .b2b-pf .b2b-submit { padding: 12px 16px; font-size: 13px; }
+}
+/* ---------- Mobile: back (left) + "Step x of 4" (center) + full-width bar ---------- */
+@media (max-width: 640px) {
+  .b2b-pf-top {
+    position: sticky;
+    display: grid;
+    grid-template-columns: 32px 1fr 32px;
+    grid-template-areas:
+      "back text ."
+      "bar  bar  bar";
+    align-items: center;
+    row-gap: 6px;
+    margin: 0 -20px;
+    padding: 10px 20px 8px;
+  }
+
+  .b2b-pf-back {
+    grid-area: back;
+    width: 24px;
+    height: 24px;
+    border: 0;
+    background: none;
+  }
+  .b2b-pf-back svg { width: 18px; height: 18px; }
+
+  /* wrapper hata do, andar ke 2 elements grid mein seedhe baithein */
+  .b2b-pf-progress { display: contents; }
+
+  .b2b-pf-steptext {
+    grid-area: text;
+    text-align: center;
+    font-size: 12px;
+    color: #666;
+  }
+
+  .b2b-pf-bar {
+    grid-area: bar;
+    width: 100%;
+    height: 4px;
+    background: #e0e0e0;
+  }
+
+  /* inner padding aur title sizes customer mobile jaise */
+  .b2b-pf-inner { padding: 0 20px 24px; gap: 8px; }
+  .b2b-pf-title { font-size: 18px; }
+  .b2b-pf-sub { font-size: 12px; margin-bottom: 4px; }
+  .b2b-pf-question { font-size: 26px; line-height: 1.15; margin: 8px 0 12px; }
+}
