@@ -657,7 +657,7 @@ export default function CustomerDashboard({ phoneNumber }) {
       {/* Mobile Bottom Navigation */}
       <nav className="mobile-bottom-nav">
         <button 
-          className="mobile-nav-item active" 
+          className={`mobile-nav-item ${activeView === 'dashboard' ? 'active' : ''}`}
           onClick={() => {
             setActiveView('dashboard');
             setSearchParams({});
@@ -669,7 +669,7 @@ export default function CustomerDashboard({ phoneNumber }) {
           </svg>
         </button>
         <button 
-          className="mobile-nav-item" 
+          className={`mobile-nav-item ${activeView === 'my-projects' ? 'active' : ''}`}
           onClick={() => {
             setActiveView('my-projects');
             setSelectedBidDetail(null);
@@ -691,7 +691,7 @@ export default function CustomerDashboard({ phoneNumber }) {
           </svg>
         </button>
         <button 
-          className="mobile-nav-item" 
+          className={`mobile-nav-item ${showMobileChats || activeView === 'messages' ? 'active' : ''}`}
           onClick={() => setShowMobileChats(true)}
           title="Messages"
         >
@@ -700,7 +700,11 @@ export default function CustomerDashboard({ phoneNumber }) {
           </svg>
         </button>
         <button 
-          className="mobile-nav-item" 
+          className={`mobile-nav-item ${activeView === 'my-account' ? 'active' : ''}`}
+          onClick={() => {
+            setActiveView('my-account');
+            setSearchParams({ view: 'my-account' });
+          }}
           title="Profile"
         >
           <svg viewBox="0 0 24 24" fill="currentColor">
