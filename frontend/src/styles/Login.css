@@ -406,7 +406,7 @@ html, body {
 @media (max-width: 1024px) {
   .login-container {
     flex-direction: column;
-    height: 100vh;
+    min-height: 100vh;
     overflow: hidden;
   }
 
@@ -419,13 +419,17 @@ html, body {
 
   .login-right {
     width: 100%;
-    height: 100%;
+    min-height: 100vh;
+    height: auto;
     padding: 25px 30px;
     overflow-y: auto;
+    align-items: flex-start;
+    padding-top: 40px;
   }
 
   .login-form-wrapper {
     max-width: 100%;
+    height: auto;
   }
 
   .login-logo-section {
@@ -490,7 +494,7 @@ html, body {
 @media (max-width: 768px) {
   .login-container {
     flex-direction: column;
-    height: 100vh;
+    min-height: 100vh;
     overflow: hidden;
   }
 
@@ -502,12 +506,16 @@ html, body {
 
   .login-right {
     width: 100%;
-    height: 100%;
+    min-height: 100vh;
+    height: auto;
     padding: 22px 24px;
+    align-items: flex-start;
+    padding-top: 35px;
   }
 
   .login-form-wrapper {
     max-width: 100%;
+    height: auto;
   }
 
   .login-logo-section {
@@ -591,7 +599,7 @@ html, body {
 @media (max-width: 640px) {
   .login-container {
     flex-direction: column;
-    height: 100vh;
+    min-height: 100vh;
     overflow: hidden;
   }
 
@@ -603,13 +611,17 @@ html, body {
 
   .login-right {
     width: 100%;
-    height: 100%;
+    min-height: 100vh;
+    height: auto;
     padding: 18px 20px;
     overflow-y: auto;
+    align-items: flex-start;
+    padding-top: 30px;
   }
 
   .login-form-wrapper {
     max-width: 100%;
+    height: auto;
   }
 
   .login-logo-section {
@@ -714,7 +726,7 @@ html, body {
 @media (max-width: 480px) {
   .login-container {
     flex-direction: column;
-    height: 100vh;
+    min-height: 100vh;
     overflow: hidden;
   }
 
@@ -726,13 +738,17 @@ html, body {
 
   .login-right {
     width: 100%;
-    height: 100%;
+    min-height: 100vh;
+    height: auto;
     padding: 16px 16px;
     overflow-y: auto;
+    align-items: flex-start;
+    padding-top: 25px;
   }
 
   .login-form-wrapper {
     max-width: 100%;
+    height: auto;
   }
 
   .login-logo-section {

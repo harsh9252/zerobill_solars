@@ -672,19 +672,31 @@
 
   .app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) > [class$="-right"] {
     width: 100%;
-    padding-left: 20px;
-    padding-right: 20px;
+    padding: max(24px, env(safe-area-inset-top), 3vh) 20px max(20px, env(safe-area-inset-bottom), 2.5vh);
   }
 
   .app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) :is([class$="-form-wrapper"], .success-wrapper) {
     max-width: 520px;
   }
+
+  /* Center short auth/onboarding screens vertically on tall mobile viewports without clipping scrollable forms */
+  .app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) [class$="-logo-section"] {
+    margin-top: auto;
+  }
+
+  .app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) :is([class$="-form-content"], .success-content) {
+    margin-bottom: auto;
+  }
 }
 
 @media (max-width: 640px) {
+  .app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) {
+    --gap: clamp(10px, 2vh, 20px);
+    --field-pad-y: clamp(9px, 1.5vh, 14px);
+  }
+
   .app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) > [class$="-right"] {
-    padding-left: 16px;
-    padding-right: 16px;
+    padding: max(20px, env(safe-area-inset-top), 2.5vh) 16px max(16px, env(safe-area-inset-bottom), 2vh);
   }
 
   .app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .form-row {
