@@ -33,6 +33,7 @@ const formatInrShort = (amount) => {
 };
 
 export default function ChatSection({ messagesTab = 'all', setMessagesTab, onBack, initialProjectCode }) {
+  const [isMobileView, setIsMobileView] = useState(window.innerWidth <= 800);
   const [threads, setThreads] = useState([]);
   const [threadsLoading, setThreadsLoading] = useState(true);
   const [activeThreadId, setActiveThreadId] = useState(null);
@@ -77,6 +78,12 @@ export default function ChatSection({ messagesTab = 'all', setMessagesTab, onBac
   useEffect(() => {
     loadThreads();
   }, [loadThreads]);
+
+  useEffect(() => {
+    const handleResize = () => setIsMobileView(window.innerWidth <= 800);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   const scrollToBottom = useCallback(() => {
     const el = messagesContainerRef.current;
@@ -230,11 +237,21 @@ export default function ChatSection({ messagesTab = 'all', setMessagesTab, onBac
 
   return (
     <div className="messages-container">
-      {/* Chat List - Left Sidebar */}
-      <div className="chat-list-sidebar">
+      {/* Chat List - Show on desktop always, on mobile only when no active thread */}
+      {(!isMobileView || !activeThreadId) && (
+        <div className="chat-list-sidebar">
         <div className="chat-list-header">
           {onBack && (
-            <button className="chat-list-back-btn" onClick={onBack}>
+            <button 
+              type="button" 
+              className="chat-list-back-btn" 
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                console.log('Back button clicked, calling onBack');
+                onBack();
+              }}
+            >
               <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M19 12H5M12 19l-7-7 7-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
@@ -357,9 +374,11 @@ export default function ChatSection({ messagesTab = 'all', setMessagesTab, onBac
             })
           )}
         </div>
-      </div>
+        </div>
+      )}
 
-      {/* Chat View - Main Area */}
+      {/* Chat View - Show on desktop always, on mobile only when thread is active */}
+      {(!isMobileView || activeThreadId) && (
       <div className="chat-view-main">
         {!activeThread ? (
           <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6b7280', padding: '24px' }}>
@@ -369,6 +388,23 @@ export default function ChatSection({ messagesTab = 'all', setMessagesTab, onBac
           <>
             {/* Chat Header */}
             <div className="chat-view-header">
+              {/* Mobile Back Button */}
+              <button 
+                type="button" 
+                className="chat-view-back-btn"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  console.log('Chat view back button clicked, clearing activeThreadId');
+                  setActiveThreadId(null);
+                }}
+                title="Back to list"
+              >
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M19 12H5M12 19l-7-7 7-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </button>
+              
               <div className="chat-view-vendor">
                 <div className="chat-view-avatar">{activeThread.partner?.initials || 'ZB'}</div>
                 <div>
@@ -602,6 +638,7 @@ export default function ChatSection({ messagesTab = 'all', setMessagesTab, onBac
           </>
         )}
       </div>
+      )}
     </div>
   );
 }

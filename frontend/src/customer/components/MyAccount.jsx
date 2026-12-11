@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../contexts/AuthContext';
 import '../styles/MyAccount.css';
 import '../styles/Responsive.css'; 
 import '../styles/CustomerTheme.css';   
@@ -209,7 +211,19 @@ function CustomerPaymentsView({ onBack }) {
 }
 
 export default function MyAccount() {
+  const navigate = useNavigate();
+  const { logout } = useAuth();
   const [activeSection, setActiveSection] = useState(null);
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+      navigate('/');
+    } catch (err) {
+      console.error('Logout failed:', err);
+      navigate('/');
+    }
+  };
 
   // If a section is active, render that section
   if (activeSection === 'profile') {
@@ -402,7 +416,7 @@ if (activeSection === 'payments') {
           </svg>
         </button>
 
-        <button className="account-menu-item">
+        <button className="account-menu-item" onClick={handleLogout}>
           <div className="menu-item-content">
             <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M17 8l-1.41 1.41L17.17 11H9v2h8.17l-1.58 1.58L17 16l4-4-4-4zM5 5h7V3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h7v-2H5V5z" fill="currentColor"/>
