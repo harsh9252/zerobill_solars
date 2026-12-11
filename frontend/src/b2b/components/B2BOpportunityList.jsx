@@ -21,16 +21,19 @@ const filters = [
 ];
 
 /* NEW OPPORTUNITIES tab: filters + status wale cards */
-export default function B2BOpportunityList({ items, onSubmitBid, onViewDetails, onViewProject }) {
+export default function B2BOpportunityList({
+  items = [],
+  loading = false,
+  onToggleSave,
+  onSubmitBid,
+  onViewDetails,
+  onViewProject,
+}) {
   const [activeFilter, setActiveFilter] = useState('all');
-  const [saved, setSaved] = useState([]);
 
   const current = filters.find((f) => f.key === activeFilter);
   const visible = current.statuses ? items.filter((o) => current.statuses.includes(o.status)) : items;
   const countOf = (f) => (f.statuses ? items.filter((o) => f.statuses.includes(o.status)).length : null);
-
-  const toggleSave = (key) =>
-    setSaved((s) => (s.includes(key) ? s.filter((k) => k !== key) : [...s, key]));
 
   const renderButtons = (o) => {
     if (o.status === 'new') {
@@ -69,11 +72,12 @@ export default function B2BOpportunityList({ items, onSubmitBid, onViewDetails, 
         })}
       </div>
 
-      {visible.length === 0 && <p className="b2b-empty">No opportunities found</p>}
+      {loading && <p className="b2b-empty">Loading opportunities...</p>}
+      {!loading && visible.length === 0 && <p className="b2b-empty">No opportunities found</p>}
 
       {visible.map((o) => {
         const key = `opp-${o.id}`;
-        const meta = statusMeta[o.status];
+        const meta = statusMeta[o.status] || statusMeta.new;
         return (
           <article key={key} className="vm-card">
             <div className="vo-top">
@@ -91,11 +95,11 @@ export default function B2BOpportunityList({ items, onSubmitBid, onViewDetails, 
               </div>
               <button
                 type="button"
-                className={`vm-bookmark big ${saved.includes(key) ? 'saved' : ''}`}
-                onClick={() => toggleSave(key)}
+                className={`vm-bookmark big ${o.isSaved ? 'saved' : ''}`}
+                onClick={() => onToggleSave && onToggleSave(o)}
                 aria-label="Save"
               >
-                <BookmarkIcon filled={saved.includes(key)} />
+                <BookmarkIcon filled={Boolean(o.isSaved)} />
               </button>
             </div>
 

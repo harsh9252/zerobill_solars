@@ -1,12 +1,26 @@
-import React from 'react';
+import React, { useState } from 'react';
 import '../styles/LanguageSettings.css';
 import '../styles/Responsive.css';
 import '../styles/CustomerTheme.css';
-import { useLanguage } from '../../hooks/useLanguage';
-import { languages } from '../../contexts/languages';
+import { useLanguage, languages } from '../../contexts/LanguageContext';
+import { setLanguage as setLanguageApi } from '../../api/customer.js';
 
 export default function LanguageSettings({ onBack }) {
   const { currentLanguage, changeLanguage, isTranslating } = useLanguage();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleLanguageChange = async (code) => {
+    try {
+      setLoading(true);
+      setError('');
+      await setLanguageApi(code);
+      changeLanguage(code);
+    } catch (err) {
+      setError(err.message || 'Failed to change language');
+      setLoading(false);
+    }
+  };
 
   const handleContinue = () => {
     // Radio select karte hi language apply ho chuki hai, to bas wapas jao
@@ -25,6 +39,8 @@ export default function LanguageSettings({ onBack }) {
         <h1 className="language-title">Language</h1>
       </div>
 
+      {error && <div className="error-message" style={{ color: '#d32f2f', margin: '1rem 0' }}>{error}</div>}
+
       {/* Languages List */}
       <div className="languages-list">
         {languages.map((language) => (
@@ -38,8 +54,8 @@ export default function LanguageSettings({ onBack }) {
               name="language"
               value={language.code}
               checked={currentLanguage === language.code}
-              disabled={isTranslating}
-              onChange={() => changeLanguage(language.code)}
+              disabled={isTranslating || loading}
+              onChange={() => handleLanguageChange(language.code)}
               className="language-radio"
             />
             <span className={`radio-custom ${currentLanguage === language.code ? 'checked' : ''}`}></span>
@@ -48,8 +64,8 @@ export default function LanguageSettings({ onBack }) {
       </div>
 
       {/* Continue Button */}
-      <button className="language-continue-btn" onClick={handleContinue}>
-        Continue
+      <button className="language-continue-btn" onClick={handleContinue} disabled={loading}>
+        {loading ? 'Saving...' : 'Continue'}
         <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>

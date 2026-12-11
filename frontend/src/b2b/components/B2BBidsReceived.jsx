@@ -4,20 +4,36 @@ import '../styles/B2BDashboard.css';
 import '../styles/B2BMyMarketplace.css';
 import B2BPageHead from './B2BPageHead';
 import { VerifiedIcon, ArrowDownIcon, StarIcon, ChatIcon, ShieldCheckIcon, ClockIcon, CardIcon } from './B2BIcons';
-import { receivedBids, sortOptions } from './b2bOpportunityData';
+
+const sortOptions = [
+  { key: 'newest', label: 'Newest Bids' },
+  { key: 'recommended', label: 'Recommended' },
+  { key: 'lowest', label: 'Lowest Bid' },
+  { key: 'rated', label: 'Highest Rated' },
+  { key: 'fastest', label: 'Fastest Delivery' },
+];
 
 const perkIcons = { shield: ShieldCheckIcon, clock: ClockIcon, card: CardIcon };
 
 const sorters = {
-  newest: (a, b) => b.order - a.order,
-  recommended: (a, b) => a.rank - b.rank,
-  lowest: (a, b) => a.amountNum - b.amountNum,
-  rated: (a, b) => b.rating - a.rating,
-  fastest: (a, b) => a.weeks - b.weeks,
+  newest: (a, b) => (b.order || 0) - (a.order || 0),
+  recommended: (a, b) => (a.rank || 0) - (b.rank || 0),
+  lowest: (a, b) => (a.amountNum || 0) - (b.amountNum || 0),
+  rated: (a, b) => (b.rating || 0) - (a.rating || 0),
+  fastest: (a, b) => (a.weeks || 0) - (b.weeks || 0),
 };
 
 /* Bids Received: request par aayi saari vendor bids */
-export default function B2BBidsReceived({ request, onBack, onViewBid, onAsk, onChat, onFinalize }) {
+export default function B2BBidsReceived({
+  request,
+  receivedBids = [],
+  loading = false,
+  onBack,
+  onViewBid,
+  onAsk,
+  onChat,
+  onFinalize,
+}) {
   const [sort, setSort] = useState('newest');
   const [sortOpen, setSortOpen] = useState(false);
   const sortRef = useRef(null);
@@ -30,9 +46,8 @@ export default function B2BBidsReceived({ request, onBack, onViewBid, onAsk, onC
     return () => document.removeEventListener('mousedown', close);
   }, []);
 
-  // TODO: bids API se aayengi (request.id)
   const bids = [...receivedBids].sort(sorters[sort]);
-  const sortLabel = sortOptions.find((o) => o.key === sort).label;
+  const sortLabel = sortOptions.find((o) => o.key === sort)?.label || 'Newest Bids';
 
   return (
     <section className="b2b-page">
@@ -78,6 +93,9 @@ export default function B2BBidsReceived({ request, onBack, onViewBid, onAsk, onC
           </div>
         </div>
 
+        {loading && <p className="b2b-empty">Loading bids...</p>}
+        {!loading && bids.length === 0 && <p className="b2b-empty">No bids received yet</p>}
+
         {bids.map((b) => (
           <article key={b.id} className="vm-card">
             <div className="b2b-row">
@@ -88,7 +106,7 @@ export default function B2BBidsReceived({ request, onBack, onViewBid, onAsk, onC
                 </button>
                 <small className="b2b-rating">
                   <span className="b2b-star"><StarIcon /></span>
-                  {b.rating} ({b.reviews}) • {b.exp} yrs exp
+                  {Number(b.rating || 0).toFixed(1)} ({b.reviews || 0}) • {b.exp || 0} yrs exp
                 </small>
               </div>
               <button type="button" className="b2b-chat-btn" aria-label="Chat" onClick={() => onChat(b)}>
@@ -103,7 +121,7 @@ export default function B2BBidsReceived({ request, onBack, onViewBid, onAsk, onC
 
             <div className="vm-divider" />
 
-            {b.chips && (
+            {b.chips && b.chips.length > 0 && (
               <div className="b2b-pchips">
                 {b.chips.map((c) => <span key={c} className="b2b-pchip">{c}</span>)}
                 {b.moreChips > 0 && <span className="b2b-pchip more">+ {b.moreChips} More</span>}
@@ -121,7 +139,7 @@ export default function B2BBidsReceived({ request, onBack, onViewBid, onAsk, onC
             {b.perks && (
               <div className="b2b-perks">
                 {b.perks.map((p) => {
-                  const Icon = perkIcons[p.icon];
+                  const Icon = perkIcons[p.icon] || ShieldCheckIcon;
                   return (
                     <span key={p.text} className="b2b-perk">
                       <span className="b2b-perk-icon"><Icon /></span>

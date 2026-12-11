@@ -6,7 +6,7 @@
   background: white;
   border-radius: 16px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-  overflow: visible;
+  overflow: hidden;
   box-sizing: border-box;
   font-family: 'Manrope', sans-serif;
 }
@@ -92,27 +92,6 @@
   cursor: pointer;
   outline: none;
   box-sizing: border-box;
-}
-
-/* CustomDropdown override inside ContactUs */
-.contact-field .custom-dropdown-trigger {
-  height: 48px;
-  border-radius: 16px;
-  border: 1px solid #E5E7EB;
-  padding: 0 16px;
-  box-sizing: border-box;
-}
-
-.contact-field .custom-dropdown-trigger:focus,
-.contact-field .custom-dropdown.light .custom-dropdown-trigger:focus {
-  border-color: #007E3E;
-  box-shadow: none;
-}
-
-.contact-field .custom-dropdown-menu {
-  border-radius: 16px;
-  border: 1px solid #E5E7EB;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
 }
 
 .contact-select.has-value {

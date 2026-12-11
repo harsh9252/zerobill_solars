@@ -32,11 +32,28 @@ export default function SelectVendorRole({ onNext, onBack, phoneNumber }) {
     }
   ];
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
     if (selectedRole) {
       console.log('Selected vendor role:', selectedRole);
-      if (onNext) {
-        onNext(selectedRole);
+      try {
+        // Map frontend role IDs to backend business types
+        const typeMap = {
+          manufacturer: 'manufacturer',
+          distributor: 'distributor',
+          dealer: 'dealer',
+          epc: 'epc'
+        };
+        
+        // Save business type to backend
+        const { updateBusinessType } = await import('../api/vendor.js');
+        await updateBusinessType(typeMap[selectedRole]);
+        
+        if (onNext) {
+          onNext(selectedRole);
+        }
+      } catch (err) {
+        console.error('Failed to save business type:', err);
+        alert(err.message || 'Failed to save business type');
       }
     }
   };

@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import '../styles/VendorMain.css';
 import '../styles/VendorOpportunities.css'; // vo-tabs / vo-tab reuse
 import '../styles/VendorProjects.css';
 import '../styles/VendorResponsive.css';
 import VendorProjectDetails from './VendorProjectDetails';
 import VendorAMCDetails from './VendorAMCDetails';
+import { listVendorProjects } from '../../api/projects.js';
+import { listAssignedAmc } from '../../api/amc.js';
 
 /* ---------- Icons ---------- */
 const SunIcon = () => (
@@ -29,50 +31,146 @@ const BatteryBoltIcon = () => (
   </svg>
 );
 
-/* ---------- Data (API se aayega) ---------- */
-const base = {
-  title: 'Solar Array - 10 kW',
-  specs: '5 kW • Residential',
-  siteName: 'Rooftop Solar',
-  estCompletion: '24 OCT',
-  value: 270000,
-  customer: { name: 'Akash Sangwan', since: 2018, avatar: '' },
-};
-
-const data = {
-  jobs: [
-    { id: 1, status: 'ongoing', progress: 60, ...base },
-    { id: 2, status: 'completed', progress: 100, ...base },
-  ],
-  amc: [
-    { id: 1, status: 'ongoing', progress: 60, duration: '12 Months', ...base },
-    { id: 2, status: 'completed', progress: 100, duration: '12 Months', ...base },
-  ],
-};
-
 const filters = [
   { key: 'ongoing', label: 'Ongoing' },
   { key: 'completed', label: 'Completed' },
 ];
 
+const formatPropLabel = (p) => (p ? p.charAt(0).toUpperCase() + p.slice(1) : '');
+
+function mapApiProjectToCard(p) {
+  const est = p.expectedCompletionAt
+    ? new Date(p.expectedCompletionAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }).toUpperCase()
+    : 'TBD';
+  return {
+    id: p.id,
+    projectCode: p.projectCode,
+    code: p.projectCode,
+    type: p.type,
+    status: p.status === 'completed' ? 'completed' : p.status === 'cancelled' ? 'cancelled' : 'ongoing',
+    rawStatus: p.status,
+    progress: Number(p.progressPct || 0),
+    title: p.title,
+    specs: [
+      p.capacityKw ? `${p.capacityKw} kW` : null,
+      formatPropLabel(p.propertyType),
+      p.city,
+      p.projectCode,
+    ]
+      .filter(Boolean)
+      .join(' • '),
+    siteName: p.systemType ? p.systemType.replace(/_/g, ' ') : 'Rooftop Solar',
+    estCompletion: est,
+    value: Number(p.totalAmount || 0),
+    kwp: p.capacityKw ? `${p.capacityKw}kWp` : '',
+    meta: [
+      p.capacityKw ? `${p.capacityKw} kW` : null,
+      formatPropLabel(p.propertyType),
+      p.projectCode,
+    ]
+      .filter(Boolean)
+      .join(' • '),
+    customer: {
+      name: p.customer?.fullName || 'Customer',
+      since: 2024,
+      avatar: '',
+    },
+    raw: p,
+  };
+}
+
+function mapAmcSubscriptionToCard(sub) {
+  const total = Number(sub.totalVisits || 0);
+  const consumed = Number(sub.consumedVisits || 0);
+  const progress = total > 0 ? Math.min(100, Math.round((consumed / total) * 100)) : 0;
+  const isCompleted = sub.status === 'expired' || (total > 0 && consumed >= total);
+
+  return {
+    id: sub.id,
+    subscriptionId: sub.id,
+    code: sub.contractCode,
+    contractCode: sub.contractCode,
+    type: 'om',
+    status: isCompleted ? 'completed' : 'ongoing',
+    rawStatus: sub.status,
+    progress,
+    title: sub.siteName || `AMC Contract ${sub.contractCode}`,
+    siteName: sub.siteName || `AMC Contract ${sub.contractCode}`,
+    specs: [
+      sub.capacityKw ? `${sub.capacityKw} kW` : null,
+      formatPropLabel(sub.propertyType),
+      sub.city,
+      sub.contractCode,
+    ]
+      .filter(Boolean)
+      .join(' • '),
+    kwp: sub.capacityKw ? `${sub.capacityKw}kWp` : '',
+    meta: [
+      sub.capacityKw ? `${sub.capacityKw} kW` : null,
+      formatPropLabel(sub.propertyType),
+      `${sub.durationMonths || 12} Months`,
+    ]
+      .filter(Boolean)
+      .join(' • '),
+    customer: sub.customer || { name: 'Customer', since: 2024, avatar: '' },
+    subscription: sub,
+  };
+}
+
 /* ---------- Component ---------- */
-export default function VendorProjects() {
+export default function VendorProjects({ onOpenChat, onNeedHelp }) {
   const [tab, setTab] = useState('jobs');
   const [activeFilter, setActiveFilter] = useState('ongoing');
+  const [projects, setProjects] = useState([]);
+  const [amcContracts, setAmcContracts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   // selected = { project, type } -> type: 'jobs' | 'amc'
   const [selected, setSelected] = useState(null);
 
-  // Card par click: Jobs -> project details, AMC -> AMC details
+  const loadProjects = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError('');
+      const [projRes, amcRes] = await Promise.all([
+        listVendorProjects({ limit: 100 }),
+        listAssignedAmc({ limit: 100 }).catch(() => ({ items: [] })),
+      ]);
+      setProjects((projRes?.items || []).map(mapApiProjectToCard));
+      setAmcContracts((amcRes?.items || []).map(mapAmcSubscriptionToCard));
+    } catch (err) {
+      setError(err.message || 'Failed to load vendor projects');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadProjects();
+  }, [loadProjects]);
+
+  // Card click: Jobs -> project details, AMC -> AMC details
   if (selected) {
-    const goBack = () => setSelected(null);
+    const goBack = () => {
+      setSelected(null);
+      loadProjects();
+    };
     return selected.type === 'amc' ? (
-      <VendorAMCDetails project={selected.project} onBack={goBack} />
+      <VendorAMCDetails
+        project={selected.project}
+        onBack={goBack}
+        onOpenChat={onOpenChat}
+        onNeedHelp={onNeedHelp}
+      />
     ) : (
-      <VendorProjectDetails project={selected.project} onBack={goBack} />
+      <VendorProjectDetails project={selected.project} onBack={goBack} onOpenChat={onOpenChat} />
     );
   }
 
-  const visible = data[tab].filter((p) => p.status === activeFilter);
+  const byTab = tab === 'amc'
+    ? amcContracts
+    : projects.filter((p) => p.type !== 'om');
+  const visible = byTab.filter((p) => p.status === activeFilter);
   const Icon = tab === 'amc' ? BatteryBoltIcon : SunIcon;
 
   const switchTab = (t) => {
@@ -108,40 +206,45 @@ export default function VendorProjects() {
         ))}
       </div>
 
-      {/* Project cards */}
-      {visible.length === 0 && <p className="vp-empty">No projects found</p>}
+      {error && <p className="vp-empty" style={{ color: '#dc2626' }}>{error}</p>}
+      {loading && <p className="vp-empty">Loading projects...</p>}
+      {!loading && !error && visible.length === 0 && (
+        <p className="vp-empty">{tab === 'amc' ? 'No AMC contracts assigned yet' : 'No projects found'}</p>
+      )}
 
-      {visible.map((p) => (
-        <article
-          key={`${tab}-${p.id}`}
-          className="vp-card"
-          role="button"
-          tabIndex={0}
-          onClick={() => handleOpenProject(p)}
-          onKeyDown={(e) => e.key === 'Enter' && handleOpenProject(p)}
-        >
-          <div className="vp-top">
-            <span className={`vm-icon-box ${tab === 'amc' ? 'blue' : 'green'}`}><Icon /></span>
-            <div className="vm-card-info">
-              <h3 className="vp-title">{p.title}</h3>
-              <p className="vp-meta">
-                {p.specs}{tab === 'amc' && p.duration ? ` • ${p.duration}` : ''}
-              </p>
+      {!loading &&
+        visible.map((p) => (
+          <article
+            key={`${tab}-${p.id}`}
+            className="vp-card"
+            role="button"
+            tabIndex={0}
+            onClick={() => handleOpenProject(p)}
+            onKeyDown={(e) => e.key === 'Enter' && handleOpenProject(p)}
+          >
+            <div className="vp-top">
+              <span className={`vm-icon-box ${tab === 'amc' ? 'blue' : 'green'}`}><Icon /></span>
+              <div className="vm-card-info">
+                <h3 className="vp-title">{p.title}</h3>
+                <p className="vp-meta">
+                  {p.specs}
+                  {p.raw?.isDelayed ? ' • Delayed' : ''}
+                </p>
+              </div>
             </div>
-          </div>
 
-          <div className="vp-divider" />
+            <div className="vp-divider" />
 
-          <div className="vp-progress-head">
-            <span className="vp-progress-label">Overall Progress</span>
-            <span className="vp-progress-value">{p.progress}% Completed</span>
-          </div>
+            <div className="vp-progress-head">
+              <span className="vp-progress-label">{tab === 'amc' ? 'Visits Progress' : 'Overall Progress'}</span>
+              <span className="vp-progress-value">{p.progress}% Completed</span>
+            </div>
 
-          <div className="vp-bar">
-            <div className="vp-bar-fill" style={{ width: `${p.progress}%` }} />
-          </div>
-        </article>
-      ))}
+            <div className="vp-bar">
+              <div className="vp-bar-fill" style={{ width: `${p.progress}%` }} />
+            </div>
+          </article>
+        ))}
     </>
   );
 }

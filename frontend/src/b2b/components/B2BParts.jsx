@@ -1,16 +1,19 @@
 import React from 'react';
+import { AuthImage } from '../../components/AuthImage.jsx';
+import { getUploadUrl } from '../../api/vendor.js';
 import { BoxIcon, SunIcon } from './B2BIcons';
 
 /* Avatars + "+4 bids" pill. suffix: " received" (My Requests) */
-export function BidsInfo({ bidders, bids, suffix = '' }) {
+export function BidsInfo({ bidders = [], bids = 0, suffix = '' }) {
+  const display = (bidders && bidders.length ? bidders : [{ name: 'Z', avatar: '' }]).slice(0, 2);
   return (
     <div className="vm-bids">
       <span className="vm-avatars">
-        {bidders.slice(0, 2).map((b) =>
+        {display.map((b, idx) =>
           b.avatar ? (
-            <img key={b.name} className="vm-avatar" src={b.avatar} alt={b.name} />
+            <AuthImage key={`${b.name}-${idx}`} className="vm-avatar" src={getUploadUrl(b.avatar)} alt={b.name} />
           ) : (
-            <span key={b.name} className="vm-avatar">{b.name.charAt(0)}</span>
+            <span key={`${b.name}-${idx}`} className="vm-avatar">{(b.name || 'V').charAt(0)}</span>
           )
         )}
       </span>
@@ -20,13 +23,13 @@ export function BidsInfo({ bidders, bids, suffix = '' }) {
 }
 
 /* Item chips: pehle 2 dikhao, baaki "+N more" */
-export function ItemChips({ items }) {
+export function ItemChips({ items = [] }) {
   const shown = items.slice(0, 2);
   const extra = items.length - shown.length;
   return (
     <div className="b2b-chips">
       {shown.map((label, i) => (
-        <span key={label} className="b2b-chip">
+        <span key={`${label}-${i}`} className="b2b-chip">
           <span className="b2b-chip-icon">{i === 0 ? <BoxIcon /> : <SunIcon />}</span>
           {label}
         </span>

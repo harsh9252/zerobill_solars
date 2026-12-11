@@ -11,7 +11,7 @@ const filters = [
 ];
 
 /* MY REQUESTS tab: meri post ki hui requirements */
-export default function B2BRequestList({ items, onViewDetails }) {
+export default function B2BRequestList({ items = [], loading = false, onViewDetails }) {
   const [activeFilter, setActiveFilter] = useState('awaiting');
 
   const visible = items.filter((r) => r.status === activeFilter);
@@ -32,7 +32,8 @@ export default function B2BRequestList({ items, onViewDetails }) {
         ))}
       </div>
 
-      {visible.length === 0 && <p className="b2b-empty">No requests found</p>}
+      {loading && <p className="b2b-empty">Loading requests...</p>}
+      {!loading && visible.length === 0 && <p className="b2b-empty">No requests found</p>}
 
       {visible.map((r) => {
         const isCompleted = r.status === 'completed';

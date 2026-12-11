@@ -1,0 +1,118 @@
+.confirm-modal-overlay {
+  position: fixed;
+  inset: 0;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1200;
+}
+
+.confirm-modal {
+  width: 100%;
+  max-width: 440px;
+  background: #FFFFFF;
+  border-radius: 16px;
+  border: 1px solid #E5E7EB;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
+  overflow: hidden;
+  text-align: left;
+  animation: modalSlide 0.18s ease-out;
+}
+
+@keyframes modalSlide {
+  from {
+    transform: scale(0.97);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.confirm-modal-header {
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid #F0F1F3;
+}
+
+.confirm-modal-header h3 {
+  margin: 0;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: #1F2933;
+}
+
+.confirm-modal-body {
+  padding: 16px 20px;
+}
+
+.confirm-modal-body p {
+  margin: 0;
+  font-size: 13.5px;
+  color: #4B5563;
+  font-family: 'Manrope', sans-serif;
+  line-height: 1.55;
+}
+
+.confirm-modal-footer {
+  padding: 14px 20px;
+  background: #F6F7F8;
+  border-top: 1px solid #F0F1F3;
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.confirm-modal-btn {
+  padding: 9px 18px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  font-family: 'Manrope', sans-serif;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.confirm-modal-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.confirm-modal-btn.cancel-btn {
+  background: #FFFFFF;
+  color: #374151;
+  border-color: #E5E7EB;
+}
+
+.confirm-modal-btn.cancel-btn:hover:not(:disabled) {
+  background: #F3F4F6;
+}
+
+.confirm-modal-btn.confirm-btn {
+  background: #007E3E;
+  color: #FFFFFF;
+}
+
+.confirm-modal-btn.confirm-btn:hover:not(:disabled) {
+  background: #006430;
+}
+
+.confirm-modal-btn.confirm-btn.danger {
+  background: #DC2626;
+}
+
+.confirm-modal-btn.confirm-btn.danger:hover:not(:disabled) {
+  background: #B91C1C;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confirm-modal {
+    animation: none;
+  }
+}

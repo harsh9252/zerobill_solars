@@ -1,26 +1,28 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import '../styles/Login.css';
 import leafLogo from '../assets/leaf.png';
-import { authApi } from '../services/api';
+import { sendOtp } from '../api/auth.js';
 
-export default function Login({ onNext }) {
+export default function Login() {
+  const navigate = useNavigate();
   const [phoneNumber, setPhoneNumber] = useState('');
   const [error, setError] = useState('');
-  const [touched, setTouched] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [touched, setTouched] = useState(false);
 
   const validatePhoneNumber = (number) => {
-    // Check if number is empty
     if (!number.trim()) {
       return 'Phone number is required';
     }
-    // Check if number has exactly 10 digits
     if (number.length !== 10) {
       return 'Phone number must be 10 digits';
     }
-    // Check if all characters are digits
     if (!/^\d+$/.test(number)) {
       return 'Phone number must contain only digits';
+    }
+    if (!/^[6-9]\d{9}$/.test(number)) {
+      return 'Please enter a valid Indian mobile number';
     }
     return '';
   };
@@ -33,22 +35,15 @@ export default function Login({ onNext }) {
       return;
     }
 
-    try {
-      setIsLoading(true);
-      setError('');
-      // Call backend to request OTP
-      const res = await authApi.requestOtp(phoneNumber);
-      console.log('Backend response:', res);
-      
-      // Save phone number in localStorage
-      localStorage.setItem('phoneNumber', phoneNumber);
+    setIsLoading(true);
+    setError('');
 
-      if (onNext) {
-        onNext(phoneNumber);
-      }
+    try {
+      await sendOtp(phoneNumber);
+      localStorage.setItem('phoneNumber', phoneNumber);
+      navigate('/otp');
     } catch (err) {
-      console.error('Login OTP request error:', err);
-      setError(err.message || 'Unable to connect to server. Please try again.');
+      setError(err.message || 'Failed to send OTP');
     } finally {
       setIsLoading(false);
     }
@@ -58,7 +53,6 @@ export default function Login({ onNext }) {
     const value = e.target.value.replace(/\D/g, '');
     setPhoneNumber(value);
     
-    // Validate on change if field was touched
     if (touched) {
       const validationError = validatePhoneNumber(value);
       setError(validationError);
@@ -132,11 +126,7 @@ export default function Login({ onNext }) {
               onClick={handleContinue}
               disabled={isLoading}
             >
-              {isLoading ? 'Sending OTP...' : (
-                <>
-                  Continue <span className="arrow">→</span>
-                </>
-              )}
+              {isLoading ? 'Sending...' : `Continue ${!isLoading ? '→' : ''}`}
             </button>
 
             {/* Social Login Section */}

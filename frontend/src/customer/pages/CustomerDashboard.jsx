@@ -8,8 +8,17 @@ import DashboardRightSidebar from '../components/DashboardRightSidebar';
 import ProjectSection from '../components/ProjectSection';
 import ChatSection from '../components/ChatSection';
 import MyAccount from '../components/MyAccount';
+import HelpSupport from '../components/HelpSupport';
 import CustomDropdown from '../../components/CustomDropdown';
-import { useLanguage } from '../../hooks/useLanguage';
+import { useLanguage } from '../../contexts/LanguageContext';
+import {
+  listMyRequirements,
+  getMyRequirement,
+  cancelMyRequirement,
+  duplicateMyRequirement,
+  getDashboardSummary,
+} from '../../api/customer';
+import { listMyProjects } from '../../api/projects';
 import ProjectCard from '../../components/ProjectCard';
 import VendorBidCard from '../components/VendorBidCard';
 import DashboardSectionHeader from '../components/DashboardSectionHeader';
@@ -78,13 +87,59 @@ export default function CustomerDashboard({ phoneNumber }) {
   const [selectedBidDetail, setSelectedBidDetail] = useState(null);
   const [selectedAwaitingBid, setSelectedAwaitingBid] = useState(null);
   const [bidsUnlocked, setBidsUnlocked] = useState(false);
-  const [selectedSort, setSelectedSort] = useState('newest');
+  const [selectedSort, setSelectedSort] = useState('lowest');
   const [selectedVendor, setSelectedVendor] = useState(null);
   const [showFinalizeView, setShowFinalizeView] = useState(false);
   const [agreeToTerms, setAgreeToTerms] = useState(false);
   const [showPaymentSuccess, setShowPaymentSuccess] = useState(false);
   const [showProjectDetailsFromFinalize, setShowProjectDetailsFromFinalize] = useState(false);
   const [selectedOngoingProject, setSelectedOngoingProject] = useState(null);
+  const [requirements, setRequirements] = useState([]);
+  const [requirementsLoading, setRequirementsLoading] = useState(true);
+  const [customerProjects, setCustomerProjects] = useState([]);
+  const [projectsLoading, setProjectsLoading] = useState(true);
+  const [dashboardSummary, setDashboardSummary] = useState(null);
+  const [cancelTargetReq, setCancelTargetReq] = useState(null);
+  const [cancelSubmitting, setCancelSubmitting] = useState(false);
+
+  const loadDashboardSummary = async () => {
+    try {
+      const data = await getDashboardSummary();
+      setDashboardSummary(data || null);
+    } catch (err) {
+      console.error('Failed to load customer dashboard summary:', err);
+    }
+  };
+
+  const loadRequirements = async () => {
+    try {
+      setRequirementsLoading(true);
+      const data = await listMyRequirements({ limit: 100 });
+      setRequirements(data?.items || []);
+    } catch (err) {
+      console.error('Failed to load requirements:', err);
+    } finally {
+      setRequirementsLoading(false);
+    }
+  };
+
+  const loadProjects = async () => {
+    try {
+      setProjectsLoading(true);
+      const data = await listMyProjects({ limit: 100 });
+      setCustomerProjects(data?.items || []);
+    } catch (err) {
+      console.error('Failed to load projects:', err);
+    } finally {
+      setProjectsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadRequirements();
+    loadProjects();
+    loadDashboardSummary();
+  }, []);
   
   // Use custom hook for dropdown menus
   const projectMenuDropdown = useDropdownMenu();
@@ -165,7 +220,7 @@ export default function CustomerDashboard({ phoneNumber }) {
     }
   }, [searchParams, activeView]);
 
-  const handleCancelProjectSubmit = () => {
+  const handleCancelProjectSubmit = async () => {
     const errors = {};
 
     // Validation
@@ -184,253 +239,149 @@ export default function CustomerDashboard({ phoneNumber }) {
       return;
     }
 
-    // Submit successful - close modal and reset form
-    setCancelModalOpen(false);
-    setShowCancelSuccess(true);
-    setCancelReason('');
-    setCancelDescription('');
-    setCancelErrors({});
-    // Here you can add API call or other logic
+    try {
+      setCancelSubmitting(true);
+      if (cancelTargetReq?.id) {
+        await cancelMyRequirement(cancelTargetReq.id, {
+          reason: cancelReason,
+          description: cancelDescription,
+        });
+        await loadRequirements();
+      }
+      setCancelModalOpen(false);
+      setCancelTargetReq(null);
+      setSelectedBidDetail(null);
+      setShowCancelSuccess(true);
+      setCancelReason('');
+      setCancelDescription('');
+      setCancelErrors({});
+    } catch (err) {
+      setCancelErrors({ description: err.message || 'Failed to cancel requirement' });
+    } finally {
+      setCancelSubmitting(false);
+    }
   };
 
-  const projects = [
-    {
-      id: 1,
-      name: 'Solar Array - 10 kW',
-      specs: '5 kW • Residential • Chandigarh',
-      icon: 'sun',
-      status: 'In Progress',
-      progress: 60,
-      type: 'in-progress'
-    },
-    {
-      id: 2,
-      name: 'Solar Array - 10 kW',
-      specs: '5 kW • Residential • Chandigarh',
-      icon: 'sun',
-      status: 'In Progress',
-      progress: 60,
-      type: 'in-progress'
-    },
-    {
-      id: 3,
-      name: 'Solar Roof -5kW',
-      specs: '5 kW • Residential • Chandigarh',
-      icon: 'folder',
-      status: 'Awaiting Bids',
-      bids: 4,
-      amount: '₹12,48,000',
-      type: 'awaiting'
-    },
-    {
-      id: 4,
-      name: 'Solar Roof -5kW',
-      specs: '5 kW • Residential • Chandigarh',
-      icon: 'folder',
-      status: 'Awaiting Bids',
-      bids: 4,
-      amount: '₹12,48,000',
-      type: 'awaiting'
-    },
-    {
-      id: 5,
-      name: 'Solar Panel Installation',
-      specs: '8 kW • Commercial • Delhi',
-      icon: 'sun',
-      status: 'In Progress',
-      progress: 45,
-      type: 'in-progress'
-    },
-    {
-      id: 8,
-      name: 'Rooftop Solar System',
-      specs: '6 kW • Residential • Mumbai',
-      icon: 'sun',
-      status: 'In Progress',
-      progress: 75,
-      type: 'in-progress'
-    },
-    {
-      id: 9,
-      name: 'Commercial Solar Setup',
-      specs: '12 kW • Commercial • Bangalore',
-      icon: 'sun',
-      status: 'In Progress',
-      progress: 50,
-      type: 'in-progress'
-    }
-  ];
+  const handleOpenCancelForRequirement = (reqItem) => {
+    setCancelTargetReq(reqItem || null);
+    setCancelErrors({});
+    setCancelModalOpen(true);
+  };
 
-  // Vendor data structure for bid cards
-  const vendorBidData = [
-    {
-      name: 'SunGrid Power',
-      logo: 'SG',
-      rating: 4.8,
-      reviews: 126,
-      experience: 8,
-      projects: 340,
-      price: '₹2.72 L',
-      subsidy: '~₹78k subsidy est.',
-      specs: [
-        { label: 'Panel:', value: 'Adani 545W' },
-        { label: 'Inverter:', value: 'Growatt' },
-        { label: 'Cable:', value: 'Polycab' }
-      ],
-      features: [
-        { 
-          icon: <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>,
-          label: '25yr warranty'
-        },
-        { 
-          icon: <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>,
-          label: '3 week install'
-        },
-        { 
-          icon: <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="11" width="18" height="10" rx="2" stroke="currentColor" strokeWidth="2"/><path d="M7 11V7a5 5 0 0110 0v4" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>,
-          label: 'EMI available'
-        }
-      ]
-    },
-    {
-      name: 'EcoPower Solutions',
-      logo: 'EP',
-      rating: 4.6,
-      reviews: 98,
-      experience: 6,
-      projects: 285,
-      price: '₹2.95 L',
-      subsidy: '~₹78k subsidy est.',
-      specs: [
-        { label: 'Panel:', value: 'Tata 550W' },
-        { label: 'Inverter:', value: 'Sungrow' },
-        { label: 'Cable:', value: 'Havells' }
-      ],
-      features: [
-        { 
-          icon: <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>,
-          label: '20yr warranty'
-        },
-        { 
-          icon: <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>,
-          label: '4 week install'
-        },
-        { 
-          icon: <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="11" width="18" height="10" rx="2" stroke="currentColor" strokeWidth="2"/><path d="M7 11V7a5 5 0 0110 0v4" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>,
-          label: 'EMI available'
-        }
-      ]
-    },
-    {
-      name: 'SolarSphere',
-      logo: 'SS',
-      rating: 4.5,
-      reviews: 87,
-      experience: 5,
-      projects: 215,
-      price: '₹3.10 L',
-      subsidy: '~₹78k subsidy est.',
-      specs: [
-        { label: 'Panel:', value: 'Waaree 540W' },
-        { label: 'Inverter:', value: 'ABB' },
-        { label: 'Cable:', value: 'KEI' }
-      ],
-      features: [
-        { 
-          icon: <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>,
-          label: '25yr warranty'
-        },
-        { 
-          icon: <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>,
-          label: '5 week install'
-        },
-        { 
-          icon: <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="11" width="18" height="10" rx="2" stroke="currentColor" strokeWidth="2"/><path d="M7 11V7a5 5 0 0110 0v4" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>,
-          label: 'No EMI'
-        }
-      ]
-    },
-    {
-      name: 'GreenEnergy Co',
-      logo: 'GE',
-      rating: 4.3,
-      reviews: 65,
-      experience: 4,
-      projects: 156,
-      price: '₹3.25 L',
-      subsidy: '~₹78k subsidy est.',
-      specs: [
-        { label: 'Panel:', value: 'Vikram 535W' },
-        { label: 'Inverter:', value: 'Delta' },
-        { label: 'Cable:', value: 'Finolex' }
-      ],
-      features: [
-        { 
-          icon: <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>,
-          label: '15yr warranty'
-        },
-        { 
-          icon: <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>,
-          label: '6 week install'
-        },
-        { 
-          icon: <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="11" width="18" height="10" rx="2" stroke="currentColor" strokeWidth="2"/><path d="M7 11V7a5 5 0 0110 0v4" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>,
-          label: 'EMI available'
-        }
-      ]
+  const handleEditRequirement = (reqItem) => {
+    if (!reqItem?.id) return;
+    navigate(`/post-requirement?edit=${reqItem.id}`);
+  };
+
+  const handleDuplicateRequirement = async (reqItem) => {
+    if (!reqItem?.id) return;
+    try {
+      await duplicateMyRequirement(reqItem.id);
+      await loadRequirements();
+    } catch (err) {
+      console.error('Failed to duplicate requirement:', err);
+      alert(err.message || 'Failed to duplicate requirement');
     }
-  ];
+  };
+
+  const handleSelectRequirementDetail = async (reqItem) => {
+    try {
+      const full = await getMyRequirement(reqItem.id);
+      return full;
+    } catch (err) {
+      console.error('Failed to load requirement detail:', err);
+      return reqItem;
+    }
+  };
+
+  const formatProjectStatusLabel = (status) => {
+    const map = {
+      awaiting_start: 'Awaiting Start',
+      in_progress: 'In Progress',
+      completion_requested: 'Completion Pending',
+      completed: 'Completed',
+      cancelled: 'Cancelled',
+      disputed: 'Disputed',
+    };
+    return map[status] || status;
+  };
+
+  const mapProjectCard = (p) => {
+    const cap = p.capacityKw ? `${p.capacityKw} kW` : null;
+    const prop = p.propertyType ? p.propertyType.charAt(0).toUpperCase() + p.propertyType.slice(1) : null;
+    return {
+      id: p.id,
+      projectCode: p.projectCode,
+      name: p.title,
+      specs: [cap, prop, p.city, p.projectCode].filter(Boolean).join(' • '),
+      icon: 'sun',
+      status: formatProjectStatusLabel(p.status),
+      progress: p.progressPct || 0,
+      type: 'in-progress',
+      raw: p,
+    };
+  };
+
+  const ongoingProjects = customerProjects
+    .filter((p) => ['awaiting_start', 'in_progress', 'completion_requested', 'disputed'].includes(p.status))
+    .map(mapProjectCard);
+
+  const completedProjects = customerProjects
+    .filter((p) => p.status === 'completed')
+    .map(mapProjectCard);
+
+  const awaitingReqs = requirements
+    .filter((r) => ['approved', 'open_for_bidding', 'bidding', 'bidding_closed'].includes(r.status))
+    .map((r) => {
+      const cap = r.capacityKw ? `${r.capacityKw} kW` : 'Est. pending';
+      const prop = r.propertyType ? r.propertyType.charAt(0).toUpperCase() + r.propertyType.slice(1) : '';
+      return {
+        id: r.id,
+        name: r.title,
+        specs: [cap, prop, r.city].filter(Boolean).join(' • '),
+        icon: 'folder',
+        status:
+          r.status === 'bidding_closed'
+            ? 'Bidding Closed'
+            : r.status === 'open_for_bidding'
+              ? 'Open for Bidding'
+              : 'Awaiting Bids',
+        bids: r.bidsCount || 0,
+        amount: r.requirementCode || `REQ-${r.id}`,
+        type: 'awaiting',
+        projectId: r.requirementCode || `REQ-${r.id}`,
+        projectName: r.title,
+        allBidsVerified: true,
+        totalBids: r.bidsCount || 0,
+        requirement: r,
+      };
+    });
+
+  const projects = [...ongoingProjects, ...awaitingReqs];
+
+  // Vendor bid data comes from backend /bids API inside ProjectSection
 
   const filteredProjects = projects.filter(p => 
     activeTab === 'in-progress' ? p.type === 'in-progress' : p.type === 'awaiting'
   );
 
-  // My Projects awaiting projects data
-  const myProjectsAwaitingProjects = [
-    {
-      id: 6,
-      name: 'Solar Roof -5kW',
-      specs: '5 kW • Residential • Chandigarh',
-      icon: 'folder',
-      status: 'Awaiting Bids',
-      bids: 3,
-      amount: '₹12,48,000',
-      type: 'awaiting',
-      projectId: 'ZBE-98201',
-      projectName: 'Rooftop Solar',
-      allBidsVerified: true,
-      totalBids: 3
-    },
-    {
-      id: 7,
-      name: 'Solar Panel System',
-      specs: '8 kW • Commercial • Mumbai',
-      icon: 'folder',
-      status: 'Awaiting Bids',
-      bids: 6,
-      amount: '₹18,50,000',
-      type: 'awaiting',
-      projectId: 'ZBE-98202',
-      projectName: 'Commercial Solar',
-      allBidsVerified: true,
-      totalBids: 6
-    }
-  ];
+  // My Projects awaiting projects data (from GET /requirements)
+  const myProjectsAwaitingProjects = awaitingReqs;
 
   // Click-outside handling is now managed by useDropdownMenu hook
 
   return (
     <div className="dashboard-container">
       {/* Header */}
-      <DashboardHeader onProfileClick={() => {
-        setActiveView('my-account');
-        setSearchParams({ view: 'my-account' });
-      }} />
+      <DashboardHeader
+        onChatClick={() => setActiveView('messages')}
+        onMyAccountClick={() => setActiveView('my-account')}
+      />
 
       {/* Main Content */}
       <div className="dashboard-content">
         {/* Left Sidebar */}
-        <DashboardSidebar activeView={activeView} setActiveView={setActiveView} />
+        <DashboardSidebar activeView={activeView} setActiveView={setActiveView} summary={dashboardSummary} />
 
         {/* Center Content */}
         <main className="main-content">
@@ -460,12 +411,23 @@ export default function CustomerDashboard({ phoneNumber }) {
                 setBidsUnlocked={setBidsUnlocked}
                 showFinalizeView={showFinalizeView}
                 setShowFinalizeView={setShowFinalizeView}
-                vendorBidData={vendorBidData}
                 setCancelModalOpen={setCancelModalOpen}
                 selectedSort={selectedSort}
                 setSelectedSort={setSelectedSort}
                 showPaymentSuccess={showPaymentSuccess}
                 setShowPaymentSuccess={setShowPaymentSuccess}
+                requirements={requirements}
+                requirementsLoading={requirementsLoading}
+                onRefreshRequirements={loadRequirements}
+                ongoingProjects={ongoingProjects}
+                completedProjects={completedProjects}
+                projectsLoading={projectsLoading}
+                onRefreshProjects={loadProjects}
+                onOpenCancelRequirement={handleOpenCancelForRequirement}
+                onEditRequirement={handleEditRequirement}
+                onDuplicateRequirement={handleDuplicateRequirement}
+                onFetchRequirementDetail={handleSelectRequirementDetail}
+                onNavigate={setActiveView}
               />
             </>
           )}
@@ -496,13 +458,24 @@ export default function CustomerDashboard({ phoneNumber }) {
                 setBidsUnlocked={setBidsUnlocked}
                 showFinalizeView={showFinalizeView}
                 setShowFinalizeView={setShowFinalizeView}
-                vendorBidData={vendorBidData}
                 setCancelModalOpen={setCancelModalOpen}
                 selectedSort={selectedSort}
                 setSelectedSort={setSelectedSort}
                 showPaymentSuccess={showPaymentSuccess}
                 setShowPaymentSuccess={setShowPaymentSuccess}
+                requirements={requirements}
+                requirementsLoading={requirementsLoading}
+                onRefreshRequirements={loadRequirements}
+                ongoingProjects={ongoingProjects}
+                completedProjects={completedProjects}
+                projectsLoading={projectsLoading}
+                onRefreshProjects={loadProjects}
+                onOpenCancelRequirement={handleOpenCancelForRequirement}
+                onEditRequirement={handleEditRequirement}
+                onDuplicateRequirement={handleDuplicateRequirement}
+                onFetchRequirementDetail={handleSelectRequirementDetail}
                 isMyProjectsView={true}
+                onNavigate={setActiveView}
               />
             </>
           )}
@@ -511,10 +484,30 @@ export default function CustomerDashboard({ phoneNumber }) {
           {activeView === 'my-account' && (
             <MyAccount />
           )}
+
+          {/* Help & Support View */}
+          {activeView === 'helpsupport' && (
+            <HelpSupport onBack={() => setActiveView('dashboard')} />
+          )}
         </main>
 
         {/* Right Sidebar */}
-        <DashboardRightSidebar onViewAllChats={() => setActiveView('messages')} />
+        <DashboardRightSidebar
+          onViewAllChats={() => setActiveView('messages')}
+          activeProject={ongoingProjects[0] || null}
+          nextDueMilestone={dashboardSummary?.nextDueMilestone || null}
+          recentChats={dashboardSummary?.recentChats || []}
+          onOpenProject={(proj) => {
+            setActiveView('my-projects');
+            setMyProjectsSubTab('ongoing');
+            setSelectedOngoingProject({
+              ...proj,
+              ...(proj.raw || {}),
+              name: proj.name,
+              progress: proj.progress ?? 0,
+            });
+          }}
+        />
       </div>
 
       {/* Messages View - Full Screen */}
@@ -525,53 +518,86 @@ export default function CustomerDashboard({ phoneNumber }) {
           onBack={() => setActiveView('dashboard')}
         />
       )}
-      <section className="mobile-milestone-section">
-        <div className="section-header">
-          <h3 className="section-title">PENDING MILESTONE</h3>
-          <a href="#" className="view-all">View all ›</a>
-        </div>
-        
-        <div className="mobile-milestone-card">
-          <div className="mobile-milestone-left">
-            <div className="circular-progress">
-              <svg viewBox="0 0 120 120" className="progress-ring">
-                <circle cx="60" cy="60" r="54" fill="none" stroke="#e0e0e0" strokeWidth="8"/>
-                <circle cx="60" cy="60" r="54" fill="none" stroke="#007E3E" strokeWidth="8" 
-                  strokeDasharray="339.292" strokeDashoffset="135.717" 
-                  transform="rotate(-90 60 60)" strokeLinecap="round"/>
-              </svg>
-              <div className="progress-text">
-                <span className="progress-percent">65%</span>
-                <span className="progress-status">ACTIVE</span>
-              </div>
-            </div>
-            <div className="milestone-project-info">
-              <h4 className="milestone-project-name">Solar Array</h4>
-              <p className="milestone-project-specs">10 kW Generation</p>
-            </div>
+      {dashboardSummary?.nextDueMilestone && (
+        <section className="mobile-milestone-section">
+          <div className="section-header">
+            <h3 className="section-title">PENDING MILESTONE</h3>
+            <a
+              href="#projects"
+              className="view-all"
+              onClick={(e) => {
+                e.preventDefault();
+                if (ongoingProjects[0]) {
+                  setActiveView('my-projects');
+                  setMyProjectsSubTab('ongoing');
+                  setSelectedOngoingProject({
+                    ...ongoingProjects[0],
+                    ...(ongoingProjects[0].raw || {}),
+                  });
+                }
+              }}
+            >
+              View all ›
+            </a>
           </div>
           
-          <div className="mobile-milestone-right">
-            <div className="milestone-status-badge pending-badge">
-              Pending
+          <div className="mobile-milestone-card">
+            <div className="mobile-milestone-left">
+              <div className="circular-progress">
+                <svg viewBox="0 0 120 120" className="progress-ring">
+                  <circle cx="60" cy="60" r="54" fill="none" stroke="#e0e0e0" strokeWidth="8"/>
+                  <circle cx="60" cy="60" r="54" fill="none" stroke="#007E3E" strokeWidth="8" 
+                    strokeDasharray="339.292"
+                    strokeDashoffset={339.292 * (1 - (dashboardSummary.nextDueMilestone.progressPct || 0) / 100)}
+                    transform="rotate(-90 60 60)" strokeLinecap="round"/>
+                </svg>
+                <div className="progress-text">
+                  <span className="progress-percent">{dashboardSummary.nextDueMilestone.progressPct || 0}%</span>
+                  <span className="progress-status">ACTIVE</span>
+                </div>
+              </div>
+              <div className="milestone-project-info">
+                <h4 className="milestone-project-name">{dashboardSummary.nextDueMilestone.projectTitle}</h4>
+                <p className="milestone-project-specs">
+                  {dashboardSummary.nextDueMilestone.capacityKw
+                    ? `${dashboardSummary.nextDueMilestone.capacityKw} kW Generation`
+                    : dashboardSummary.nextDueMilestone.projectCode}
+                </p>
+              </div>
             </div>
-            <h4 className="milestone-title">Milestone 2</h4>
-            <p className="milestone-description">On Material Delivery</p>
             
-            <div className="milestone-due-box">
-              <p className="milestone-due-label">DUE AMOUNT</p>
-              <p className="milestone-due-amount">₹1,08,000</p>
-              <button className="milestone-pay-btn">Pay Now →</button>
+            <div className="mobile-milestone-right">
+              <div className="milestone-status-badge pending-badge">
+                {dashboardSummary.nextDueMilestone.status}
+              </div>
+              <h4 className="milestone-title">Milestone {dashboardSummary.nextDueMilestone.seq}</h4>
+              <p className="milestone-description">{dashboardSummary.nextDueMilestone.title}</p>
+              
+              <div className="milestone-due-box">
+                <p className="milestone-due-label">DUE AMOUNT</p>
+                <p className="milestone-due-amount">
+                  ₹{Number(dashboardSummary.nextDueMilestone.amount || 0).toLocaleString('en-IN')}
+                </p>
+                <button
+                  className="milestone-pay-btn"
+                  onClick={() => {
+                    if (ongoingProjects[0]) {
+                      setActiveView('my-projects');
+                      setMyProjectsSubTab('ongoing');
+                      setSelectedOngoingProject({
+                        ...ongoingProjects[0],
+                        ...(ongoingProjects[0].raw || {}),
+                      });
+                    }
+                  }}
+                >
+                  Pay Now →
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-        
-        <div className="milestone-dots">
-          <span className="dot active"></span>
-          <span className="dot"></span>
-          <span className="dot"></span>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Mobile Chats Overlay */}
       {showMobileChats && (
@@ -586,25 +612,44 @@ export default function CustomerDashboard({ phoneNumber }) {
               </button>
             </div>
             <div className="mobile-chats-list">
-              {chats.map(chat => (
-                <div key={chat.id} className="mobile-chat-item">
-                  <div className="chat-avatar">{chat.initials}</div>
-                  <div className="chat-content">
-                    <h4 className="chat-name">{chat.name}</h4>
-                    <p className="chat-message">{chat.message}</p>
+              {(dashboardSummary?.recentChats || []).length === 0 ? (
+                <p style={{ padding: '16px', color: '#6b7280', fontSize: '14px' }}>No conversations yet.</p>
+              ) : (
+                (dashboardSummary?.recentChats || []).map(chat => (
+                  <div
+                    key={chat.id}
+                    className="mobile-chat-item"
+                    onClick={() => {
+                      setShowMobileChats(false);
+                      setActiveView('messages');
+                    }}
+                  >
+                    <div className="chat-avatar">{chat.initials}</div>
+                    <div className="chat-content">
+                      <h4 className="chat-name">{chat.name}</h4>
+                      <p className="chat-message">{chat.preview}</p>
+                    </div>
+                    <div className="chat-meta">
+                      <p className="chat-time">
+                        {chat.lastMessageAt ? new Date(chat.lastMessageAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : ''}
+                      </p>
+                      {chat.unread > 0 && <div className="chat-badge">{chat.unread}</div>}
+                    </div>
                   </div>
-                  <div className="chat-meta">
-                    <p className="chat-time">{chat.time}</p>
-                    {chat.badge ? (
-                      <div className="chat-badge">{chat.badge}</div>
-                    ) : (
-                      <div className={`online-indicator ${chat.online ? 'online' : ''}`}></div>
-                    )}
-                  </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
-            <a href="#" className="view-all-chats">View all chats ›</a>
+            <a
+              href="#messages"
+              className="view-all-chats"
+              onClick={(e) => {
+                e.preventDefault();
+                setShowMobileChats(false);
+                setActiveView('messages');
+              }}
+            >
+              View all chats ›
+            </a>
           </div>
         </div>
       )}
@@ -656,10 +701,6 @@ export default function CustomerDashboard({ phoneNumber }) {
         </button>
         <button 
           className="mobile-nav-item" 
-          onClick={() => {
-            setActiveView('my-account');
-            setSearchParams({ view: 'my-account' });
-          }}
           title="Profile"
         >
           <svg viewBox="0 0 24 24" fill="currentColor">
@@ -675,7 +716,10 @@ export default function CustomerDashboard({ phoneNumber }) {
             <div className="cancel-modal-header">
               <div className="cancel-modal-title-wrapper">
                 <h2 className="cancel-modal-title">Cancel Project</h2>
-                <p className="cancel-modal-subtitle">Rooftop Solar 5kWp</p>
+                <p className="cancel-modal-subtitle">
+                  {cancelTargetReq?.title || 'Requirement'}
+                  {cancelTargetReq?.requirementCode ? ` • ${cancelTargetReq.requirementCode}` : ''}
+                </p>
               </div>
               <button 
                 className="cancel-modal-close"
@@ -734,9 +778,10 @@ export default function CustomerDashboard({ phoneNumber }) {
 
               <button 
                 className="cancel-modal-submit"
+                disabled={cancelSubmitting}
                 onClick={handleCancelProjectSubmit}
               >
-                Submit
+                {cancelSubmitting ? 'Submitting...' : 'Submit'}
                 <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                 </svg>

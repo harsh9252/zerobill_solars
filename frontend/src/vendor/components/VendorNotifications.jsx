@@ -1,6 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { getNotifications, markNotificationRead, markAllNotificationsRead } from '../../api/notifications.js';
+import { formatRelativeTime } from '../../utils/formatters.js';
 import '../styles/VendorNotifications.css';
 import '../styles/VendorResponsive.css';
+
 /* ---------- Icons ---------- */
 const DoubleCheckIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -8,36 +11,79 @@ const DoubleCheckIcon = () => (
   </svg>
 );
 
-/* ---------- Data (API se aayega) ---------- */
-const notificationsData = [
-  { id: 1, type: 'BID RECEIVED', time: '2m ago', title: 'Apex Power Ltd. submitted a bid', text: 'A new bid of ₹4,20,000 has been placed on your Solar Array - 10 kW project.', unread: true },
-  { id: 2, type: 'MILESTONE COMPLETED', time: '1h ago', title: 'Milestone 1 Approved!', text: 'Site engineering plans and safety clearances for Battery Storage 5kW were approved.', unread: true },
-  { id: 3, type: 'PAYMENT REMINDER', time: '4h ago', title: 'Milestone 2 payment due soon', text: 'Due amount of ₹1,08,000 for Material Delivery is scheduled for payment in 3 days.', unread: true },
-  { id: 4, type: 'PAYMENT REMINDER', time: '4h ago', title: 'Milestone 2 payment due soon', text: 'Due amount of ₹1,08,000 for Material Delivery is scheduled for payment in 3 days.', unread: false },
-  { id: 5, type: 'SOLAR EDUCATION', time: '1d ago', title: 'Eco-Tip: Peak Solar Hours', text: 'Run high-energy appliances between 11 AM - 3 PM to maximize your immediate generation savings.', unread: false },
-];
-
 const tabs = [
   { key: 'all', label: 'All' },
   { key: 'unread', label: 'Unread' },
 ];
 
+function formatNotifType(templateKey) {
+  if (!templateKey) return 'UPDATE';
+  return String(templateKey).replace(/[._]/g, ' ').toUpperCase();
+}
+
 /* ---------- Component ---------- */
-export default function VendorNotifications({ onOpenNotification }) {
-  const [items, setItems] = useState(notificationsData);
+export default function VendorNotifications({ onOpenNotification, onUnreadChange }) {
+  const [items, setItems] = useState([]);
   const [tab, setTab] = useState('all');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const loadNotifications = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError('');
+      const res = await getNotifications({ limit: 50 });
+      const list = (res?.notifications || []).map((n) => ({
+        id: n.id,
+        type: formatNotifType(n.template_key),
+        time: formatRelativeTime(n.created_at),
+        title: n.title || 'Notification',
+        text: n.body || '',
+        unread: !n.read_at,
+        data: n.data,
+        raw: n,
+      }));
+      setItems(list);
+      if (onUnreadChange) {
+        onUnreadChange(Number(res?.pagination?.unreadCount ?? list.filter((x) => x.unread).length));
+      }
+    } catch (err) {
+      setError(err.message || 'Failed to load notifications');
+    } finally {
+      setLoading(false);
+    }
+  }, [onUnreadChange]);
+
+  useEffect(() => {
+    loadNotifications();
+  }, [loadNotifications]);
 
   const hasUnread = items.some((n) => n.unread);
   const visible = tab === 'unread' ? items.filter((n) => n.unread) : items;
 
-  const handleMarkAll = () => {
-    // TODO: API - saari notifications read karein
-    setItems((list) => list.map((n) => ({ ...n, unread: false })));
+  const handleMarkAll = async () => {
+    try {
+      await markAllNotificationsRead();
+      setItems((list) => list.map((n) => ({ ...n, unread: false })));
+      if (onUnreadChange) onUnreadChange(0);
+    } catch (err) {
+      setError(err.message || 'Failed to mark all as read');
+    }
   };
 
-  const handleOpen = (n) => {
-    // TODO: API - notification read mark karein
-    setItems((list) => list.map((x) => (x.id === n.id ? { ...x, unread: false } : x)));
+  const handleOpen = async (n) => {
+    if (n.unread) {
+      try {
+        await markNotificationRead(n.id);
+        setItems((list) => {
+          const next = list.map((x) => (x.id === n.id ? { ...x, unread: false } : x));
+          if (onUnreadChange) onUnreadChange(next.filter((x) => x.unread).length);
+          return next;
+        });
+      } catch {
+        // ignore mark-read failure while still navigating
+      }
+    }
     if (onOpenNotification) onOpenNotification(n);
   };
 
@@ -45,7 +91,7 @@ export default function VendorNotifications({ onOpenNotification }) {
     <section className="vnt">
       <div className="vnt-head">
         <h2 className="vnt-title">Notifications</h2>
-        <button type="button" className="vnt-mark" onClick={handleMarkAll} disabled={!hasUnread}>
+        <button type="button" className="vnt-mark" onClick={handleMarkAll} disabled={!hasUnread || loading}>
           <span className="vnt-mark-icon"><DoubleCheckIcon /></span>
           Mark all as read
         </button>
@@ -65,25 +111,36 @@ export default function VendorNotifications({ onOpenNotification }) {
           ))}
         </div>
 
-        {visible.length === 0 && <p className="vnt-empty">No notifications</p>}
+        {loading && <p className="vnt-empty">Loading notifications...</p>}
+        {!loading && error && (
+          <p className="vnt-empty" style={{ color: '#dc2626' }}>
+            {error}{' '}
+            <button type="button" onClick={loadNotifications} style={{ border: 'none', background: 'none', color: '#007E3E', textDecoration: 'underline', cursor: 'pointer' }}>
+              Retry
+            </button>
+          </p>
+        )}
+        {!loading && !error && visible.length === 0 && <p className="vnt-empty">No notifications</p>}
 
-        <ul className="vnt-list">
-          {visible.map((n) => (
-            <li key={n.id}>
-              <button type="button" className="vnt-card" onClick={() => handleOpen(n)}>
-                <span className="vnt-card-top">
-                  <span className="vnt-type">{n.type}</span>
-                  <span className="vnt-meta">
-                    <span className="vnt-time">{n.time}</span>
-                    {n.unread && <span className="vnt-dot" />}
+        {!loading && !error && (
+          <ul className="vnt-list">
+            {visible.map((n) => (
+              <li key={n.id}>
+                <button type="button" className="vnt-card" onClick={() => handleOpen(n)}>
+                  <span className="vnt-card-top">
+                    <span className="vnt-type">{n.type}</span>
+                    <span className="vnt-meta">
+                      <span className="vnt-time">{n.time}</span>
+                      {n.unread && <span className="vnt-dot" />}
+                    </span>
                   </span>
-                </span>
-                <b className="vnt-card-title">{n.title}</b>
-                <span className="vnt-card-text">{n.text}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+                  <b className="vnt-card-title">{n.title}</b>
+                  <span className="vnt-card-text">{n.text}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </section>
   );

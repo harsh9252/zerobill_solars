@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import '../../vendor/styles/VendorMain.css';
 import '../../vendor/styles/VendorOpportunities.css';
 import '../styles/B2BDashboard.css';
@@ -9,16 +9,42 @@ import B2BProjectCompleted from './B2BProjectCompleted';
 import B2BDisputeModal from './B2BDisputeModal';
 import B2BSuccessScreen from './B2BSuccessScreen';
 import { HourglassIcon } from './B2BIcons';
-import { projectsData } from './b2bOpportunityData';
+import { listB2bOrders, getB2bRequirementDetail } from '../../api/b2b.js';
 
 /* My Projects: OPPORTUNITIES (vendor) | REQUESTED (customer)
    screen: list | project */
-export default function B2BMyProjects() {
+export default function B2BMyProjects({ onCheckRevenue }) {
   const [tab, setTab] = useState('opps');
+  const [orders, setOrders] = useState({ opps: [], requested: [] });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [screen, setScreen] = useState({ name: 'list' });
   const [disputing, setDisputing] = useState(null);
   const [disputeDone, setDisputeDone] = useState(false);
   const topRef = useRef(null);
+
+  const loadOrders = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError('');
+      const [oppsRes, reqRes] = await Promise.all([
+        listB2bOrders('opps'),
+        listB2bOrders('requested'),
+      ]);
+      setOrders({
+        opps: oppsRes?.items || [],
+        requested: reqRes?.items || [],
+      });
+    } catch (err) {
+      setError(err.message || 'Failed to load B2B projects');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadOrders();
+  }, [loadOrders]);
 
   useEffect(() => {
     const el = topRef.current;
@@ -29,26 +55,33 @@ export default function B2BMyProjects() {
 
   const goList = () => setScreen({ name: 'list' });
 
-  const handleViewDetails = (project) => {
-    // TODO: project ka poora detail page
+  const openProject = async (p) => {
+    try {
+      const detail = await getB2bRequirementDetail(p.requirementId);
+      setScreen({
+        name: 'project',
+        project: p,
+        detail,
+        viewer: tab === 'opps' ? 'vendor' : 'customer',
+      });
+    } catch (err) {
+      setError(err.message || 'Failed to load project details');
+    }
   };
 
-  const handleCheckRevenue = (project) => {
-    // TODO: revenue page kholein
-  };
-
-  const items = projectsData[tab];
+  const items = orders[tab] || [];
 
   let content;
   if (screen.name === 'project') {
     content = (
       <B2BProjectCompleted
         request={screen.project}
+        detail={screen.detail}
         viewer={screen.viewer}
         onBack={goList}
-        onViewDetails={handleViewDetails}
+        onViewDetails={goList}
         onDispute={setDisputing}
-        onCheckRevenue={handleCheckRevenue}
+        onCheckRevenue={() => onCheckRevenue && onCheckRevenue()}
       />
     );
   } else {
@@ -63,13 +96,15 @@ export default function B2BMyProjects() {
           </button>
         </div>
 
-        {items.length === 0 && <p className="b2b-empty">No projects found</p>}
+        {loading && <p className="b2b-empty">Loading projects...</p>}
+        {!loading && error && <p className="b2b-empty" style={{ color: '#dc2626' }}>{error}</p>}
+        {!loading && !error && items.length === 0 && <p className="b2b-empty">No projects found</p>}
 
         {items.map((p) => (
           <article
             key={p.id}
             className="vm-card b2b-clickable"
-            onClick={() => setScreen({ name: 'project', project: p, viewer: tab === 'opps' ? 'vendor' : 'customer' })}
+            onClick={() => openProject(p)}
           >
             <div className="vm-card-info">
               <h3 className="vm-card-title">{p.title}</h3>
@@ -82,12 +117,16 @@ export default function B2BMyProjects() {
             <div className="b2b-progress-wrap">
               <div className="b2b-progress-row">
                 <div className="b2b-progress-date">
-                  <small>Completed on</small>
-                  <b>{p.completedOn}</b>
+                  <small>{p.status === 'completed' ? 'Completed on' : 'Order Status'}</small>
+                  <b>{p.status === 'completed' ? p.completedOn : p.status.replace('_', ' ').toUpperCase()}</b>
                 </div>
-                <span className="b2b-progress-pct">100% Completed</span>
+                <span className="b2b-progress-pct">
+                  {p.status === 'completed' ? '100% Completed' : 'In Progress'}
+                </span>
               </div>
-              <div className="b2b-progress"><span style={{ width: '100%' }} /></div>
+              <div className="b2b-progress">
+                <span style={{ width: p.status === 'completed' ? '100%' : '50%' }} />
+              </div>
             </div>
           </article>
         ))}
@@ -107,6 +146,7 @@ export default function B2BMyProjects() {
           onSubmit={() => {
             setDisputing(null);
             setDisputeDone(true);
+            loadOrders();
           }}
         />
       )}

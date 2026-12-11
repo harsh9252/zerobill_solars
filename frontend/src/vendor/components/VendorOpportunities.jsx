@@ -1,8 +1,16 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import '../styles/VendorMain.css';
 import '../styles/VendorOpportunities.css';
 import VendorReviewOpportunity from './VendorReviewOpportunity';
 import '../styles/VendorResponsive.css';
+import CustomDropdown from '../../components/CustomDropdown';
+import {
+  listOpportunities,
+  listMyBids,
+  saveOpportunity,
+  unsaveOpportunity,
+} from '../../api/bids.js';
+
 /* ---------- Icons ---------- */
 const SunIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -45,61 +53,63 @@ const ChevronRightIcon = () => (
   </svg>
 );
 
-/* ---------- Data (API se aayega) ---------- */
-const bidders = [{ name: 'Amit', avatar: '' }, { name: 'Neha', avatar: '' }];
+/* ---------- Helpers ---------- */
+function formatInrShort(amount) {
+  const n = Number(amount || 0);
+  if (!Number.isFinite(n) || n <= 0) return '—';
+  if (n >= 100000) {
+    return `₹${(n / 100000).toFixed(2).replace(/\.00$/, '')} L`;
+  }
+  return `₹${n.toLocaleString('en-IN')}`;
+}
 
-const base = { title: 'Solar Array - 10 kW', specs: '5 kW • Residential • Chandigarh', bidders, bids: 4 };
-const amcBase = { ...base, specs: `${base.specs} • 12 Months`, duration: '12 Months' };
-const data = {
-  jobs: [
-    { id: 1, status: 'new', time: 'Today', ...base },
-    { id: 2, status: 'new', time: '2 Days Ago', ...base },
-    { id: 3, status: 'pending', time: '2 Days Ago', yourBid: '4.5 Lakh', ...base },
-    { id: 4, status: 'approved', time: '2 Days Ago', yourBid: '4.5 Lakh', ...base },
-    { id: 5, status: 'won', time: '4 Days Ago', amount: '4.5 Lakh', ...base },
-    { id: 6, status: 'lost', time: '7 Days Ago', yourBid: '4.5 Lakh', ...base },
-  ],
-   amc: [
-    { id: 1, status: 'new', time: '7 Days Ago', ...amcBase },
-    { id: 2, status: 'new', time: '7 Days Ago', ...amcBase },
-    { id: 3, status: 'pending', time: '2 Days Ago', yourBid: '4.5 Lakh', ...amcBase },
-    { id: 4, status: 'approved', time: '2 Days Ago', yourBid: '4.5 Lakh', ...amcBase },
-    { id: 5, status: 'won', time: '4 Days Ago', amount: '4.5 Lakh', ...amcBase },
-    { id: 6, status: 'lost', time: '7 Days Ago', yourBid: '4.5 Lakh', ...amcBase },
-  ],
-};
+function formatDeadlineCountdown(deadline) {
+  if (!deadline) return '';
+  const diff = new Date(deadline).getTime() - Date.now();
+  if (diff <= 0) return 'Deadline passed';
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+  const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+  if (days > 0) return `${days}d ${hours}h left`;
+  const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+  return `${hours}h ${mins}m left`;
+}
+
+function mapBidStatusToUi(bidStatus) {
+  if (bidStatus === 'pending_verification') return 'pending';
+  if (bidStatus === 'verified' || bidStatus === 'shortlisted') return 'approved';
+  if (bidStatus === 'rejected') return 'rejected';
+  if (bidStatus === 'won') return 'won';
+  if (bidStatus === 'lost') return 'lost';
+  return 'pending';
+}
 
 const statusMeta = {
   new: { label: 'NEW REQUEST', cls: 'new' },
-  pending: { label: 'PENDING BID', cls: 'pending' },
-  approved: { label: 'APPROVED', cls: 'approved' },
+  pending: { label: 'APPROVAL PENDING', cls: 'pending' },
+  approved: { label: 'LIVE / VERIFIED', cls: 'approved' },
+  rejected: { label: 'REJECTED', cls: 'lost' },
   won: { label: 'BID WON', cls: 'won' },
   lost: { label: 'BID LOST', cls: 'lost' },
 };
 
-/* statuses: us filter tab mein kaun se status dikhenge */
 const filters = [
   { key: 'all', label: 'All', statuses: null },
   { key: 'new', label: 'New Jobs', statuses: ['new'] },
   { key: 'pending', label: 'Pending', statuses: ['pending', 'approved'] },
+  { key: 'rejected', label: 'Rejected', statuses: ['rejected'] },
   { key: 'won', label: 'Won', statuses: ['won'] },
   { key: 'lost', label: 'Lost', statuses: ['lost'] },
 ];
 
 /* ---------- Small pieces ---------- */
-function BidsInfo({ bidders: list, bids }) {
+function BidsInfo({ bids }) {
   return (
     <div className="vm-bids">
       <span className="vm-avatars">
-        {list.slice(0, 2).map((b) =>
-          b.avatar ? (
-            <img key={b.name} className="vm-avatar" src={b.avatar} alt={b.name} />
-          ) : (
-            <span key={b.name} className="vm-avatar">{b.name.charAt(0)}</span>
-          )
-        )}
+        <span className="vm-avatar">Z</span>
+        <span className="vm-avatar">B</span>
       </span>
-      <span className="vm-bids-pill">+{bids} bids</span>
+      <span className="vm-bids-pill">{bids} {bids === 1 ? 'bid' : 'bids'}</span>
     </div>
   );
 }
@@ -114,30 +124,192 @@ function WideButton({ label, onClick }) {
 }
 
 /* ---------- Component ---------- */
-export default function VendorOpportunities({ onGoDashboard }) {
-  const [tab, setTab] = useState('jobs');
+export default function VendorOpportunities({ onGoDashboard, initialSelected = null, onClearInitialSelected }) {
+  const [tab, setTab] = useState(initialSelected?.kind === 'amc' ? 'amc' : 'jobs');
   const [activeFilter, setActiveFilter] = useState('all');
-  const [saved, setSaved] = useState([]);
-  const [selected, setSelected] = useState(null); // review page ka item
-  const [startWithBid, setStartWithBid] = useState(false);
+  const [cityFilter, setCityFilter] = useState('');
+  const [propertyFilter, setPropertyFilter] = useState('');
+  const [capacityFilter, setCapacityFilter] = useState('');
+  const [savedOnly, setSavedOnly] = useState(false);
 
-  const list = data[tab];
-  const current = filters.find((f) => f.key === activeFilter);
-  const visible = current.statuses ? list.filter((o) => current.statuses.includes(o.status)) : list;
-  const countOf = (f) => (f.statuses ? list.filter((o) => f.statuses.includes(o.status)).length : null);
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [selected, setSelected] = useState(initialSelected);
+  const [startWithBid, setStartWithBid] = useState(Boolean(initialSelected?.startWithBid));
+
+  useEffect(() => {
+    if (initialSelected) {
+      setTab(initialSelected.kind === 'amc' ? 'amc' : 'jobs');
+      setSelected(initialSelected);
+      setStartWithBid(Boolean(initialSelected.startWithBid));
+      if (onClearInitialSelected) onClearInitialSelected();
+    }
+  }, [initialSelected, onClearInitialSelected]);
+
+  const loadData = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError('');
+      const reqType = tab === 'amc' ? 'om' : 'new';
+
+      const oppParams = { type: reqType, limit: 100 };
+      if (cityFilter.trim()) oppParams.city = cityFilter.trim();
+      if (propertyFilter) oppParams.propertyType = propertyFilter;
+      if (capacityFilter === '0-10') {
+        oppParams.minKw = 0;
+        oppParams.maxKw = 10;
+      } else if (capacityFilter === '10-50') {
+        oppParams.minKw = 10;
+        oppParams.maxKw = 50;
+      } else if (capacityFilter === '50+') {
+        oppParams.minKw = 50;
+      }
+      if (savedOnly) oppParams.savedOnly = true;
+
+      const [oppRes, bidsRes] = await Promise.all([
+        listOpportunities(oppParams),
+        listMyBids({ type: reqType, limit: 100 }),
+      ]);
+
+      const myBidsList = bidsRes?.items || [];
+      const bidByReqId = new Map();
+      for (const b of myBidsList) {
+        bidByReqId.set(b.requirementId, b);
+      }
+
+      const merged = [];
+      const seenReqIds = new Set();
+
+      // 1. Open eligible opportunities without a bid -> 'new'
+      for (const o of oppRes?.items || []) {
+        seenReqIds.add(o.id);
+        const existingBid = bidByReqId.get(o.id);
+        const propLabel = o.propertyType ? o.propertyType.charAt(0).toUpperCase() + o.propertyType.slice(1) : '';
+        const capLabel = o.capacityKw ? `${o.capacityKw} kW` : null;
+        const locLabel = o.city || o.state || o.locationText;
+        const specs = [capLabel, propLabel, locLabel, o.duration].filter(Boolean).join(' • ');
+
+        if (!existingBid) {
+          merged.push({
+            id: o.id,
+            requirementId: o.id,
+            bidId: null,
+            requirementCode: o.requirementCode,
+            status: 'new',
+            time: o.timeLabel || 'Today',
+            countdown: formatDeadlineCountdown(o.biddingDeadline),
+            isDeadlinePassed: o.isDeadlinePassed,
+            biddingDeadline: o.biddingDeadline,
+            title: o.title,
+            specs,
+            city: o.city,
+            propertyType: o.propertyType,
+            capacityKw: o.capacityKw,
+            duration: o.duration,
+            bids: o.bidsCount || 0,
+            isSaved: Boolean(o.isSaved),
+            kind: tab,
+          });
+        }
+      }
+
+      // 2. Vendor's submitted bids (pending, approved, rejected, won, lost)
+      for (const b of myBidsList) {
+        const req = b.requirement || {};
+        if (cityFilter.trim() && !String(req.city || '').toLowerCase().includes(cityFilter.trim().toLowerCase())) {
+          continue;
+        }
+        if (propertyFilter && req.propertyType !== propertyFilter) {
+          continue;
+        }
+        if (savedOnly) continue;
+
+        const propLabel = req.propertyType ? req.propertyType.charAt(0).toUpperCase() + req.propertyType.slice(1) : '';
+        const capLabel = req.capacityKw ? `${req.capacityKw} kW` : null;
+        const locLabel = req.city || req.state || req.locationText;
+        const specs = [capLabel, propLabel, locLabel, req.duration].filter(Boolean).join(' • ');
+        const uiStatus = mapBidStatusToUi(b.status);
+        const priceDisplay = tab === 'amc' && b.monthlyPrice
+          ? `${formatInrShort(b.monthlyPrice)}/mo`
+          : formatInrShort(b.totalPrice);
+
+        merged.push({
+          id: `bid-${b.id}`,
+          requirementId: b.requirementId,
+          bidId: b.id,
+          requirementCode: req.requirementCode,
+          status: uiStatus,
+          rawBidStatus: b.status,
+          rejectReason: b.rejectReason,
+          time: formatRelativeLabelFallback(b.submittedAt),
+          countdown: formatDeadlineCountdown(req.biddingDeadline),
+          isDeadlinePassed: Boolean(req.isDeadlinePassed),
+          biddingDeadline: req.biddingDeadline,
+          title: req.title || `Requirement #${b.requirementId}`,
+          specs,
+          city: req.city,
+          propertyType: req.propertyType,
+          capacityKw: req.capacityKw,
+          duration: req.duration,
+          bids: b.totalBidsOnRequirement || 1,
+          yourBid: priceDisplay,
+          amount: priceDisplay,
+          isSaved: false,
+          kind: tab,
+        });
+      }
+
+      setItems(merged);
+    } catch (err) {
+      setError(err.message || 'Failed to load opportunities');
+    } finally {
+      setLoading(false);
+    }
+  }, [tab, cityFilter, propertyFilter, capacityFilter, savedOnly]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const current = filters.find((f) => f.key === activeFilter) || filters[0];
+  const visible = current.statuses ? items.filter((o) => current.statuses.includes(o.status)) : items;
+  const countOf = (f) => (f.statuses ? items.filter((o) => f.statuses.includes(o.status)).length : null);
   const Icon = tab === 'amc' ? BatteryBoltIcon : SunIcon;
 
-  const toggleSave = (key) =>
-    setSaved((s) => (s.includes(key) ? s.filter((k) => k !== key) : [...s, key]));
+  const toggleSave = async (item) => {
+    try {
+      if (item.isSaved) {
+        await unsaveOpportunity(item.requirementId);
+      } else {
+        await saveOpportunity(item.requirementId);
+      }
+      setItems((prev) =>
+        prev.map((x) => (x.requirementId === item.requirementId ? { ...x, isSaved: !x.isSaved } : x))
+      );
+    } catch (err) {
+      console.error('Save opportunity failed:', err);
+    }
+  };
 
   const switchTab = (t) => {
     setTab(t);
     setActiveFilter('all');
   };
 
-const handleSubmitBid = (item) => { setStartWithBid(true); setSelected({ ...item, kind: tab }); };
-const handleViewDetails = (item) => { setStartWithBid(false); setSelected({ ...item, kind: tab }); };
-  const handleViewProject = (item) => { /* TODO: project page */ };
+  const handleSubmitBid = (item) => {
+    setStartWithBid(true);
+    setSelected({ ...item, kind: tab });
+  };
+
+  const handleViewDetails = (item) => {
+    setStartWithBid(false);
+    setSelected({ ...item, kind: tab });
+  };
+
+  const handleViewProject = () => {
+    if (onGoDashboard) onGoDashboard();
+  };
 
   const renderButtons = (o) => {
     if (o.status === 'won') {
@@ -146,8 +318,14 @@ const handleViewDetails = (item) => { setStartWithBid(false); setSelected({ ...i
     if (o.status === 'new') {
       return (
         <div className="vm-actions">
-          <button type="button" className="vm-btn solid" onClick={() => handleSubmitBid(o)}>
-            Submit Bid
+          <button
+            type="button"
+            className="vm-btn solid"
+            disabled={o.isDeadlinePassed}
+            style={o.isDeadlinePassed ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
+            onClick={() => handleSubmitBid(o)}
+          >
+            {o.isDeadlinePassed ? 'Deadline Passed' : 'Submit Bid'}
           </button>
           <button type="button" className="vm-btn outline" onClick={() => handleViewDetails(o)}>
             View Details
@@ -155,17 +333,18 @@ const handleViewDetails = (item) => { setStartWithBid(false); setSelected({ ...i
         </div>
       );
     }
-    // pending, approved, lost: sirf View Details (All tab mein bhi)
     return <WideButton label="View Details" onClick={() => handleViewDetails(o)} />;
   };
 
-  /* Review page (View Details / Submit Bid dabane par) */
   if (selected) {
     return (
       <VendorReviewOpportunity
         item={selected}
         startWithBid={startWithBid}
-        onBack={() => setSelected(null)}
+        onBack={() => {
+          setSelected(null);
+          loadData();
+        }}
         onGoDashboard={() => {
           setSelected(null);
           if (onGoDashboard) onGoDashboard();
@@ -186,7 +365,7 @@ const handleViewDetails = (item) => { setStartWithBid(false); setSelected({ ...i
         </button>
       </div>
 
-      {/* Filters */}
+      {/* Status Filters */}
       <div className="vm-filters">
         {filters.map((f) => {
           const count = countOf(f);
@@ -203,17 +382,79 @@ const handleViewDetails = (item) => { setStartWithBid(false); setSelected({ ...i
         })}
       </div>
 
+      {/* Attribute Filters (City / Type / Capacity / Saved) */}
+      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginBottom: '4px' }}>
+        <input
+          type="text"
+          placeholder="Filter by city..."
+          value={cityFilter}
+          onChange={(e) => setCityFilter(e.target.value)}
+          style={{
+            flex: '1 1 120px',
+            padding: '8px 12px',
+            borderRadius: '8px',
+            border: '1px solid #E5E7EB',
+            fontSize: '13px',
+            background: '#fff',
+          }}
+        />
+        <div style={{ minWidth: '130px' }}>
+          <CustomDropdown
+            options={[
+              { label: 'All Types', value: '' },
+              { label: 'Residential', value: 'residential' },
+              { label: 'Commercial', value: 'commercial' },
+              { label: 'Industrial', value: 'industrial' },
+            ]}
+            placeholder="All Types"
+            value={propertyFilter}
+            onChange={setPropertyFilter}
+            variant="light"
+          />
+        </div>
+        <div style={{ minWidth: '140px' }}>
+          <CustomDropdown
+            options={[
+              { label: 'Any Capacity', value: '' },
+              { label: 'Up to 10 kW', value: '0-10' },
+              { label: '10 - 50 kW', value: '10-50' },
+              { label: '50+ kW', value: '50+' },
+            ]}
+            placeholder="Any Capacity"
+            value={capacityFilter}
+            onChange={setCapacityFilter}
+            variant="light"
+          />
+        </div>
+        <button
+          type="button"
+          className={`vm-filter ${savedOnly ? 'active' : ''}`}
+          onClick={() => setSavedOnly((s) => !s)}
+          style={{ padding: '8px 14px', fontSize: '13px' }}
+        >
+          Saved
+        </button>
+      </div>
+
+      {loading && <p style={{ padding: '18px', textAlign: 'center', color: '#6B7280', fontSize: '13px' }}>Loading opportunities...</p>}
+      {!loading && error && <p style={{ padding: '18px', textAlign: 'center', color: '#dc2626', fontSize: '13px' }}>{error}</p>}
+      {!loading && !error && visible.length === 0 && (
+        <div className="vm-card" style={{ textAlign: 'center', color: '#6B7280', padding: '24px', fontSize: '13px' }}>
+          No matching {tab === 'amc' ? 'AMC' : 'job'} opportunities found.
+        </div>
+      )}
+
       {/* Cards */}
-      {visible.map((o) => {
+      {!loading && visible.map((o) => {
         const key = `${tab}-${o.id}`;
-        const meta = statusMeta[o.status];
+        const meta = statusMeta[o.status] || statusMeta.new;
         return (
           <article key={key} className="vm-card">
             <div className="vo-top">
               <span className={`vo-status ${meta.cls}`}>{meta.label}</span>
               <span className="vo-time">
                 <span className="vo-time-icon"><ClockIcon /></span>
-                {o.time}
+                {o.countdown || o.time}
               </span>
             </div>
 
@@ -221,25 +462,33 @@ const handleViewDetails = (item) => { setStartWithBid(false); setSelected({ ...i
               <span className={`vm-icon-box ${tab === 'amc' ? 'blue' : 'green'}`}><Icon /></span>
               <div className="vm-card-info">
                 <h3 className="vm-card-title">{o.title}</h3>
-                <p className="vm-card-meta">{o.specs}</p>
+                <p className="vm-card-meta">
+                  {o.specs}{o.requirementCode ? ` • ${o.requirementCode}` : ''}
+                </p>
               </div>
               {o.status === 'new' && (
                 <button
                   type="button"
-                  className={`vm-bookmark ${saved.includes(key) ? 'saved' : ''}`}
-                  onClick={() => toggleSave(key)}
+                  className={`vm-bookmark ${o.isSaved ? 'saved' : ''}`}
+                  onClick={() => toggleSave(o)}
                   aria-label="Save"
                 >
-                  <BookmarkIcon filled={saved.includes(key)} />
+                  <BookmarkIcon filled={o.isSaved} />
                 </button>
               )}
             </div>
 
-            {o.status === 'new' && <BidsInfo bidders={o.bidders} bids={o.bids} />}
+            {o.status === 'rejected' && o.rejectReason && (
+              <p style={{ margin: '4px 0 0', fontSize: '12px', color: '#b91c1c', background: '#fef2f2', padding: '6px 10px', borderRadius: '6px' }}>
+                Rejection reason: {o.rejectReason}
+              </p>
+            )}
 
-            {(o.status === 'pending' || o.status === 'approved') && (
+            {o.status === 'new' && <BidsInfo bids={o.bids} />}
+
+            {(o.status === 'pending' || o.status === 'approved' || o.status === 'rejected') && (
               <div className="vm-card-row">
-                <BidsInfo bidders={o.bidders} bids={o.bids} />
+                <BidsInfo bids={o.bids} />
                 <span className="vo-bid-line">Your Bid: <b>{o.yourBid}</b></span>
               </div>
             )}
@@ -258,4 +507,12 @@ const handleViewDetails = (item) => { setStartWithBid(false); setSelected({ ...i
       })}
     </>
   );
+}
+
+function formatRelativeLabelFallback(dt) {
+  if (!dt) return 'Today';
+  const diffDays = Math.floor((Date.now() - new Date(dt).getTime()) / (1000 * 60 * 60 * 24));
+  if (diffDays <= 0) return 'Today';
+  if (diffDays === 1) return '1 Day Ago';
+  return `${diffDays} Days Ago`;
 }

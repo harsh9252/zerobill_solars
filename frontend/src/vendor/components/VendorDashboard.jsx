@@ -1,6 +1,4 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { authApi } from '../../services/api';
+import React, { useState, useEffect, useCallback } from 'react';
 import '../styles/VendorDashboard.css';
 import '../styles/VendorResponsive.css';
 import VendorLeftSidebar from './VendorLeftSidebar';
@@ -14,104 +12,216 @@ import VendorNotifications from './VendorNotifications';
 import VendorMyAccount from './VendorMyAccount';
 import B2BDashboard from '../../b2b/components/B2BDashboard';
 import VendorBottomNav from './VendorBottomNav'; // IMPORTANT: sabse last import (CSS order)
+import { getProfile, getDashboardSummary, getUploadUrl } from '../../api/vendor.js';
+import { getNotifications } from '../../api/notifications.js';
+import { switchRole, getMe } from '../../api/auth.js';
+import { useAuth } from '../../contexts/AuthContext';
+import { useNavigate } from 'react-router-dom';
 
 /* Vendor dashboard layout: left sidebar | main | right sidebar */
 export default function VendorDashboard() {
+  const { logout, setAuthUser } = useAuth();
   const navigate = useNavigate();
   const [activeSection, setActiveSection] = useState('dashboard');
   const [mode, setMode] = useState('B2C'); // 'B2C' | 'B2B'
+  const [vendorAvatar, setVendorAvatar] = useState('');
+  const [vendorProfile, setVendorProfile] = useState(null);
+  const [vendorSummary, setVendorSummary] = useState(null);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [vendorKyc, setVendorKyc] = useState({ status: null, remarks: '' });
+  const [profileLoading, setProfileLoading] = useState(true);
+  const [pendingReviewItem, setPendingReviewItem] = useState(null);
+  const [pendingAccountView, setPendingAccountView] = useState('menu');
 
-  // Load user state and sync dynamically
-  const [user, setUser] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('user') || '{}'); } catch { return {}; }
-  });
-
+  // Load vendor profile (avatar + kyc status), dashboard summary & unread notification count on mount
   useEffect(() => {
-    const syncUser = () => {
-      try { setUser(JSON.parse(localStorage.getItem('user') || '{}')); } catch {}
-    };
-    window.addEventListener('storage', syncUser);
-    window.addEventListener('userProfileUpdated', syncUser);
-
-    authApi.getMe().then((res) => {
-      if (res?.data?.user) {
-        setUser(res.data.user);
-        const local = JSON.parse(localStorage.getItem('user') || '{}');
-        localStorage.setItem('user', JSON.stringify({ ...local, ...res.data.user }));
-      }
-    }).catch(console.error);
-
-    return () => {
-      window.removeEventListener('storage', syncUser);
-      window.removeEventListener('userProfileUpdated', syncUser);
-    };
+    Promise.all([
+      getProfile(),
+      getDashboardSummary().catch(() => null),
+      getNotifications({ limit: 1, unreadOnly: true }).catch(() => null),
+    ])
+      .then(([profile, summary, notifData]) => {
+        if (profile) {
+          setVendorProfile(profile);
+          if (profile.logo_path) {
+            setVendorAvatar(getUploadUrl(profile.logo_path));
+          }
+          setVendorKyc({ status: profile.kyc_status || 'draft', remarks: profile.kyc_remarks || '' });
+          if (profile.kyc_status && profile.kyc_status !== 'approved') {
+            setActiveSection('account');
+          }
+        }
+        if (summary) setVendorSummary(summary);
+        if (notifData?.pagination) {
+          setUnreadNotifications(Number(notifData.pagination.unreadCount || 0));
+        }
+      })
+      .catch((err) => console.error('Failed to load vendor profile:', err))
+      .finally(() => setProfileLoading(false));
   }, []);
-
-  const getInitials = () => {
-    const name = user.company_name || user.full_name || '';
-    if (!name) return '';
-    const parts = name.trim().split(' ');
-    if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-    return name.slice(0, 2).toUpperCase();
-  };
 
   const handleNavigate = (key) => setActiveSection(key);
 
+  const isApproved = vendorKyc.status === 'approved';
+
   // Header dropdown (m = 'B2C' | 'B2B') aur left sidebar ka "Switch →" dono yahin aate hain
   const handleSwitch = (m) => {
-    // Header se mode milta hai, sidebar se kuch nahi milta (tab B2B par jao)
-    setMode(typeof m === 'string' ? m : 'B2B');
+    const nextMode = typeof m === 'string' ? m : 'B2B';
+    if (nextMode === 'B2B' && !isApproved) {
+      setActiveSection('account');
+      return;
+    }
+    setMode(nextMode);
     setActiveSection('dashboard');
   };
 
-  const handleSwitchToCustomer = () => {
-    // TODO: Customer mode par switch karein
+  const handleSwitchToCustomer = async () => {
+    try {
+      await switchRole('customer');
+      const me = await getMe();
+      setAuthUser(me.user, me.activeRole);
+      navigate('/customer-dashboard');
+    } catch (err) {
+      alert(err.message || 'Customer account is not linked to this phone number.');
+    }
   };
 
   const handleAccountItem = (key) => {
-    // TODO: revenue, bank, kyc, dlp, reviews, language, support, legal pages
     console.log('My Account item:', key);
   };
 
   const handleLogout = async () => {
-    try {
-      await authApi.logout();
-    } catch (e) {
-      console.error('Logout error:', e);
-    } finally {
-      localStorage.clear();
-      navigate('/');
-    }
+    await logout();
+    navigate('/');
   };
+
+  const handleProfileUpdated = useCallback((data) => {
+    if (data) setVendorProfile(data);
+    if (data?.logo_path) setVendorAvatar(getUploadUrl(data.logo_path));
+    if (data?.kyc_status) {
+      setVendorKyc({ status: data.kyc_status, remarks: data.kyc_remarks || '' });
+    }
+  }, []);
 
   const goDashboard = () => setActiveSection('dashboard');
 
-  // B2B mode: poora B2B dashboard dikhao, wapas B2C ke liye callback do
-  if (mode === 'B2B') {
+  // B2B mode: only allow approved vendors
+  if (mode === 'B2B' && isApproved) {
     return <B2BDashboard onSwitchToB2C={() => handleSwitch('B2C')} />;
   }
 
-  // Mid section: activeSection ke hisaab se
+  const renderKycGate = () => (
+    <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: '16px', padding: '28px', textAlign: 'center' }}>
+      <h2 style={{ margin: '0 0 8px', color: '#111827' }}>KYC Verification Required</h2>
+      <p style={{ margin: '0 0 16px', color: '#4b5563', fontSize: '14px' }}>
+        {vendorKyc.status === 'submitted' || vendorKyc.status === 'under_review'
+          ? 'Your KYC is under review. Bidding & opportunities unlock once an admin approves your account.'
+          : vendorKyc.status === 'correction_requested'
+            ? `Corrections requested: ${vendorKyc.remarks || 'Please update your KYC documents.'}`
+            : vendorKyc.status === 'rejected'
+              ? `KYC rejected: ${vendorKyc.remarks || 'Please review remarks and resubmit.'}`
+              : vendorKyc.status === 'suspended'
+                ? `Your vendor account is suspended. ${vendorKyc.remarks || 'Please contact support.'}`
+                : 'Complete and submit your KYC documents to access bidding and opportunities.'}
+      </p>
+      <button
+        type="button"
+        onClick={() => setActiveSection('account')}
+        style={{ padding: '10px 20px', borderRadius: '10px', border: 'none', background: '#007E3E', color: '#fff', fontWeight: 600, cursor: 'pointer' }}
+      >
+        Go to My Account →
+      </button>
+    </div>
+  );
+
+  // Mid section: activeSection ke hisaab se (only approved vendors reach bidding screens)
   const renderMain = () => {
+    if (profileLoading) {
+      return <div style={{ padding: '24px', textAlign: 'center', color: '#6b7280' }}>Loading...</div>;
+    }
+
     switch (activeSection) {
       case 'opportunities':
-        return <VendorOpportunities onGoDashboard={goDashboard} />;
+        return isApproved ? (
+          <VendorOpportunities
+            onGoDashboard={goDashboard}
+            initialSelected={pendingReviewItem}
+            onClearInitialSelected={() => setPendingReviewItem(null)}
+          />
+        ) : renderKycGate();
       case 'projects':
-        return <VendorProjects />;
+        return (
+          <VendorProjects
+            onOpenChat={() => setActiveSection('messages')}
+            onNeedHelp={() => {
+              setPendingAccountView('support');
+              setActiveSection('account');
+            }}
+          />
+        );
       case 'account':
         return (
           <VendorMyAccount
+            initialView={pendingAccountView}
+            onClearInitialView={() => setPendingAccountView('menu')}
             onItemClick={handleAccountItem}
             onSwitchToCustomer={handleSwitchToCustomer}
             onLogout={handleLogout}
+            onProfileUpdated={handleProfileUpdated}
+            onGoHome={goDashboard}
+            onNeedHelp={() => setPendingAccountView('support')}
+            onSubmitBid={(savedItem) => {
+              setPendingReviewItem({
+                requirementId: savedItem.id,
+                id: savedItem.id,
+                kind: savedItem.type === 'om' ? 'amc' : 'jobs',
+                isSaved: true,
+                startWithBid: true,
+              });
+              setActiveSection('opportunities');
+            }}
+            onViewBidDetails={(savedItem) => {
+              setPendingReviewItem({
+                requirementId: savedItem.id,
+                id: savedItem.id,
+                kind: savedItem.type === 'om' ? 'amc' : 'jobs',
+                isSaved: true,
+                startWithBid: false,
+              });
+              setActiveSection('opportunities');
+            }}
           />
         );
       case 'messages':
         return <VendorMessages onBack={goDashboard} onGoDashboard={goDashboard} />;
       case 'notifications':
-        return <VendorNotifications onGoDashboard={goDashboard} />;
+        return <VendorNotifications onGoDashboard={goDashboard} onUnreadChange={setUnreadNotifications} />;
       default:
-        return <VendorMain />;
+        return isApproved ? (
+          <VendorMain
+            onViewAll={(section) => {
+              if (section === 'dlp') {
+                setPendingAccountView('dlp');
+                setActiveSection('account');
+              } else {
+                setActiveSection('opportunities');
+              }
+            }}
+            onOpenOpportunity={(item, startWithBid) => {
+              setPendingReviewItem({
+                requirementId: item.requirementId || item.id,
+                id: item.id,
+                kind: item.kind || 'jobs',
+                startWithBid: Boolean(startWithBid),
+              });
+              setActiveSection('opportunities');
+            }}
+            onOpenDlp={() => {
+              setPendingAccountView('dlp');
+              setActiveSection('account');
+            }}
+          />
+        ) : renderKycGate();
     }
   };
 
@@ -119,19 +229,23 @@ export default function VendorDashboard() {
     <div className="vd-page">
       <VendorHeader
         mode={mode}
+        avatar={vendorAvatar}
+        notificationCount={unreadNotifications}
         onSwitchMode={handleSwitch}
         onNotificationClick={() => setActiveSection('notifications')}
         onChatClick={() => setActiveSection('messages')}
         onProfileClick={() => setActiveSection('account')}
-        avatar={user.avatar_url || ''}
-        avatarInitials={getInitials()}
       />
+      
       <div className="vd-layout">
         <aside className="vd-left">
           <VendorLeftSidebar
             activeKey={activeSection}
             onNavigate={handleNavigate}
             onSwitch={() => handleSwitch('B2B')}
+            isApproved={isApproved}
+            vendorProfile={vendorProfile}
+            summary={vendorSummary}
           />
         </aside>
 
@@ -141,6 +255,7 @@ export default function VendorDashboard() {
           <VendorRightSidebar
             onViewAllChats={() => setActiveSection('messages')}
             onOpenChat={() => setActiveSection('messages')}
+            summary={vendorSummary}
           />
         </aside>
       </div>

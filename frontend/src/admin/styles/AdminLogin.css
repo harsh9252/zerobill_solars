@@ -1,0 +1,1070 @@
+/* =========================================================
+   Solar Marketplace Admin Login - Responsive Split Layout
+   Matches reference: deep emerald hero + solar landscape left,
+   airy mint-white background + elevated card right
+   ========================================================= */
+
+html:has(.al-page),
+body:has(.al-page),
+#root:has(.al-page),
+.app:has(.al-page) {
+  height: 100% !important;
+  max-height: 100dvh !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  overflow-x: hidden !important;
+  overflow-y: hidden !important;
+  padding-bottom: 0 !important;
+}
+
+.al-page {
+  --al-green: #007E3E;
+  --al-green-dark: #006430;
+  --al-green-tint: #DCFCE7;
+  --al-mint: #6EE7B7;
+  --al-mint-bright: #86EFAC;
+  --al-text: #111827;
+  --al-text-soft: #4B5563;
+  --al-muted: #6B7280;
+  --al-border: #E5E7EB;
+  --al-line: #F1F5F9;
+  --al-danger: #B91C1C;
+  --al-danger-tint: #FEF2F2;
+  --al-danger-border: #FECACA;
+  --al-warn: #B45309;
+  --al-warn-tint: #FFFBEB;
+
+  display: grid;
+  grid-template-columns: minmax(420px, 1fr) minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+  width: 100%;
+  color-scheme: light;
+  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: var(--al-text);
+  background: #F4FBF7;
+  text-align: left;
+  overflow: hidden;
+}
+
+.al-page *,
+.al-page *::before,
+.al-page *::after {
+  box-sizing: border-box;
+}
+
+/* ---------- Left Panel (Emerald + Solar Landscape) ---------- */
+.al-brand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(28px, 3.6vw, 48px) clamp(28px, 4vw, 56px);
+  color: #FFFFFF;
+  background: #082419;
+  overflow: hidden;
+}
+
+.al-brand__photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center bottom;
+  pointer-events: none;
+  user-select: none;
+}
+
+.al-brand__scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(6, 30, 21, 0.96) 0%,
+    rgba(7, 37, 25, 0.91) 46%,
+    rgba(10, 48, 33, 0.62) 72%,
+    rgba(10, 40, 28, 0.25) 100%
+  );
+  pointer-events: none;
+}
+
+.al-brand__grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: linear-gradient(180deg, black 0%, rgba(0, 0, 0, 0.35) 55%, transparent 80%);
+  pointer-events: none;
+}
+
+.al-brand__inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(24px, 4vh, 42px);
+  max-width: 540px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.al-brand__top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.al-brand .al-brand__top {
+  justify-content: center;
+}
+
+.al-logo-badge {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+  flex-shrink: 0;
+}
+
+.al-logo-badge--sm {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+}
+
+.al-logo-img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  display: block;
+}
+
+.al-logo-badge--sm .al-logo-img {
+  width: 22px;
+  height: 22px;
+}
+
+.al-brand__titles {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.al-brand__name {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #FFFFFF;
+}
+
+.al-brand__name--sm {
+  font-size: 15px;
+}
+
+.al-brand__name-accent {
+  color: var(--al-mint);
+}
+
+.al-brand__subname {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(226, 232, 240, 0.78);
+}
+
+.al-brand__body {
+  padding-top: clamp(8px, 2vh, 20px);
+  text-align: center;
+}
+
+.al-brand__rule {
+  display: block;
+  width: 40px;
+  height: 3px;
+  margin: 0 auto 18px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #A3E635 0%, #34D399 100%);
+}
+
+.al-page .al-brand__headline {
+  margin: 0 0 14px;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: clamp(30px, 3vw, 44px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: #FFFFFF;
+}
+
+.al-page .al-brand__headline span {
+  color: var(--al-mint-bright);
+}
+
+.al-brand__lead {
+  margin: 0 auto 28px;
+  max-width: 440px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: rgba(226, 240, 232, 0.86);
+}
+
+/* 3 Horizontal Feature Cards */
+.al-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.al-feature-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 14px;
+  text-align: center;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(8px);
+}
+
+.al-feature-card__icon {
+  display: grid;
+  place-items: center;
+  color: var(--al-mint-bright);
+}
+
+.al-feature-card__label {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.94);
+}
+
+/* ---------- Right Panel (Soft Mint Canvas + Card) ---------- */
+.al-main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  padding: clamp(10px, 1.6vh, 20px) clamp(18px, 3vw, 44px);
+  background: linear-gradient(135deg, #EEF9F2 0%, #F7FCFA 48%, #FFFFFF 100%);
+  overflow: hidden;
+}
+
+.al-main__arc {
+  position: absolute;
+  border-radius: 50%;
+  border: 36px solid rgba(16, 185, 129, 0.06);
+  pointer-events: none;
+}
+
+.al-main__arc--tr {
+  top: -140px;
+  right: -120px;
+  width: 460px;
+  height: 460px;
+}
+
+.al-main__arc--bl {
+  bottom: -180px;
+  left: -140px;
+  width: 420px;
+  height: 420px;
+}
+
+.al-main__top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 4px;
+  flex-shrink: 0;
+}
+
+.al-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--al-text-soft);
+  text-decoration: none;
+  border-radius: 8px;
+  transition: color 0.15s, background 0.15s;
+}
+
+.al-back-link:hover {
+  color: var(--al-green);
+  background: rgba(0, 126, 62, 0.08);
+}
+
+.al-back-link:focus-visible {
+  outline: 2px solid var(--al-green);
+  outline-offset: 2px;
+}
+
+.al-main__center {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 420px;
+  margin: auto;
+  padding: 0;
+}
+
+/* Mobile / Tablet Solar Top Banner */
+.al-mobile-banner {
+  position: relative;
+  display: none;
+  border-radius: 16px;
+  overflow: hidden;
+  margin-bottom: 14px;
+  padding: 18px 18px 20px;
+  color: #FFFFFF;
+  background: #082419;
+  box-shadow: 0 8px 24px rgba(8, 36, 25, 0.16);
+}
+
+.al-mobile-banner__photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center bottom;
+}
+
+.al-mobile-banner__scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(6, 30, 21, 0.94) 0%,
+    rgba(8, 38, 25, 0.78) 65%,
+    rgba(10, 48, 33, 0.45) 100%
+  );
+}
+
+.al-mobile-banner__content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.al-mobile-banner__headline {
+  margin: 0;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #FFFFFF;
+}
+
+.al-mobile-banner__headline span {
+  color: var(--al-mint-bright);
+}
+
+/* ---------- Card ---------- */
+.al-card {
+  width: 100%;
+  padding: clamp(18px, 2.4vh, 30px) clamp(20px, 2.6vw, 30px);
+  background: #FFFFFF;
+  border: 1px solid rgba(226, 232, 240, 0.85);
+  border-radius: 20px;
+  box-shadow:
+    0 2px 6px rgba(15, 23, 42, 0.03),
+    0 18px 42px -12px rgba(15, 23, 42, 0.1);
+}
+
+.al-head {
+  margin-bottom: clamp(12px, 1.8vh, 18px);
+}
+
+.al-head__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: clamp(6px, 1vh, 10px);
+  padding: 4px 11px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #066C3E;
+  background: var(--al-green-tint);
+  border-radius: 999px;
+}
+
+.al-head__badge svg {
+  width: 15px;
+  height: 15px;
+}
+
+.al-page .al-title {
+  margin: 0;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: clamp(24px, 2.2vw, 28px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  color: var(--al-text);
+}
+
+.al-sub {
+  margin: 8px 0 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--al-muted);
+}
+
+/* ---------- Form ---------- */
+.al-form {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.4vh, 14px);
+}
+
+.al-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.al-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.al-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--al-text);
+}
+
+.al-text-link {
+  padding: 0;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--al-green);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.al-text-link:hover {
+  color: var(--al-green-dark);
+  text-decoration: underline;
+}
+
+.al-text-link:focus-visible {
+  outline: 2px solid var(--al-green);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Input group with vertical divider matching reference */
+.al-input-group {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  min-height: clamp(40px, 5.4vh, 46px);
+  background: #F9FAFB;
+  border: 1px solid #D1D5DB;
+  border-radius: 10px;
+  overflow: hidden;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+
+.al-input-group:hover {
+  border-color: #9CA3AF;
+  background: #FFFFFF;
+}
+
+.al-input-group:focus-within {
+  background: #FFFFFF;
+  border-color: var(--al-green);
+  box-shadow: 0 0 0 3px rgba(0, 126, 62, 0.13);
+}
+
+.al-input-group.is-invalid {
+  border-color: var(--al-danger);
+}
+
+.al-input-group.is-invalid:focus-within {
+  box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.13);
+}
+
+.al-input-addon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  flex-shrink: 0;
+  color: var(--al-muted);
+  border-right: 1px solid #E5E7EB;
+  background: rgba(243, 244, 246, 0.55);
+  transition: color 0.15s;
+}
+
+.al-input-group:focus-within .al-input-addon {
+  color: var(--al-green);
+}
+
+.al-input-group.is-invalid .al-input-addon {
+  color: var(--al-danger);
+}
+
+.al-input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  padding: clamp(9px, 1.2vh, 11px) 14px;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--al-text);
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+
+.al-input:-webkit-autofill,
+.al-input:-webkit-autofill:hover,
+.al-input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset;
+  -webkit-text-fill-color: var(--al-text);
+}
+
+.al-input::placeholder {
+  color: #9CA3AF;
+}
+
+.al-input--has-eye {
+  padding-right: 44px;
+}
+
+.al-input:disabled {
+  color: #9CA3AF;
+  cursor: not-allowed;
+}
+
+.al-eye {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  color: var(--al-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  transform: translateY(-50%);
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+}
+
+.al-eye:hover:not(:disabled) {
+  color: var(--al-green);
+  background: rgba(0, 126, 62, 0.08);
+}
+
+.al-eye:focus-visible {
+  outline: 2px solid var(--al-green);
+  outline-offset: 1px;
+}
+
+.al-field-err {
+  margin: 2px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--al-danger);
+}
+
+.al-caps-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 0;
+  padding: 4px 8px;
+  width: fit-content;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--al-warn);
+  background: var(--al-warn-tint);
+  border-radius: 6px;
+}
+
+/* ---------- Options ---------- */
+.al-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.al-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--al-text-soft);
+  cursor: pointer;
+  user-select: none;
+}
+
+.al-check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--al-green);
+  cursor: pointer;
+}
+
+/* ---------- Buttons ---------- */
+.al-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  padding: 12px 18px;
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #FFFFFF;
+  background: var(--al-green);
+  border: 0;
+  border-radius: 10px;
+  box-shadow: 0 6px 16px rgba(0, 126, 62, 0.24);
+  cursor: pointer;
+  transition: background 0.15s, transform 0.12s, box-shadow 0.15s;
+}
+
+.al-submit:hover:not(:disabled) {
+  background: var(--al-green-dark);
+  box-shadow: 0 8px 20px rgba(0, 126, 62, 0.3);
+}
+
+.al-submit:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.al-submit:focus-visible {
+  outline: 2px solid var(--al-green);
+  outline-offset: 2px;
+}
+
+.al-submit:disabled {
+  opacity: 0.72;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.al-submit--compact {
+  width: auto;
+  min-height: 40px;
+  padding: 9px 20px;
+}
+
+.al-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 16px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--al-text);
+  background: #FFFFFF;
+  border: 1px solid var(--al-border);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.al-secondary-btn:hover {
+  background: #F9FAFB;
+  border-color: #CBD5E1;
+}
+
+.al-secondary-btn:focus-visible {
+  outline: 2px solid var(--al-green);
+  outline-offset: 2px;
+}
+
+.al-spinner {
+  width: 15px;
+  height: 15px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #FFFFFF;
+  border-radius: 50%;
+  animation: al-rotate 0.8s linear infinite;
+}
+
+@keyframes al-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Active Session Box ---------- */
+.al-session-box {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.al-session-box__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  background: #ECFDF5;
+  border: 1px solid rgba(0, 126, 62, 0.2);
+  border-radius: 12px;
+}
+
+.al-session-box__icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  color: #FFFFFF;
+  background: var(--al-green);
+  flex-shrink: 0;
+}
+
+.al-session-box__title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--al-text);
+}
+
+.al-session-box__meta {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--al-text-soft);
+  word-break: break-word;
+}
+
+.al-session-box__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ---------- Error + Divider + Footer Note ---------- */
+.al-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px 13px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--al-danger);
+  background: var(--al-danger-tint);
+  border: 1px solid var(--al-danger-border);
+  border-radius: 10px;
+}
+
+.al-error__icon {
+  flex: none;
+  display: grid;
+  margin-top: 1px;
+}
+
+.al-card-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: clamp(12px, 1.8vh, 18px) 0 clamp(10px, 1.4vh, 14px);
+}
+
+.al-card-divider span {
+  flex: 1;
+  height: 1px;
+  background: var(--al-border);
+}
+
+.al-card-divider small {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #9CA3AF;
+}
+
+.al-card__footer {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--al-muted);
+}
+
+.al-card__footer-icon {
+  flex: none;
+  display: grid;
+  margin-top: 2px;
+  color: var(--al-muted);
+}
+
+.al-note {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--al-muted);
+}
+
+/* ---------- Support Modal ---------- */
+.al-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(3px);
+}
+
+.al-modal {
+  width: 100%;
+  max-width: 440px;
+  max-height: calc(100dvh - 32px);
+  background: #FFFFFF;
+  border: 1px solid var(--al-border);
+  border-radius: 16px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.24);
+  overflow-y: auto;
+}
+
+.al-modal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--al-line);
+}
+
+.al-modal__title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.al-modal__badge {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--al-green);
+  background: var(--al-green-tint);
+}
+
+.al-page .al-modal__title {
+  margin: 0;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--al-text);
+}
+
+.al-modal__close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: var(--al-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.al-modal__close:hover {
+  color: var(--al-text);
+  background: #F3F4F6;
+}
+
+.al-modal__body {
+  padding: 18px 20px;
+}
+
+.al-modal__intro {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--al-text-soft);
+}
+
+.al-modal__list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--al-text-soft);
+}
+
+.al-modal__list strong {
+  color: var(--al-text);
+}
+
+.al-modal__foot {
+  display: flex;
+  justify-content: flex-end;
+  padding: 14px 20px;
+  background: #F9FAFB;
+  border-top: 1px solid var(--al-line);
+}
+
+/* =========================================================
+   Responsive Breakpoints (4K -> 320px Mobile)
+   ========================================================= */
+
+@media (max-height: 760px) and (min-width: 961px) {
+  .al-brand {
+    padding: 24px 36px;
+  }
+
+  .al-brand__inner {
+    gap: 20px;
+  }
+
+  .al-brand__lead {
+    margin-bottom: 18px;
+  }
+
+  .al-feature-card {
+    padding: 12px;
+    gap: 8px;
+  }
+}
+
+@media (max-height: 570px) and (min-width: 961px) {
+  .al-main {
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 960px) {
+  html:has(.al-page),
+  body:has(.al-page),
+  #root:has(.al-page),
+  .app:has(.al-page) {
+    height: auto !important;
+    max-height: none !important;
+    min-height: 100% !important;
+    overflow-x: clip !important;
+    overflow-y: auto !important;
+  }
+
+  .al-page {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .al-brand {
+    display: none;
+  }
+
+  .al-mobile-banner {
+    display: block;
+  }
+
+  .al-main {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: visible;
+    padding: 16px 20px 28px;
+  }
+}
+
+@media (max-width: 640px) {
+  .al-main {
+    padding: 12px 14px 24px;
+  }
+
+  .al-main__center {
+    max-width: 100%;
+  }
+
+  .al-card {
+    padding: 22px 18px;
+    border-radius: 16px;
+  }
+
+  .al-input {
+    font-size: 16px;
+  }
+
+  .al-label-row {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 360px) {
+  .al-main {
+    padding: 10px 12px 20px;
+  }
+
+  .al-mobile-banner {
+    padding: 14px;
+  }
+
+  .al-mobile-banner__headline {
+    font-size: 18px;
+  }
+
+  .al-card {
+    padding: 18px 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .al-spinner {
+    animation-duration: 2s;
+  }
+
+  .al-submit,
+  .al-input-group,
+  .al-eye,
+  .al-back-link,
+  .al-secondary-btn {
+    transition: none;
+  }
+}

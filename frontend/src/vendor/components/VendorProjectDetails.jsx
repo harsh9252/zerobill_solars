@@ -1,6 +1,24 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import '../styles/VendorProjectDetails.css';
 import '../styles/VendorResponsive.css';
+import {
+  getVendorProject,
+  postProjectUpdate,
+  uploadProjectDocuments,
+  updateProjectMilestone,
+  scheduleProjectDates,
+  downloadProjectAgreement,
+  downloadProjectFile,
+  getProjectFileUrl,
+} from '../../api/projects.js';
+import {
+  requestCompletion,
+  resendCompletionOtp,
+  verifyCompletionOtp,
+} from '../../api/completion.js';
+import { replyToReview } from '../../api/reviews.js';
+import { AuthImage } from '../../components/AuthImage.jsx';
+
 /* ---------- Icons ---------- */
 const BackIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -101,26 +119,7 @@ const BigCheckIcon = () => (
   </svg>
 );
 
-/* ---------- Data (API se aayega) ---------- */
-// proof: customer ne jo payment document upload kiya ho (src khali ho to placeholder dikhega)
-// isFinal: last milestone -> approval + OTP flow chalega (payment form nahi)
-const milestoneList = [
-  { id: 1, title: 'Advance', sub: 'Due on completion of current stage', percent: 50 },
-  {
-    id: 2,
-    title: 'Material Delivery',
-    sub: 'Due on completion of current stage',
-    percent: 40,
-    proof: [{ id: 1, src: '', name: 'receipt.pdf' }],
-  },
-  { id: 3, title: 'Installation Complete', sub: 'Due on completion of current stage', percent: 5 },
-  { id: 4, title: 'Final approval', sub: 'Released after your OTP handover', percent: 5, isFinal: true },
-];
-
-// Approval modal: jo documents vendor ne share kiye
 const sharedDocs = ['Solar Warranty', 'Installation Photos', 'Inverter Warranty', 'Other'];
-
-// Approval modal: checklist
 const approvalChecks = [
   { id: 1, title: 'Installation is complete', sub: 'All agreed work has been completed.' },
   { id: 2, title: 'Installation photos uploaded', sub: 'Photos clearly show the completed installation.' },
@@ -128,56 +127,52 @@ const approvalChecks = [
 ];
 
 const OTP_LENGTH = 4;
-
-// Completed project details (API se aayega)
-const detailsDefault = {
-  systemType: 'On-Grid Solar',
-  projectId: 'REQ-1024',
-  duration: '24 Days',
-  completedOn: '14 Aug 2026',
-  totalCost: 285000,
-};
-
-// Defect liability period (API se aayega)
-const dlpDefault = {
-  active: true,
-  period: '1 Year',
-  validUntil: '14 Aug 2027',
-  daysRemaining: 365,
-};
-
-// src khali ho to placeholder dikhega
-const photos = [{ id: 1, src: '' }, { id: 2, src: '' }, { id: 3, src: '' }];
-const morePhotos = 4;
-
-const customerDefault = { name: 'Akash Sangwan', since: 2018, avatar: '' };
-
-const fmt = (n) => `₹${Math.round(n).toLocaleString('en-IN')}`;
+const fmt = (n) => `₹${Math.round(Number(n || 0)).toLocaleString('en-IN')}`;
+const fmtDate = (d) =>
+  d ? new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+const toInputDate = (d) => (d ? new Date(d).toISOString().slice(0, 10) : '');
 
 /* ---------- Component ---------- */
-export default function VendorProjectDetails({ project, onBack }) {
-  const value = project.value || 270000;
-  const customer = project.customer || customerDefault;
-
-  // Completed project mein saare milestones done
-  const [doneIds, setDoneIds] = useState(() =>
-    project.status === 'completed' ? milestoneList.map((m) => m.id) : []
-  );
+export default function VendorProjectDetails({ project, onBack, onOpenChat }) {
+  const projectCode = project.projectCode || project.code || project.id;
+  const [detail, setDetail] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [actionError, setActionError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   // Three dots dropdown
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
 
-  // Flow stage: null | 'payment' | 'approval' | 'otp'
+  // Flow stage: null | 'payment' | 'approval' | 'otp' | 'update' | 'documents' | 'schedule' | 'allDocs'
   const [stage, setStage] = useState(null);
-  // Success screen: null | 'milestone' | 'project'
+  // Success screen: null | 'milestone' | 'project' | 'update' | 'schedule'
   const [successType, setSuccessType] = useState(null);
 
-  // Payment modal
-  const [payMode, setPayMode] = useState('full'); // 'full' | 'partial'
+  // Payment / Milestone modal
+  const [payMode, setPayMode] = useState('full');
   const [amount, setAmount] = useState('');
+  const [milestoneNote, setMilestoneNote] = useState('');
   const [files, setFiles] = useState([]);
   const fileInputRef = useRef(null);
+
+  // Post Progress Update modal
+  const [updTitle, setUpdTitle] = useState('');
+  const [updDescription, setUpdDescription] = useState('');
+  const [updProgress, setUpdProgress] = useState('');
+  const [updFiles, setUpdFiles] = useState([]);
+  const updFileRef = useRef(null);
+
+  // Upload Document modal
+  const [docType, setDocType] = useState('installation_photo');
+  const [docTitle, setDocTitle] = useState('');
+  const [docFiles, setDocFiles] = useState([]);
+  const docFileRef = useRef(null);
+
+  // Schedule modal
+  const [schedStart, setSchedStart] = useState('');
+  const [schedEnd, setSchedEnd] = useState('');
+  const [schedNote, setSchedNote] = useState('');
 
   // Approval modal
   const [approvalFiles, setApprovalFiles] = useState([]);
@@ -186,7 +181,32 @@ export default function VendorProjectDetails({ project, onBack }) {
   // OTP modal
   const [otp, setOtp] = useState(Array(OTP_LENGTH).fill(''));
   const [otpError, setOtpError] = useState('');
+  const [otpLocked, setOtpLocked] = useState(false);
+  const [otpResendMsg, setOtpResendMsg] = useState('');
+  const [resendingOtp, setResendingOtp] = useState(false);
+
+  // Review reply
+  const [replyText, setReplyText] = useState('');
+  const [replySubmitting, setReplySubmitting] = useState(false);
+  const [replyError, setReplyError] = useState('');
   const otpRefs = useRef([]);
+
+  const loadDetail = useCallback(async () => {
+    if (!projectCode) return;
+    try {
+      setLoading(true);
+      const data = await getVendorProject(projectCode);
+      setDetail(data);
+    } catch (err) {
+      setActionError(err.message || 'Failed to load project details');
+    } finally {
+      setLoading(false);
+    }
+  }, [projectCode]);
+
+  useEffect(() => {
+    loadDetail();
+  }, [loadDetail]);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -198,25 +218,32 @@ export default function VendorProjectDetails({ project, onBack }) {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // OTP modal khulte hi pehle box pe focus
   useEffect(() => {
     if (stage === 'otp') {
       setTimeout(() => otpRefs.current[0]?.focus(), 50);
     }
   }, [stage]);
 
-  const progress = milestoneList
-    .filter((m) => doneIds.includes(m.id))
-    .reduce((sum, m) => sum + m.percent, 0);
-  const allDone = doneIds.length === milestoneList.length;
-  const isCompleted = allDone; // sab milestones done = project completed
-  const details = { ...detailsDefault, ...(project.details || {}) };
-  const dlp = { ...dlpDefault, ...(project.dlp || {}) };
+  const activeData = detail || project.raw || project;
+  const value = Number(activeData.totalAmount ?? project.value ?? 0);
+  const progress = Number(activeData.progressPct ?? project.progress ?? 0);
+  const milestones = detail?.milestones || [];
+  const documents = detail?.documents || [];
+  const updates = detail?.updates || [];
+  const customer = activeData.customer || project.customer || { fullName: 'Customer' };
+  const customerName = customer.fullName || customer.name || 'Customer';
 
-  // Jis milestone ko ab complete karna hai
-  const nextMs = milestoneList.find((m) => !doneIds.includes(m.id));
-  const nextAmount = nextMs ? (value * nextMs.percent) / 100 : 0;
-  const hasProof = !!(nextMs && nextMs.proof && nextMs.proof.length);
+  const isDoneStatus = (s) => ['paid', 'verified', 'completed'].includes(s);
+  const allDone = activeData.status === 'completed' || (milestones.length > 0 && milestones.every((m) => isDoneStatus(m.status)));
+  const isCompleted = activeData.status === 'completed';
+
+  const nextMs = milestones.find((m) => !isDoneStatus(m.status)) || null;
+  
+  // If all milestones are done but project not completed, find the final milestone for completion approval
+  const finalMilestone = milestones.find((m) => m.isFinal);
+  const canRequestCompletion = !isCompleted && allDone && finalMilestone && activeData.status !== 'completion_requested';
+  const nextAmount = nextMs ? Number(nextMs.amount || (value * nextMs.percent) / 100) : 0;
+  const hasProof = Boolean(nextMs && nextMs.proofs && nextMs.proofs.length > 0);
 
   const received = payMode === 'full' ? nextAmount : Number(amount || 0);
   const balance = Math.max(nextAmount - received, 0);
@@ -225,58 +252,183 @@ export default function VendorProjectDetails({ project, onBack }) {
   const otpValue = otp.join('');
   const otpComplete = otpValue.length === OTP_LENGTH;
 
-  /* ----- Reset helpers ----- */
   const resetPayment = () => {
     setPayMode('full');
     setAmount('');
+    setMilestoneNote('');
     setFiles([]);
   };
 
   const resetOtp = () => {
     setOtp(Array(OTP_LENGTH).fill(''));
     setOtpError('');
+    setOtpLocked(false);
+    setOtpResendMsg('');
   };
 
   const closeAll = () => {
     setStage(null);
+    setActionError('');
     resetPayment();
     resetOtp();
     setApprovalFiles([]);
+    setUpdFiles([]);
+    setDocFiles([]);
   };
 
-  /* ----- Open flow ----- */
   const openModal = () => {
     if (!nextMs) return;
+    setActionError('');
     resetPayment();
     resetOtp();
     setApprovalFiles([]);
-    // Final approval -> approval confirm modal, baaki -> payment modal
-    setStage(nextMs.isFinal ? 'approval' : 'payment');
+    if (nextMs.isFinal && activeData.status === 'completion_requested') {
+      setStage('otp');
+    } else {
+      setStage(nextMs.isFinal ? 'approval' : 'payment');
+    }
   };
 
-  /* ----- Payment step ----- */
+  const openUpdateModal = () => {
+    setActionError('');
+    setUpdTitle('');
+    setUpdDescription('');
+    setUpdProgress(String(progress));
+    setUpdFiles([]);
+    setStage('update');
+  };
+
+  const openDocModal = () => {
+    setActionError('');
+    setDocType('installation_photo');
+    setDocTitle('');
+    setDocFiles([]);
+    setStage('documents');
+  };
+
+  const openScheduleModal = () => {
+    setMenuOpen(false);
+    setActionError('');
+    setSchedStart(toInputDate(activeData.scheduledStart));
+    setSchedEnd(toInputDate(activeData.expectedCompletionAt));
+    setSchedNote('');
+    setStage('schedule');
+  };
+
+  /* ----- Milestone step ----- */
   const handleFiles = (e) => {
-    const maxSize = 10 * 1024 * 1024; // 10MB
-    setFiles(Array.from(e.target.files).filter((f) => f.size <= maxSize));
+    const maxSize = 10 * 1024 * 1024;
+    setFiles(Array.from(e.target.files || []).filter((f) => f.size <= maxSize));
   };
 
-  const handleMarkCompleted = () => {
-    if (!canSubmit) return;
-    // TODO: yahan API call karein (project.id, nextMs.id, payMode, received, files)
-    setStage(null);
-    setSuccessType('milestone');
+  const handleMarkCompleted = async () => {
+    if (!canSubmit || !nextMs || submitting) return;
+    try {
+      setSubmitting(true);
+      setActionError('');
+      const updated = await updateProjectMilestone(projectCode, nextMs.id, {
+        status: 'completed',
+        payMode,
+        receivedAmount: received,
+        note: milestoneNote.trim() || undefined,
+        files,
+      });
+      setDetail(updated);
+      setStage(null);
+      setSuccessType('milestone');
+    } catch (err) {
+      setActionError(err.message || 'Failed to update milestone');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  /* ----- Progress update submit ----- */
+  const handlePostUpdate = async () => {
+    if (submitting) return;
+    try {
+      setSubmitting(true);
+      setActionError('');
+      const updated = await postProjectUpdate(projectCode, {
+        title: updTitle.trim() || 'Progress Update',
+        description: updDescription.trim(),
+        progressPct: updProgress !== '' ? Number(updProgress) : undefined,
+        files: updFiles,
+      });
+      setDetail(updated);
+      setStage(null);
+      setSuccessType('update');
+    } catch (err) {
+      setActionError(err.message || 'Failed to post update');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  /* ----- Document upload submit ----- */
+  const handleUploadDocuments = async () => {
+    if (submitting || docFiles.length === 0) return;
+    try {
+      setSubmitting(true);
+      setActionError('');
+      await uploadProjectDocuments(projectCode, {
+        docType,
+        title: docTitle.trim() || undefined,
+        files: docFiles,
+      });
+      await loadDetail();
+      setStage(null);
+    } catch (err) {
+      setActionError(err.message || 'Failed to upload documents');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  /* ----- Schedule dates submit ----- */
+  const handleScheduleSubmit = async () => {
+    if (submitting) return;
+    try {
+      setSubmitting(true);
+      setActionError('');
+      const updated = await scheduleProjectDates(projectCode, {
+        scheduledStart: schedStart || undefined,
+        expectedCompletionAt: schedEnd || undefined,
+        note: schedNote.trim() || undefined,
+      });
+      setDetail(updated);
+      setStage(null);
+      setSuccessType('schedule');
+    } catch (err) {
+      setActionError(err.message || 'Failed to update schedule');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   /* ----- Approval step ----- */
   const handleApprovalFiles = (e) => {
     const maxSize = 10 * 1024 * 1024;
-    setApprovalFiles(Array.from(e.target.files).filter((f) => f.size <= maxSize));
+    setApprovalFiles(Array.from(e.target.files || []).filter((f) => f.size <= maxSize));
   };
 
-  const handleApprovalYes = () => {
-    // TODO: API - submit for customer approval, customer ko OTP jayega (project.id, approvalFiles)
-    resetOtp();
-    setStage('otp');
+  const handleApprovalYes = async () => {
+    if (submitting) return;
+    try {
+      setSubmitting(true);
+      setActionError('');
+      await requestCompletion(projectCode, {
+        documents: approvalFiles,
+        note: 'Installation completed and submitted for customer inspection.',
+      });
+      await loadDetail();
+      resetOtp();
+      setStage('otp');
+    } catch (err) {
+      setActionError(err.message || 'Failed to request completion OTP');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   /* ----- OTP step ----- */
@@ -311,47 +463,85 @@ export default function VendorProjectDetails({ project, onBack }) {
     otpRefs.current[Math.min(pasted.length, OTP_LENGTH - 1)]?.focus();
   };
 
-  const handleVerifyOtp = () => {
-    if (!otpComplete) return;
-    // TODO: API verify OTP (project.id, otpValue). Galat ho to: setOtpError('Incorrect OTP. Please try again.')
-    setStage(null);
-    setSuccessType('project');
+  const handleVerifyOtp = async () => {
+    if (!otpComplete || submitting || otpLocked) return;
+    try {
+      setSubmitting(true);
+      setOtpError('');
+      setOtpResendMsg('');
+      await verifyCompletionOtp(projectCode, otpValue);
+      await loadDetail();
+      setStage(null);
+      setSuccessType('project');
+    } catch (err) {
+      const errMeta = Array.isArray(err.errors) ? err.errors[0] : null;
+      if (errMeta?.locked) {
+        setOtpLocked(true);
+      }
+      setOtpError(err.message || 'Invalid completion OTP. Please verify with the customer.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  /* ----- Success ----- */
+  const handleResendCompletionOtp = async () => {
+    if (resendingOtp) return;
+    try {
+      setResendingOtp(true);
+      setOtpError('');
+      setOtpResendMsg('');
+      await resendCompletionOtp(projectCode);
+      setOtpLocked(false);
+      setOtp(Array(OTP_LENGTH).fill(''));
+      setOtpResendMsg('A new completion OTP has been sent to the customer.');
+      setTimeout(() => otpRefs.current[0]?.focus(), 50);
+    } catch (err) {
+      setOtpError(err.message || 'Could not resend completion OTP yet.');
+    } finally {
+      setResendingOtp(false);
+    }
+  };
+
+  const handleReplySubmit = async (e) => {
+    e.preventDefault();
+    if (!detail?.review?.id || !replyText.trim() || replySubmitting) return;
+    try {
+      setReplySubmitting(true);
+      setReplyError('');
+      await replyToReview(detail.review.id, replyText.trim());
+      setReplyText('');
+      await loadDetail();
+    } catch (err) {
+      setReplyError(err.message || 'Failed to post reply');
+    } finally {
+      setReplySubmitting(false);
+    }
+  };
+
   const handleGoBackToProject = () => {
-    if (nextMs) setDoneIds((ids) => [...ids, nextMs.id]);
     setSuccessType(null);
     resetPayment();
     resetOtp();
     setApprovalFiles([]);
+    loadDetail();
   };
 
-  /* ----- Misc handlers ----- */
-  const handleUploadPhoto = () => {
-    // TODO: photo upload flow
-  };
   const handleChat = () => {
-    // TODO: customer ke saath chat kholein
+    if (onOpenChat) onOpenChat(activeData);
   };
-  const handleViewMore = () => {
-    // TODO: saare documents / images kholein
-  };
-  const handleViewReceipt = () => {
-    // TODO: payment receipt kholein
-  };
-  const handleViewProjectDetails = () => {
+
+  const handleDownloadAgreement = async () => {
     setMenuOpen(false);
-    // TODO: poori project details page kholein (project.id)
+    try {
+      await downloadProjectAgreement(projectCode, `${projectCode}-agreement.pdf`);
+    } catch (err) {
+      alert(err.message || 'Unable to download agreement');
+    }
   };
-  const handleReportProject = () => {
-    setMenuOpen(false);
-    // TODO: report project flow
-  };
-  const handleNeedHelp = () => {
-    setMenuOpen(false);
-    // TODO: Help & Support kholein
-  };
+
+  const imageDocs = documents.filter((d) => d.mimeType?.startsWith('image/') || d.docType === 'installation_photo');
+  const previewImages = imageDocs.slice(0, 3);
+  const extraDocsCount = Math.max(0, documents.length - previewImages.length);
 
   return (
     <>
@@ -362,10 +552,9 @@ export default function VendorProjectDetails({ project, onBack }) {
             <BackIcon />
           </button>
           <div className="vpd-head-text">
-            <h1 className="vpd-title">{isCompleted ? 'Project Completed' : project.title}</h1>
+            <h1 className="vpd-title">{isCompleted ? 'Project Completed' : activeData.title}</h1>
             <p className="vpd-sub">
-              {project.siteName || 'Rooftop Solar'} •{' '}
-              {isCompleted ? `ID: ${project.code || 'ZBE-99201'}` : project.duration || '12 Months'}
+              {activeData.systemType ? activeData.systemType.replace(/_/g, ' ') : 'Rooftop Solar'} • ID: {projectCode}
             </p>
           </div>
 
@@ -377,24 +566,39 @@ export default function VendorProjectDetails({ project, onBack }) {
 
             {menuOpen && (
               <div className="vpd-menu">
-                <button type="button" className="vpd-menu-item" onClick={handleViewProjectDetails}>
+                <button type="button" className="vpd-menu-item" onClick={handleDownloadAgreement}>
                   <span className="vpd-menu-icon"><DocIcon /></span>
-                  View Project Details
+                  Download Agreement PDF
                 </button>
                 <div className="vpd-menu-divider" />
-                <button type="button" className="vpd-menu-item" onClick={handleReportProject}>
+                {!isCompleted && (
+                  <>
+                    <button type="button" className="vpd-menu-item" onClick={openScheduleModal}>
+                      <span className="vpd-menu-icon"><RefreshIcon /></span>
+                      Schedule Installation Dates
+                    </button>
+                    <div className="vpd-menu-divider" />
+                  </>
+                )}
+                <button type="button" className="vpd-menu-item" onClick={() => { setMenuOpen(false); openDocModal(); }}>
                   <span className="vpd-menu-icon"><ShieldIcon /></span>
-                  Report Project
+                  Upload Documents
                 </button>
                 <div className="vpd-menu-divider" />
-                <button type="button" className="vpd-menu-item" onClick={handleNeedHelp}>
+                <button type="button" className="vpd-menu-item" onClick={() => { setMenuOpen(false); handleChat(); }}>
                   <span className="vpd-menu-icon"><HelpIcon /></span>
-                  Need Help
+                  Message Customer
                 </button>
               </div>
             )}
           </div>
         </div>
+
+        {loading && !detail && (
+          <section className="vpd-card">
+            <p style={{ margin: 0, color: '#6b7280', fontSize: '14px' }}>Loading project execution details...</p>
+          </section>
+        )}
 
         {/* Project status */}
         <section className="vpd-card">
@@ -403,7 +607,9 @@ export default function VendorProjectDetails({ project, onBack }) {
             {isCompleted ? (
               <span className="vpd-pill green">COMPLETED</span>
             ) : (
-              <span className="vpd-pill amber">EST. COMPLETION: {project.estCompletion || '24 OCT'}</span>
+              <span className="vpd-pill amber">
+                EST. COMPLETION: {activeData.expectedCompletionAt ? fmtDate(activeData.expectedCompletionAt) : 'TBD'}
+              </span>
             )}
           </div>
 
@@ -417,9 +623,17 @@ export default function VendorProjectDetails({ project, onBack }) {
             </div>
           </div>
 
+          {(activeData.scheduledStart || activeData.expectedCompletionAt) && (
+            <p style={{ margin: '10px 0 0', fontSize: '12px', color: '#4b5563' }}>
+              {activeData.scheduledStart ? `Scheduled Start: ${fmtDate(activeData.scheduledStart)}` : ''}
+              {activeData.scheduledStart && activeData.expectedCompletionAt ? ' • ' : ''}
+              {activeData.expectedCompletionAt ? `Est. Completion: ${fmtDate(activeData.expectedCompletionAt)}` : ''}
+            </p>
+          )}
+
           <div className="vpd-btn-row">
-            <button type="button" className="vpd-gray-btn" onClick={handleUploadPhoto}>
-              <span className="vpd-btn-icon"><CameraIcon /></span> Upload Photo
+            <button type="button" className="vpd-gray-btn" onClick={openUpdateModal} disabled={isCompleted}>
+              <span className="vpd-btn-icon"><CameraIcon /></span> Post Update / Photo
             </button>
             <button type="button" className="vpd-gray-btn" onClick={handleChat}>
               <span className="vpd-btn-icon"><ChatIcon /></span> Chat
@@ -427,52 +641,94 @@ export default function VendorProjectDetails({ project, onBack }) {
           </div>
         </section>
 
-        {/* More details (sirf completed project mein) */}
-        {isCompleted && (
-          <section className="vpd-card">
-            <span className="vpd-label">MORE DETAILS</span>
-            <ul className="vpd-detail-list">
-              <li className="vpd-detail-row"><span>System Type</span><b>{details.systemType}</b></li>
-              <li className="vpd-detail-row"><span>Project ID</span><b>{details.projectId}</b></li>
-              <li className="vpd-detail-row"><span>Project Duration</span><b>{details.duration}</b></li>
-              <li className="vpd-detail-row"><span>Completed On</span><b>{details.completedOn}</b></li>
-              <li className="vpd-detail-row total">
-                <span>Total Project Cost</span>
-                <b className="vpd-detail-total">{fmt(details.totalCost)}</b>
-              </li>
-            </ul>
-          </section>
-        )}
+        {/* Project specs / more details */}
+        <section className="vpd-card">
+          <span className="vpd-label">PROJECT DETAILS</span>
+          <ul className="vpd-detail-list">
+            <li className="vpd-detail-row"><span>Project Code</span><b>{projectCode}</b></li>
+            <li className="vpd-detail-row"><span>System Type</span><b>{activeData.systemType || 'On-Grid Solar'}</b></li>
+            <li className="vpd-detail-row"><span>Panel / Inverter</span><b>{[activeData.panelBrand, activeData.inverterBrand].filter(Boolean).join(' / ') || '—'}</b></li>
+            {isCompleted && <li className="vpd-detail-row"><span>Completed On</span><b>{fmtDate(activeData.completedAt)}</b></li>}
+            <li className="vpd-detail-row total">
+              <span>Total Project Value</span>
+              <b className="vpd-detail-total">{fmt(value)}</b>
+            </li>
+          </ul>
+        </section>
 
-        {/* Manage payments */}
+        {/* Progress Updates */}
         <section className="vpd-card">
           <div className="vpd-card-head">
-            <span className="vpd-label">MANAGE PAYMENTS</span>
+            <span className="vpd-label">PROGRESS UPDATES ({updates.length})</span>
+            {!isCompleted && (
+              <button type="button" className="vpd-receipt-link" onClick={openScheduleModal}>
+                Schedule Dates
+              </button>
+            )}
+          </div>
+          {updates.length === 0 ? (
+            <p style={{ margin: '8px 0 0', fontSize: '13px', color: '#6b7280' }}>
+              No progress updates posted yet. Share site photos and progress % with the customer.
+            </p>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '10px' }}>
+              {updates.map((u) => (
+                <div key={u.id} style={{ padding: '10px 12px', borderRadius: '10px', background: '#f9fafb', border: '1px solid #e5e7eb' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                    <b style={{ fontSize: '14px', color: '#111827' }}>{u.title}</b>
+                    <span style={{ fontSize: '12px', color: '#007E3E', fontWeight: 700 }}>
+                      {u.progressPct !== null ? `${u.progressPct}%` : ''}
+                    </span>
+                  </div>
+                  {u.description && <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#4b5563' }}>{u.description}</p>}
+                  <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#9ca3af' }}>
+                    {u.authorName} • {fmtDate(u.createdAt)}
+                  </p>
+                  {(u.photos || []).length > 0 && (
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+                      {u.photos.map((ph) => (
+                        <AuthImage
+                          key={ph.id}
+                          src={getProjectFileUrl(ph.filePath)}
+                          alt={ph.originalName || 'Update photo'}
+                          style={{ width: '64px', height: '64px', objectFit: 'cover', borderRadius: '8px', cursor: 'pointer' }}
+                          onClick={() => downloadProjectFile(ph.filePath, ph.originalName)}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Manage payments / milestones */}
+        <section className="vpd-card">
+          <div className="vpd-card-head">
+            <span className="vpd-label">MILESTONES &amp; PAYMENTS</span>
             <span className="vpd-pill green">PROJECT VALUE: {fmt(value)}</span>
           </div>
 
           <ul className="vpd-ms-list">
-            {milestoneList.map((m) => {
-              const done = doneIds.includes(m.id);
-              const hasReceipt = done;
+            {milestones.map((m) => {
+              const done = isDoneStatus(m.status);
               return (
                 <li key={m.id} className="vpd-ms">
                   <span className={`vpd-radio ${done ? 'done' : ''}`}>{done && <CheckIcon />}</span>
                   <div className="vpd-ms-info">
                     <b>{m.title}</b>
-                    {hasReceipt ? (
-                      <span>
-                        12 Aug •{' '}
-                        <button type="button" className="vpd-receipt-link" onClick={handleViewReceipt}>
-                          Receipt available
-                        </button>
-                      </span>
-                    ) : (
-                      <span>{m.sub}</span>
-                    )}
+                    <span>
+                      {done
+                        ? `${m.completedAt ? fmtDate(m.completedAt) : 'Paid'} • `
+                        : m.dueOn
+                          ? `Due ${fmtDate(m.dueOn)} • `
+                          : ''}
+                      {done ? 'Completed' : m.description || m.status}
+                    </span>
                   </div>
                   <div className="vpd-ms-amount">
-                    <b>{fmt((value * m.percent) / 100)}</b>
+                    <b>{fmt(m.amount)}</b>
                     <span>{m.percent}%</span>
                   </div>
                 </li>
@@ -480,213 +736,491 @@ export default function VendorProjectDetails({ project, onBack }) {
             })}
           </ul>
 
-          {!allDone && (
+          {!allDone && nextMs && (
             <button type="button" className="vpd-primary-btn" onClick={openModal}>
               <span className="vpd-btn-icon left"><RefreshIcon /></span>
-              Update Milestone Status
+              {nextMs.isFinal && activeData.status === 'completion_requested'
+                ? 'Enter Completion OTP'
+                : 'Update Milestone Status'}
               <span className="vpd-btn-icon right"><ChevronRightIcon /></span>
             </button>
           )}
+          
+          {/* Show "Confirm Completion" button when all milestones are done but project not completed */}
+          {canRequestCompletion && (
+            <button type="button" className="vpd-primary-btn" onClick={() => setStage('approval')}>
+              <span className="vpd-btn-icon left"><CheckIcon /></span>
+              Confirm Completion
+              <span className="vpd-btn-icon right"><ChevronRightIcon /></span>
+            </button>
+          )}
+          
+          {/* Show "Enter Completion OTP" button when completion is already requested */}
+          {!isCompleted && activeData.status === 'completion_requested' && !nextMs && (
+            <button type="button" className="vpd-primary-btn" onClick={() => setStage('otp')}>
+              <span className="vpd-btn-icon left"><RefreshIcon /></span>
+              Enter Completion OTP
+              <span className="vpd-btn-icon right"><ChevronRightIcon /></span>
+            </button>
+          )}
+          {activeData.otpWithheldReason && !isCompleted && (
+            <div style={{ marginTop: '12px', padding: '10px 12px', borderRadius: '10px', background: '#FEF3C7', border: '1px solid #F59E0B', color: '#92400E', fontSize: '13px' }}>
+              <strong>Customer Withheld Completion OTP:</strong> {activeData.otpWithheldReason}
+            </div>
+          )}
         </section>
+
+        {/* Customer Review & Vendor Reply (after completion) */}
+        {isCompleted && detail?.review && (
+          <section className="vpd-card">
+            <div className="vpd-card-head">
+              <span className="vpd-label">CUSTOMER REVIEW</span>
+              <span className="vpd-pill green">{detail.review.overall} / 5 ★</span>
+            </div>
+            {detail.review.comment && (
+              <p style={{ margin: '10px 0', fontSize: '14px', color: '#1f2937', lineHeight: 1.5 }}>
+                &ldquo;{detail.review.comment}&rdquo;
+              </p>
+            )}
+            {detail.review.reply ? (
+              <div style={{ marginTop: '10px', padding: '10px 12px', borderRadius: '10px', background: '#F0FDF4', border: '1px solid #BBF7D0', fontSize: '13px', color: '#166534' }}>
+                <strong>Your Reply:</strong> {detail.review.reply.reply}
+              </div>
+            ) : (
+              <form onSubmit={handleReplySubmit} style={{ marginTop: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {replyError && <p style={{ margin: 0, color: '#dc2626', fontSize: '12px' }}>{replyError}</p>}
+                <textarea
+                  rows={2}
+                  placeholder="Write a public reply to this customer review (one reply allowed)..."
+                  value={replyText}
+                  onChange={(e) => setReplyText(e.target.value)}
+                  style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db', boxSizing: 'border-box' }}
+                />
+                <button
+                  type="submit"
+                  className="vpd-outline-btn"
+                  disabled={replySubmitting || replyText.trim().length < 2}
+                >
+                  {replySubmitting ? 'Posting Reply...' : 'Post Reply'}
+                </button>
+              </form>
+            )}
+          </section>
+        )}
 
         {/* Documents & images */}
         <section className="vpd-card">
-          <span className="vpd-label">DOCUMENTS &amp; IMAGES</span>
+          <div className="vpd-card-head">
+            <span className="vpd-label">DOCUMENTS &amp; IMAGES ({documents.length})</span>
+            <button type="button" className="vpd-receipt-link" onClick={openDocModal}>
+              + Upload Document
+            </button>
+          </div>
 
           <div className="vpd-photos">
-            {photos.map((p, i) =>
-              p.src ? (
-                <img key={p.id} className="vpd-photo" src={p.src} alt="Project" />
-              ) : (
-                <span key={p.id} className={`vpd-photo placeholder v${i % 3}`} />
-              )
+            {previewImages.length > 0 ? (
+              previewImages.map((p) => (
+                <AuthImage
+                  key={p.id}
+                  className="vpd-photo"
+                  src={getProjectFileUrl(p.filePath)}
+                  alt={p.title || p.originalName || 'Project'}
+                  style={{ cursor: 'pointer', objectFit: 'cover' }}
+                  onClick={() => downloadProjectFile(p.filePath, p.originalName)}
+                />
+              ))
+            ) : (
+              [0, 1, 2].map((i) => <span key={i} className={`vpd-photo placeholder v${i % 3}`} />)
             )}
-            {morePhotos > 0 && (
-              <button type="button" className="vpd-photo more" onClick={handleViewMore}>
+            {extraDocsCount > 0 && (
+              <button type="button" className="vpd-photo more" onClick={() => setStage('allDocs')}>
                 <span className="vpd-more-icon"><DocIcon /></span>
-                +{morePhotos} More
+                +{extraDocsCount} More
               </button>
             )}
           </div>
 
+          {documents.length > 0 && (
+            <div style={{ marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              {documents.slice(0, 3).map((d) => (
+                <div
+                  key={d.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    fontSize: '13px',
+                    padding: '6px 10px',
+                    borderRadius: '8px',
+                    background: '#f9fafb',
+                  }}
+                >
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <strong>{d.title || d.originalName || d.docType}</strong> ({d.docType})
+                  </span>
+                  <button
+                    type="button"
+                    className="vpd-receipt-link"
+                    onClick={() => downloadProjectFile(d.filePath, d.originalName || `${d.title || 'document'}.pdf`)}
+                  >
+                    Download
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
           <div className="vpd-divider" />
 
-          <button type="button" className="vpd-gray-btn wide" onClick={handleUploadPhoto}>
-            <span className="vpd-btn-icon"><CameraIcon /></span> Upload Photo
+          <button type="button" className="vpd-gray-btn wide" onClick={openUpdateModal} disabled={isCompleted}>
+            <span className="vpd-btn-icon"><CameraIcon /></span> Upload Photo / Update
           </button>
         </section>
-
-        {/* Defect liability period (sirf completed project mein) */}
-        {isCompleted && (
-          <section className="vpd-card">
-            <span className="vpd-label">DEFECT LIABILITY PERIOD</span>
-            <p className="vpd-dlp-text">
-              Post-installation support for workmanship-related issues during the warranty period.
-            </p>
-            <div className="vpd-dlp-box">
-              <div className="vpd-dlp-top">
-                {dlp.active && <span className="vpd-dlp-badge">ACTIVE</span>}
-                <span className="vpd-dlp-period">{dlp.period}</span>
-              </div>
-              <div className="vpd-dlp-bottom">
-                <div className="vpd-dlp-col">
-                  <span>Valid Until</span>
-                  <b>{dlp.validUntil}</b>
-                </div>
-                <div className="vpd-dlp-col right">
-                  <span>Days Remaining</span>
-                  <b>{dlp.daysRemaining} days</b>
-                </div>
-              </div>
-            </div>
-          </section>
-        )}
 
         {/* Customer */}
         <section className="vpd-card">
           <span className="vpd-label">MORE ABOUT CUSTOMER</span>
 
           <div className="vpd-customer">
-            {customer.avatar ? (
-              <img className="vpd-cust-avatar" src={customer.avatar} alt={customer.name} />
-            ) : (
-              <span className="vpd-cust-avatar">{customer.name.charAt(0)}</span>
-            )}
+            <span className="vpd-cust-avatar">{customerName.charAt(0).toUpperCase()}</span>
             <div className="vpd-cust-info">
-              <b>{customer.name}</b>
-              <span>Member Since {customer.since}</span>
+              <b>{customerName}</b>
+              <span>{[activeData.city, activeData.state].filter(Boolean).join(', ') || 'India'}</span>
             </div>
           </div>
 
           <div className="vpd-divider" />
 
-          <button type="button" className="vpd-outline-btn" onClick={handleViewProjectDetails}>
-            View Project Details
+          <button type="button" className="vpd-outline-btn" onClick={handleDownloadAgreement}>
+            Download Agreement PDF
           </button>
         </section>
       </div>
 
-      {/* ============ Step 1: Update Status modal (payment) ============ */}
-      {stage === 'payment' && (
+      {/* ============ Modal: Post Progress Update ============ */}
+      {stage === 'update' && (
         <div className="vpd-overlay" onClick={closeAll}>
           <div className="vpd-modal" onClick={(e) => e.stopPropagation()}>
             <div className="vpd-modal-head">
               <div>
-                <h2 className="vpd-modal-title">Update Status</h2>
-                <p className="vpd-modal-sub">{project.siteName || 'Rooftop Solar'} {project.kwp || '5kWp'}</p>
+                <h2 className="vpd-modal-title">Post Project Update</h2>
+                <p className="vpd-modal-sub">{activeData.title} • {projectCode}</p>
               </div>
-              <button type="button" className="vpd-modal-close" onClick={closeAll}>
-                <CloseIcon />
+              <button type="button" className="vpd-modal-close" onClick={closeAll}><CloseIcon /></button>
+            </div>
+            <div className="vpd-modal-body">
+              {actionError && <p style={{ color: '#dc2626', fontSize: '13px', margin: 0 }}>{actionError}</p>}
+              <div className="vpd-box">
+                <span className="vpd-box-label">UPDATE TITLE</span>
+                <input
+                  type="text"
+                  placeholder="e.g. Structure & Panel Mounting Complete"
+                  value={updTitle}
+                  onChange={(e) => setUpdTitle(e.target.value)}
+                  style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db', boxSizing: 'border-box' }}
+                />
+              </div>
+              <div className="vpd-box">
+                <span className="vpd-box-label">OVERALL PROGRESS (%)</span>
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  value={updProgress}
+                  onChange={(e) => setUpdProgress(e.target.value)}
+                  style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db', boxSizing: 'border-box' }}
+                />
+              </div>
+              <div className="vpd-box">
+                <span className="vpd-box-label">NOTES</span>
+                <textarea
+                  rows={3}
+                  placeholder="Describe completed installation steps..."
+                  value={updDescription}
+                  onChange={(e) => setUpdDescription(e.target.value)}
+                  style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db', boxSizing: 'border-box' }}
+                />
+              </div>
+              <div className="vpd-box">
+                <span className="vpd-box-label">INSTALLATION PHOTOS / FILES</span>
+                <button type="button" className="vpd-upload" onClick={() => updFileRef.current?.click()}>
+                  <span className="vpd-upload-icon"><UploadIcon /></span>
+                  <span className="vpd-upload-title">Tap to upload photos</span>
+                  <span className="vpd-upload-hint">Supports JPG, PNG, PDF up to 10MB</span>
+                  {updFiles.length > 0 && (
+                    <span className="vpd-upload-files">{updFiles.map((f) => f.name).join(', ')}</span>
+                  )}
+                </button>
+                <input
+                  ref={updFileRef}
+                  type="file"
+                  accept=".pdf,.jpg,.jpeg,.png"
+                  multiple
+                  hidden
+                  onChange={(e) => setUpdFiles(Array.from(e.target.files || []).filter((f) => f.size <= 10 * 1024 * 1024))}
+                />
+              </div>
+              <button type="button" className="vpd-primary-btn" disabled={submitting} onClick={handlePostUpdate}>
+                {submitting ? 'Posting...' : 'Post Update'}
+                <span className="vpd-btn-icon"><ArrowRightIcon /></span>
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ============ Modal: Upload Documents ============ */}
+      {stage === 'documents' && (
+        <div className="vpd-overlay" onClick={closeAll}>
+          <div className="vpd-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="vpd-modal-head">
+              <div>
+                <h2 className="vpd-modal-title">Upload Project Documents</h2>
+                <p className="vpd-modal-sub">{projectCode}</p>
+              </div>
+              <button type="button" className="vpd-modal-close" onClick={closeAll}><CloseIcon /></button>
+            </div>
+            <div className="vpd-modal-body">
+              {actionError && <p style={{ color: '#dc2626', fontSize: '13px', margin: 0 }}>{actionError}</p>}
+              <div className="vpd-box">
+                <span className="vpd-box-label">DOCUMENT TYPE</span>
+                <select
+                  value={docType}
+                  onChange={(e) => setDocType(e.target.value)}
+                  style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db' }}
+                >
+                  <option value="installation_photo">Installation Photo</option>
+                  <option value="warranty">Solar / Inverter Warranty</option>
+                  <option value="invoice">Invoice</option>
+                  <option value="completion">Completion / HOTO Document</option>
+                  <option value="other">Other Document</option>
+                </select>
+              </div>
+              <div className="vpd-box">
+                <span className="vpd-box-label">DOCUMENT TITLE</span>
+                <input
+                  type="text"
+                  placeholder="e.g. Panel Warranty Certificate"
+                  value={docTitle}
+                  onChange={(e) => setDocTitle(e.target.value)}
+                  style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db', boxSizing: 'border-box' }}
+                />
+              </div>
+              <div className="vpd-box">
+                <button type="button" className="vpd-upload" onClick={() => docFileRef.current?.click()}>
+                  <span className="vpd-upload-icon"><UploadIcon /></span>
+                  <span className="vpd-upload-title">Tap to select files</span>
+                  <span className="vpd-upload-hint">Supports PDF, JPG, PNG up to 10MB</span>
+                  {docFiles.length > 0 && (
+                    <span className="vpd-upload-files">{docFiles.map((f) => f.name).join(', ')}</span>
+                  )}
+                </button>
+                <input
+                  ref={docFileRef}
+                  type="file"
+                  accept=".pdf,.jpg,.jpeg,.png"
+                  multiple
+                  hidden
+                  onChange={(e) => setDocFiles(Array.from(e.target.files || []).filter((f) => f.size <= 10 * 1024 * 1024))}
+                />
+              </div>
+              <button
+                type="button"
+                className="vpd-primary-btn"
+                disabled={submitting || docFiles.length === 0}
+                onClick={handleUploadDocuments}
+              >
+                {submitting ? 'Uploading...' : 'Upload Documents'}
+                <span className="vpd-btn-icon"><ArrowRightIcon /></span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ============ Modal: Schedule Installation Dates ============ */}
+      {stage === 'schedule' && (
+        <div className="vpd-overlay" onClick={closeAll}>
+          <div className="vpd-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="vpd-modal-head">
+              <div>
+                <h2 className="vpd-modal-title">Schedule Installation Dates</h2>
+                <p className="vpd-modal-sub">{projectCode}</p>
+              </div>
+              <button type="button" className="vpd-modal-close" onClick={closeAll}><CloseIcon /></button>
+            </div>
+            <div className="vpd-modal-body">
+              {actionError && <p style={{ color: '#dc2626', fontSize: '13px', margin: 0 }}>{actionError}</p>}
+              <div className="vpd-box">
+                <span className="vpd-box-label">SCHEDULED START DATE</span>
+                <input
+                  type="date"
+                  value={schedStart}
+                  onChange={(e) => setSchedStart(e.target.value)}
+                  style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db', boxSizing: 'border-box' }}
+                />
+              </div>
+              <div className="vpd-box">
+                <span className="vpd-box-label">EXPECTED COMPLETION DATE</span>
+                <input
+                  type="date"
+                  value={schedEnd}
+                  onChange={(e) => setSchedEnd(e.target.value)}
+                  style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db', boxSizing: 'border-box' }}
+                />
+              </div>
+              <div className="vpd-box">
+                <span className="vpd-box-label">SCHEDULE NOTE</span>
+                <input
+                  type="text"
+                  placeholder="Optional site visit note..."
+                  value={schedNote}
+                  onChange={(e) => setSchedNote(e.target.value)}
+                  style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db', boxSizing: 'border-box' }}
+                />
+              </div>
+              <button type="button" className="vpd-primary-btn" disabled={submitting} onClick={handleScheduleSubmit}>
+                {submitting ? 'Saving...' : 'Save Schedule'}
+                <span className="vpd-btn-icon"><ArrowRightIcon /></span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ============ Modal: All Documents List ============ */}
+      {stage === 'allDocs' && (
+        <div className="vpd-overlay" onClick={closeAll}>
+          <div className="vpd-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="vpd-modal-head">
+              <div>
+                <h2 className="vpd-modal-title">All Documents &amp; Photos</h2>
+                <p className="vpd-modal-sub">{projectCode} • {documents.length} item(s)</p>
+              </div>
+              <button type="button" className="vpd-modal-close" onClick={closeAll}><CloseIcon /></button>
+            </div>
+            <div className="vpd-modal-body" style={{ maxHeight: '65vh', overflowY: 'auto' }}>
+              {documents.map((d) => (
+                <div
+                  key={d.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '10px',
+                    padding: '10px',
+                    border: '1px solid #e5e7eb',
+                    borderRadius: '10px',
+                  }}
+                >
+                  <div>
+                    <div style={{ fontWeight: 600, fontSize: '13px' }}>{d.title || d.originalName}</div>
+                    <div style={{ fontSize: '11px', color: '#6b7280' }}>{d.docType} • {fmtDate(d.createdAt)}</div>
+                  </div>
+                  <button
+                    type="button"
+                    className="vpd-receipt-link"
+                    onClick={() => downloadProjectFile(d.filePath, d.originalName)}
+                  >
+                    Download
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ============ Step 1: Update Status modal (milestone) ============ */}
+      {stage === 'payment' && nextMs && (
+        <div className="vpd-overlay" onClick={closeAll}>
+          <div className="vpd-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="vpd-modal-head">
+              <div>
+                <h2 className="vpd-modal-title">Update Milestone: {nextMs.title}</h2>
+                <p className="vpd-modal-sub">{activeData.title} • {projectCode}</p>
+              </div>
+              <button type="button" className="vpd-modal-close" onClick={closeAll}><CloseIcon /></button>
             </div>
 
             <div className="vpd-modal-body">
-              {/* Project overview */}
+              {actionError && <p style={{ color: '#dc2626', fontSize: '13px', margin: 0 }}>{actionError}</p>}
+
               <div className="vpd-box">
                 <span className="vpd-box-label">PROJECT OVERVIEW</span>
                 <div className="vpd-overview">
                   <span className="vpd-overview-icon"><SunIcon /></span>
                   <div className="vpd-overview-info">
-                    <b>{project.title}</b>
-                    <span>{project.meta || '5 kW • Residential • 12 Months'}</span>
+                    <b>{activeData.title}</b>
+                    <span>{activeData.capacityKw ? `${activeData.capacityKw} kW • ` : ''}{activeData.propertyType}</span>
                   </div>
                 </div>
               </div>
 
-              {hasProof ? (
-                /* Customer ka payment proof dekhna */
+              <div className="vpd-box-row">
                 <div className="vpd-box">
-                  <span className="vpd-box-label">PAYMENT DOCUMENTS &amp; IMAGES</span>
-                  <div className="vpd-proofs">
-                    {nextMs.proof.map((p) =>
-                      p.src ? (
-                        <img key={p.id} className="vpd-proof" src={p.src} alt={p.name} />
-                      ) : (
-                        <span key={p.id} className="vpd-proof placeholder">
-                          <DocIcon />
-                          {p.name}
-                        </span>
-                      )
-                    )}
-                  </div>
-                  <div className="vpd-divider" />
-                  <div className="vpd-help-bar">
-                    <span className="vpd-help-icon"><HelpIcon /></span>
-                    Didn’t receive payment?{' '}
-                    <button type="button" className="vpd-help-link" onClick={handleNeedHelp}>
-                      Need Help?
+                  <span className="vpd-box-label">ADD PAYMENT DETAILS</span>
+                  <div className="vpd-toggle">
+                    <button type="button" className={payMode === 'full' ? 'active' : ''} onClick={() => setPayMode('full')}>
+                      Full
+                    </button>
+                    <button type="button" className={payMode === 'partial' ? 'active' : ''} onClick={() => setPayMode('partial')}>
+                      Partial
                     </button>
                   </div>
-                </div>
-              ) : (
-                <div className="vpd-box-row">
-                  {/* Payment details */}
-                  <div className="vpd-box">
-                    <span className="vpd-box-label">ADD PAYMENT DETAILS</span>
-                    <div className="vpd-toggle">
-                      <button
-                        type="button"
-                        className={payMode === 'full' ? 'active' : ''}
-                        onClick={() => setPayMode('full')}
-                      >
-                        Full
-                      </button>
-                      <button
-                        type="button"
-                        className={payMode === 'partial' ? 'active' : ''}
-                        onClick={() => setPayMode('partial')}
-                      >
-                        Partial
-                      </button>
-                    </div>
-                    <div className="vpd-amount">
-                      <span className="vpd-rupee">₹</span>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        placeholder="Enter Received Amount"
-                        value={payMode === 'full' ? String(Math.round(nextAmount)) : amount}
-                        disabled={payMode === 'full'}
-                        onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ''))}
-                      />
-                    </div>
-                    <p className="vpd-balance">~BALANCE REMAINING: {fmt(balance)}</p>
-                  </div>
-
-                  {/* Upload */}
-                  <div className="vpd-box">
-                    <span className="vpd-box-label">PAYMENT DOCUMENTS &amp; IMAGES</span>
-                    <button
-                      type="button"
-                      className="vpd-upload"
-                      onClick={() => fileInputRef.current?.click()}
-                    >
-                      <span className="vpd-upload-icon"><UploadIcon /></span>
-                      <span className="vpd-upload-title">Tap to upload</span>
-                      <span className="vpd-upload-hint">Supports PDF, JPG, PNG up to 10MB</span>
-                      {files.length > 0 && (
-                        <span className="vpd-upload-files">{files.map((f) => f.name).join(', ')}</span>
-                      )}
-                    </button>
+                  <div className="vpd-amount">
+                    <span className="vpd-rupee">₹</span>
                     <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept=".pdf,.jpg,.jpeg,.png"
-                      multiple
-                      hidden
-                      onChange={handleFiles}
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="Enter Received Amount"
+                      value={payMode === 'full' ? String(Math.round(nextAmount)) : amount}
+                      disabled={payMode === 'full'}
+                      onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ''))}
                     />
                   </div>
+                  <p className="vpd-balance">~BALANCE REMAINING: {fmt(balance)}</p>
                 </div>
-              )}
+
+                <div className="vpd-box">
+                  <span className="vpd-box-label">MILESTONE PROOF &amp; IMAGES</span>
+                  <button type="button" className="vpd-upload" onClick={() => fileInputRef.current?.click()}>
+                    <span className="vpd-upload-icon"><UploadIcon /></span>
+                    <span className="vpd-upload-title">Tap to upload</span>
+                    <span className="vpd-upload-hint">Supports PDF, JPG, PNG up to 10MB</span>
+                    {files.length > 0 && (
+                      <span className="vpd-upload-files">{files.map((f) => f.name).join(', ')}</span>
+                    )}
+                  </button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    multiple
+                    hidden
+                    onChange={handleFiles}
+                  />
+                </div>
+              </div>
+
+              <div className="vpd-box">
+                <span className="vpd-box-label">REMARKS (OPTIONAL)</span>
+                <input
+                  type="text"
+                  placeholder="Add delivery/installation note..."
+                  value={milestoneNote}
+                  onChange={(e) => setMilestoneNote(e.target.value)}
+                  style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db', boxSizing: 'border-box' }}
+                />
+              </div>
 
               <button
                 type="button"
                 className="vpd-primary-btn"
-                disabled={!canSubmit}
+                disabled={!canSubmit || submitting}
                 onClick={handleMarkCompleted}
               >
-                Mark As Completed
+                {submitting ? 'Updating...' : 'Mark As Completed'}
                 <span className="vpd-btn-icon"><ArrowRightIcon /></span>
               </button>
             </div>
@@ -703,13 +1237,11 @@ export default function VendorProjectDetails({ project, onBack }) {
                 <h2 className="vpd-modal-title">Ready to Submit for Approval?</h2>
                 <p className="vpd-modal-sub">Please confirm the project is ready for customer inspection.</p>
               </div>
-              <button type="button" className="vpd-modal-close" onClick={closeAll}>
-                <CloseIcon />
-              </button>
+              <button type="button" className="vpd-modal-close" onClick={closeAll}><CloseIcon /></button>
             </div>
 
             <div className="vpd-modal-body">
-              {/* Checklist */}
+              {actionError && <p style={{ color: '#dc2626', fontSize: '13px', margin: 0 }}>{actionError}</p>}
               <div className="vpd-box">
                 <span className="vpd-box-label">BEFORE YOU CONTINUE</span>
                 <ul className="vpd-check-list">
@@ -725,23 +1257,16 @@ export default function VendorProjectDetails({ project, onBack }) {
                 </ul>
               </div>
 
-              {/* Documents shared */}
               <div className="vpd-box">
                 <span className="vpd-box-label">DOCUMENTS YOU SHARED</span>
                 <div className="vpd-chips">
-                  {sharedDocs.map((d) => (
-                    <span key={d} className="vpd-chip">{d}</span>
-                  ))}
+                  {sharedDocs.map((d) => <span key={d} className="vpd-chip">{d}</span>)}
                 </div>
                 {approvalFiles.length > 0 && (
                   <span className="vpd-upload-files left">{approvalFiles.map((f) => f.name).join(', ')}</span>
                 )}
                 <div className="vpd-divider" />
-                <button
-                  type="button"
-                  className="vpd-soft-btn"
-                  onClick={() => approvalInputRef.current?.click()}
-                >
+                <button type="button" className="vpd-soft-btn" onClick={() => approvalInputRef.current?.click()}>
                   <span className="vpd-btn-icon"><UploadIcon /></span>
                   Upload Photo &amp; Documents
                 </button>
@@ -755,18 +1280,15 @@ export default function VendorProjectDetails({ project, onBack }) {
                 />
               </div>
 
-              {/* Info */}
               <div className="vpd-box vpd-note">
                 <b>CUSTOMER WILL BE ASKED TO INSPECT THE INSTALLATION.</b>
                 <span>After approval, the project can proceed to final completion and payment.</span>
               </div>
 
               <div className="vpd-modal-actions">
-                <button type="button" className="vpd-ghost-btn" onClick={closeAll}>
-                  No
-                </button>
-                <button type="button" className="vpd-primary-btn" onClick={handleApprovalYes}>
-                  Yes, Continue
+                <button type="button" className="vpd-ghost-btn" onClick={closeAll}>No</button>
+                <button type="button" className="vpd-primary-btn" disabled={submitting} onClick={handleApprovalYes}>
+                  {submitting ? 'Uploading...' : 'Yes, Continue'}
                   <span className="vpd-btn-icon"><ArrowRightIcon /></span>
                 </button>
               </div>
@@ -786,9 +1308,7 @@ export default function VendorProjectDetails({ project, onBack }) {
                   Ask the customer for the 4-digit OTP shared after they have reviewed and approved the project.
                 </p>
               </div>
-              <button type="button" className="vpd-modal-close" onClick={closeAll}>
-                <CloseIcon />
-              </button>
+              <button type="button" className="vpd-modal-close" onClick={closeAll}><CloseIcon /></button>
             </div>
 
             <div className="vpd-modal-body">
@@ -800,49 +1320,61 @@ export default function VendorProjectDetails({ project, onBack }) {
                     className={`vpd-otp-box ${otpError ? 'error' : ''}`}
                     type="text"
                     inputMode="numeric"
-                    autoComplete="one-time-code"
                     maxLength={1}
-                    placeholder="0"
+                    disabled={otpLocked || submitting}
                     value={digit}
                     onChange={(e) => handleOtpChange(i, e.target.value)}
                     onKeyDown={(e) => handleOtpKeyDown(i, e)}
-                    onFocus={(e) => e.target.select()}
+                    aria-label={`OTP digit ${i + 1}`}
                   />
                 ))}
               </div>
               {otpError && <p className="vpd-otp-error">{otpError}</p>}
+              {otpResendMsg && <p style={{ color: '#007E3E', fontSize: '13px', margin: '4px 0', textAlign: 'center', fontWeight: 600 }}>{otpResendMsg}</p>}
 
               <button
                 type="button"
                 className="vpd-primary-btn"
-                disabled={!otpComplete}
+                disabled={!otpComplete || submitting || otpLocked}
                 onClick={handleVerifyOtp}
               >
-                Verify &amp; Complete Project
+                {submitting ? 'Verifying...' : otpLocked ? 'OTP Locked' : 'Verify OTP & Complete'}
                 <span className="vpd-btn-icon"><ArrowRightIcon /></span>
+              </button>
+
+              <button
+                type="button"
+                className="vpd-outline-btn"
+                disabled={resendingOtp}
+                onClick={handleResendCompletionOtp}
+              >
+                {resendingOtp ? 'Resending OTP...' : 'Resend Completion OTP to Customer'}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* ============ Success screens ============ */}
+      {/* ============ Success screen ============ */}
       {successType && (
         <div className="vpd-success">
           <div className="vpd-success-ring">
-            <div className="vpd-success-ring-inner">
-              <BigCheckIcon />
-            </div>
+            <div className="vpd-success-ring-inner"><BigCheckIcon /></div>
           </div>
           <h2 className="vpd-success-title">
-            {successType === 'project' ? 'Project Completed!' : 'Milestone Updated Successfully'}
+            {successType === 'project'
+              ? 'Project Marked Completed!'
+              : successType === 'update'
+                ? 'Progress Update Posted!'
+                : successType === 'schedule'
+                  ? 'Installation Schedule Updated!'
+                  : 'Milestone Updated!'}
           </h2>
-          {successType === 'project' && (
-            <p className="vpd-success-text">
-              The customer has approved the project and<br />
-              the completion OTP has been verified successfully.
-            </p>
-          )}
+          <p className="vpd-success-text">
+            {successType === 'project'
+              ? 'Thank you for completing the installation. Your payment will be released soon.'
+              : 'The customer has been notified of the update.'}
+          </p>
           <button type="button" className="vpd-success-btn" onClick={handleGoBackToProject}>
             Go Back to Project
           </button>

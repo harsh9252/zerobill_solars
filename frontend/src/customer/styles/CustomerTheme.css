@@ -1155,8 +1155,7 @@ body,
 .dashboard-content .bid-detail-view,
 .dashboard-content .bids-received-view,
 .dashboard-content .vendor-profile-view {
-  overflow: hidden;                /* fallback for old browsers */
-  overflow: clip;
+  overflow: visible;                /* dropdown menu ko clip na kare */
 }
 .dashboard-content .vendor-profile-view { height: auto; }
 

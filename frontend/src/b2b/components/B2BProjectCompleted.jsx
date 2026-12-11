@@ -7,9 +7,7 @@ import { Section, BiddingDetails, BidRequirement, RequiredDocsCard, VendorDetail
 import {
   CheckBigIcon, LeafIcon, WhatsAppIcon, CopyIcon, DocIcon, ShieldIcon, WalletIcon, ChevronRightIcon,
 } from './B2BIcons';
-import { bidDetail, receivedBids, formatINR } from './b2bOpportunityData';
-
-const PLATFORM_DISCOUNT = 0.05;
+import { formatINR, formatINRShort } from '../../utils/formatters.js';
 
 const methods = {
   platform: { Icon: LeafIcon, cls: 'platform', title: 'On Zero Bills', sub: 'The project stays securely on the platform.' },
@@ -27,26 +25,29 @@ const menus = {
 /* Completed project. request.method = 'platform' | 'outside'
    viewer: 'customer' (payment details + vendor) | 'vendor' (Check Revenue + customer) */
 export default function B2BProjectCompleted({
-  request, viewer = 'customer', onBack, onViewDetails, onDispute, onCheckRevenue,
+  request, detail = null, viewer = 'customer', onBack, onViewDetails, onDispute, onCheckRevenue,
 }) {
   const isVendor = viewer === 'vendor';
-  const method = request.method === 'outside' ? 'outside' : 'platform';
+  const order = detail?.order || null;
+  const method = (order?.method || request?.method) === 'outside' ? 'outside' : 'platform';
   const m = methods[method];
   const MethodIcon = m.Icon;
 
-  const itemAmount = bidDetail.amountNum;
-  const discount = Math.round(itemAmount * PLATFORM_DISCOUNT);
-  const total = itemAmount - discount;
+  const bidData = detail?.myBid || detail?.receivedBids?.find((b) => b.status === 'won') || detail?.receivedBids?.[0] || null;
+  const itemAmount = Number(order?.totalAmount ?? bidData?.amountNum ?? request?.totalAmount ?? 0);
+  const discount = Number(order?.discountAmount ?? request?.discountAmount ?? 0);
+  const total = Number(order?.paidAmount ?? (itemAmount - discount));
+  const txnId = order?.txnId || request?.txnId || '';
 
-  const person = receivedBids[0]; // TODO: API se vendor / customer ka data
+  const person = isVendor ? (order?.buyer || detail?.postedBy) : (order?.seller || bidData);
 
   const handleMenu = (key) => {
     if (key === 'details' && onViewDetails) onViewDetails(request);
-    if (key === 'dispute' && onDispute) onDispute(request);
+    if (key === 'dispute' && onDispute) onDispute({ ...request, orderId: order?.id || request?.id });
   };
 
   const copyTxn = () => {
-    if (navigator.clipboard) navigator.clipboard.writeText(request.txnId || '');
+    if (navigator.clipboard && txnId) navigator.clipboard.writeText(txnId);
   };
 
   return (
@@ -68,7 +69,7 @@ export default function B2BProjectCompleted({
           </div>
           <h3 className="b2b-hero-title">Project Fully Completed</h3>
           <p className="b2b-hero-text">
-            Your residential solar installation has been successfully configured, certified, and handed over.
+            Your B2B solar supply order has been successfully configured, delivered, and handed over.
           </p>
 
           <div className="b2b-method">
@@ -87,19 +88,28 @@ export default function B2BProjectCompleted({
           <Section>
             <div className="b2b-bid-top">
               <p className="b2b-section-label">PAYMENT DETAILS</p>
-              <button type="button" className="b2b-txn" onClick={copyTxn} aria-label="Copy transaction id">
-                {request.txnId}
-                <span className="b2b-txn-icon"><CopyIcon /></span>
-              </button>
+              {txnId && (
+                <button type="button" className="b2b-txn" onClick={copyTxn} aria-label="Copy transaction id">
+                  {txnId}
+                  <span className="b2b-txn-icon"><CopyIcon /></span>
+                </button>
+              )}
             </div>
             <div className="b2b-pay-row"><span>Item Amount</span><span>{formatINR(itemAmount)}</span></div>
-            <div className="b2b-pay-row green"><span>Discount(5%)</span><span>-{formatINR(discount)}</span></div>
+            {discount > 0 && (
+              <div className="b2b-pay-row green"><span>Discount</span><span>-{formatINR(discount)}</span></div>
+            )}
             <div className="b2b-sep" />
             <div className="b2b-pay-row total"><span>Total Paid Amount</span><span>{formatINR(total)}</span></div>
           </Section>
         )}
 
-        <BiddingDetails amount={bidDetail.amount} level={bidDetail.level} badge="BID LOST" badgeCls="lost">
+        <BiddingDetails
+          amount={bidData?.amount || formatINRShort(itemAmount)}
+          level={bidData?.level || 1}
+          badge={order?.status === 'disputed' ? 'DISPUTED' : 'COMPLETED'}
+          badgeCls={order?.status === 'disputed' ? 'lost' : 'won'}
+        >
           {isVendor && (
             <button type="button" className="b2b-revenue" onClick={() => onCheckRevenue && onCheckRevenue(request)}>
               <span className="b2b-revenue-left">
@@ -111,16 +121,18 @@ export default function B2BProjectCompleted({
           )}
         </BiddingDetails>
 
-        <BidRequirement lines={bidDetail.lines} />
-        <RequiredDocsCard docs={bidDetail.requiredDocs} notes={bidDetail.notes} />
+        {bidData?.lines?.length > 0 && <BidRequirement lines={bidData.lines} />}
+        <RequiredDocsCard docs={bidData?.requiredDocs || detail?.docs || []} notes={bidData?.notes || detail?.notes || ''} />
 
-        {isVendor ? (
-          <VendorDetails vendor={person} label="MORE ABOUT CUSTOMER" />
-        ) : (
-          <>
-            <h3 className="b2b-more-info">MORE INFORMATION</h3>
-            <VendorDetails vendor={person} />
-          </>
+        {person && (
+          isVendor ? (
+            <VendorDetails vendor={{ ...person, vendor: person.vendor || person.name }} label="MORE ABOUT CUSTOMER" withContact={false} />
+          ) : (
+            <>
+              <h3 className="b2b-more-info">MORE INFORMATION</h3>
+              <VendorDetails vendor={person} withContact={Boolean(person.contact)} />
+            </>
+          )
         )}
       </div>
     </section>

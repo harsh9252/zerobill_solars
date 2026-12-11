@@ -1649,3 +1649,25 @@ html, body {
     align-self: flex-start;
   }
 }
+
+/* State / City selects (Step 3) */
+.location-select {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 10px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 14px;
+  background-color: var(--color-bg-lighter);
+  color: var(--color-text-primary);
+  outline: none;
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+.location-select:hover { border-color: #d0d0d0; background-color: var(--color-bg-white); }
+.location-select:focus {
+  border-color: #007E3E;
+  background-color: var(--color-bg-white);
+  box-shadow: 0 0 0 3px rgba(0, 126, 62, 0.08);
+}
+.location-select:disabled { opacity: 0.6; cursor: not-allowed; }

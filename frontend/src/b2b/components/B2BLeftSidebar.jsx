@@ -8,15 +8,6 @@ import {
   SwitchIcon, StarIcon, PlusIcon,
 } from './B2BIcons';
 
-/* ---------- Data (API se aayega) ---------- */
-const company = {
-  initials: 'ST',
-  name: 'SolarTech Solutions',
-  rating: 4.8,
-  reviews: 126,
-  exp: 8,
-};
-
 const navItems = [
   { key: 'dashboard', label: 'Dashboard', Icon: HomeIcon },
   { key: 'marketplace', label: 'My Market Place', Icon: StoreIcon },
@@ -25,17 +16,29 @@ const navItems = [
 ];
 
 /* ---------- Component ---------- */
-export default function B2BLeftSidebar({ activeKey = 'dashboard', onNavigate, onPostRequirement, onSwitch }) {
+export default function B2BLeftSidebar({
+  activeKey = 'dashboard',
+  onNavigate,
+  onPostRequirement,
+  onSwitch,
+  profile = null,
+}) {
+  const companyName = profile?.companyName || 'Vendor Account';
+  const initials = profile?.initials || companyName.slice(0, 2).toUpperCase();
+  const rating = Number(profile?.rating || 0).toFixed(1);
+  const reviews = Number(profile?.reviews || 0);
+  const exp = Number(profile?.experienceYears || 0);
+
   return (
     <>
       {/* Profile */}
       <section className="vls-card vls-profile">
-        <span className="vls-avatar">{company.initials}</span>
+        <span className="vls-avatar">{initials}</span>
         <div className="vls-profile-info">
-          <h2 className="vls-name">{company.name}</h2>
+          <h2 className="vls-name">{companyName}</h2>
           <p className="vls-meta">
             <span className="vls-star"><StarIcon /></span>
-            {company.rating} ({company.reviews}) • {company.exp} yrs exp
+            {rating} ({reviews}) • {exp} yrs exp
           </p>
         </div>
       </section>

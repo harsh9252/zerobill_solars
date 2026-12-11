@@ -1,6 +1,39 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import CustomDropdown from '../../components/CustomDropdown';
-import { authApi, userApi } from '../../services/api';
+import { AuthImage } from '../../components/AuthImage.jsx';
+import { useLanguage } from '../../contexts/LanguageContext';
+import {
+  getProfile,
+  updateProfile,
+  updateCompanyDetails,
+  uploadKycDocument,
+  deleteKycDocument,
+  submitKyc,
+  getBankAccounts,
+  addBankAccount,
+  editBankAccount,
+  setPrimaryBankAccount,
+  deleteBankAccount,
+  getSavedOpportunities,
+  unsaveOpportunity,
+  getRevenue,
+  getDisputes,
+  resolveDispute as resolveDisputeApi,
+  getDlpRequests,
+  reviewDlpRequest,
+  resolveDlpRequest,
+  getReviews,
+  updateLanguage,
+  getSupportTickets,
+  createSupportTicket,
+  getUploadUrl,
+} from '../../api/vendor.js';
+import { getPage } from '../../api/public.js';
+import {
+  getVendorPaymentSummary,
+  confirmVendorSettlement,
+  downloadInvoicePdf,
+} from '../../api/payments.js';
 import '../styles/VendorMyAccount.css';
 import '../styles/VendorResponsive.css';
 /* ---------- Icons (stroke paths, 24x24) ---------- */
@@ -93,37 +126,6 @@ const SERVICES = [
   { key: 'bos', label: 'BOS(balance of system)', icon: 'settings' },
 ];
 
-const INITIAL_SAVED = {
-  opportunity: [
-    { id: 'o1', title: 'Solar Array - 10 kW', meta: '5 kW • Residential • Chandigarh', when: 'Today', bids: 4 },
-    { id: 'o2', title: 'Solar Array - 10 kW', meta: '5 kW • Residential • Chandigarh', when: '2 Days Ago', bids: 4 },
-  ],
-  amc: [
-    { id: 'a1', title: 'Solar Array - 10 kW', meta: '5 kW • Residential • Chandigarh • 12 Months', when: '7 Days Ago', bids: 4 },
-  ],
-};
-
-const INITIAL_DISPUTES = [
-  {
-    id: 'd1', status: 'open', icon: 'battery', title: 'Solar Roof', type: 'Delayed Installation',
-    filed: '14 Oct 2026', ref: 'ZBE-98201', dspId: 'DSP-09397',
-    project: 'Solar Roof - 5kW', category: 'Rooftop Solar', vendor: 'Greentech Colutions',
-    reasonTitle: 'Not Working Properly',
-    reason: 'The installation was scheduled for 28 Sep but has not been completed. Vendor has not responded to follow-up messages.',
-    evidence: [{ name: 'invoice.pdf', size: '2.4 MB', icon: 'clip' }, { name: 'site-photo.jpg', size: '1.8 MB', icon: 'image' }],
-    reviewDate: '16 Oct 2026', expected: '22 Oct 2026', resolvedOn: null,
-  },
-  {
-    id: 'd2', status: 'open', icon: 'sun', title: 'Solar Wind Turbine', type: 'Quality Issue',
-    filed: '08 Oct 2026', ref: 'ZBE-98201', dspId: 'DSP-09398',
-    project: 'Solar Wind Turbine', category: 'Wind Turbine', vendor: 'Greentech Colutions',
-    reasonTitle: 'Quality Issue',
-    reason: 'The delivered equipment does not match the quoted specification.',
-    evidence: [{ name: 'invoice.pdf', size: '2.4 MB', icon: 'clip' }],
-    reviewDate: '10 Oct 2026', expected: '18 Oct 2026', resolvedOn: null,
-  },
-];
-
 /* ---------- Small shared pieces ---------- */
 function PageShell({ title, subtitle, onBack, right, children }) {
   return (
@@ -160,9 +162,9 @@ function Tabs({ tabs, active, onChange }) {
   );
 }
 
-function SaveButton({ onClick, label = 'Save Changes' }) {
+function SaveButton({ onClick, label = 'Save Changes', disabled = false }) {
   return (
-    <button type="button" className="ma-primary-btn" onClick={onClick}>
+    <button type="button" className="ma-primary-btn" onClick={onClick} disabled={disabled}>
       {label} <Icon name="arrow" />
     </button>
   );
@@ -189,52 +191,48 @@ function MenuList({ title, items, onItem }) {
 }
 
 /* ---------- Edit Profile ---------- */
-function EditProfile({ onBack, onSave }) {
-  const [avatar, setAvatar] = useState(() => {
-    try {
-      const u = JSON.parse(localStorage.getItem('user') || '{}');
-      return u.avatar_url || '';
-    } catch {
-      return '';
-    }
-  });
-  const [cert, setCert] = useState('');
+function EditProfile({ onBack, onSave, profileData, onProfileUpdated }) {
+  const [avatar, setAvatar] = useState('');
+  const [avatarFile, setAvatarFile] = useState(null);
+  const [avatarErr, setAvatarErr] = useState(false);
+  const [certPreview, setCertPreview] = useState('');
+  const [certName, setCertName] = useState('');
+  const [certFile, setCertFile] = useState(null);
   const [photos, setPhotos] = useState([]);
-  const [selected, setSelected] = useState(['battery']);
+  const [newPhotoFiles, setNewPhotoFiles] = useState([]);
+  const [selected, setSelected] = useState([]);
   const [saving, setSaving] = useState(false);
-  const [successMsg, setSuccessMsg] = useState('');
-  const [errorMsg, setErrorMsg] = useState('');
+  const [statusMsg, setStatusMsg] = useState({ type: '', text: '' });
   const avatarRef = useRef(null);
   const certRef = useRef(null);
   const photoRef = useRef(null);
 
   useEffect(() => {
-    const fetchUser = async () => {
-      try {
-        const res = await authApi.getMe();
-        if (res?.data?.user?.avatar_url) {
-          setAvatar(res.data.user.avatar_url);
-        }
-      } catch (e) {
-        console.error('Fetch avatar error:', e);
-      }
-    };
-    fetchUser();
-  }, []);
+    if (!profileData) return;
+    setAvatar(profileData.logo_path ? getUploadUrl(profileData.logo_path) : '');
+    setAvatarErr(false);
+    setSelected(Array.isArray(profileData.servicesOffered) ? profileData.servicesOffered : []);
 
-  const handleAvatarFile = (file) => {
-    if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      setErrorMsg('Image size must be less than 5MB.');
-      return;
+    if (Array.isArray(profileData.documents)) {
+      const workPhotos = profileData.documents
+        .filter((d) => ['project_image', 'work_photo'].includes(d.doc_type))
+        .map((d) => getUploadUrl(d.file_path));
+      setPhotos(workPhotos);
+
+      const certDoc = profileData.documents.find((d) => d.doc_type === 'certification');
+      if (certDoc) {
+        setCertName(certDoc.original_name || certDoc.title || 'Certification');
+        if (/\.(jpg|jpeg|png)$/i.test(certDoc.file_path || '')) {
+          setCertPreview(getUploadUrl(certDoc.file_path));
+        } else {
+          setCertPreview('');
+        }
+      } else {
+        setCertName('');
+        setCertPreview('');
+      }
     }
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setAvatar(reader.result);
-      setErrorMsg('');
-    };
-    reader.readAsDataURL(file);
-  };
+  }, [profileData]);
 
   const preview = (file) => (file ? URL.createObjectURL(file) : '');
 
@@ -244,22 +242,33 @@ function EditProfile({ onBack, onSave }) {
   const handleSave = async () => {
     try {
       setSaving(true);
-      setErrorMsg('');
-      setSuccessMsg('');
+      setStatusMsg({ type: '', text: '' });
 
-      if (avatar) {
-        await userApi.updateProfile({ avatar_url: avatar });
-        const local = JSON.parse(localStorage.getItem('user') || '{}');
-        localStorage.setItem('user', JSON.stringify({ ...local, avatar_url: avatar }));
-        window.dispatchEvent(new Event('userProfileUpdated'));
+      if (avatarFile) {
+        await uploadKycDocument(avatarFile, 'logo', 'Company Logo');
+        setAvatarFile(null);
       }
+      if (certFile) {
+        await uploadKycDocument(certFile, 'certification', certFile.name);
+        setCertFile(null);
+      }
+      for (const f of newPhotoFiles) {
+        await uploadKycDocument(f, 'project_image', 'Previous Work');
+      }
+      setNewPhotoFiles([]);
 
-      setSuccessMsg('Profile updated successfully!');
-      if (onSave) onSave({ selected, avatar, cert, photos });
-      setTimeout(() => setSuccessMsg(''), 3000);
+      await updateProfile({
+        about: profileData?.about || '',
+        servicesOffered: selected,
+        experienceYears: profileData?.experience_years || 0,
+        projectsCompleted: profileData?.projects_completed || 0,
+      });
+
+      if (onProfileUpdated) await onProfileUpdated();
+      if (onSave) onSave({ selected, avatar, cert: certPreview, photos });
+      setStatusMsg({ type: 'success', text: 'Profile updated successfully!' });
     } catch (err) {
-      console.error('Save profile error:', err);
-      setErrorMsg(err.message || 'Failed to update profile. Please try again.');
+      setStatusMsg({ type: 'error', text: err.message || 'Failed to update profile.' });
     } finally {
       setSaving(false);
     }
@@ -267,46 +276,81 @@ function EditProfile({ onBack, onSave }) {
 
   return (
     <PageShell title="Edit Profile" onBack={onBack}>
-      {successMsg && (
-        <div style={{ color: '#16a34a', backgroundColor: '#dcfce7', padding: '10px 14px', borderRadius: '8px', marginBottom: '16px', fontSize: '14px', fontWeight: '500' }}>
-          {successMsg}
-        </div>
-      )}
-      {errorMsg && (
-        <div style={{ color: '#ef4444', backgroundColor: '#fee2e2', padding: '10px 14px', borderRadius: '8px', marginBottom: '16px', fontSize: '14px', fontWeight: '500' }}>
-          {errorMsg}
-        </div>
+      {statusMsg.text && (
+        <p className={statusMsg.type === 'error' ? 'ma-error' : 'ma-success-note'}>{statusMsg.text}</p>
       )}
 
       <div className="ma-avatar-wrap">
         <button type="button" className="ma-avatar" onClick={() => avatarRef.current.click()}>
-          {avatar ? (
-            <img src={avatar} alt="Profile" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          {avatar && !avatarErr ? (
+            <AuthImage
+              src={avatar}
+              alt="Profile"
+              onError={() => setAvatarErr(true)}
+              fallback={(
+                <span style={{ fontSize: '22px', fontWeight: 700, color: '#007E3E' }}>
+                  {profileData?.initials || 'ZB'}
+                </span>
+              )}
+            />
           ) : (
-            <span style={{ fontSize: '28px', color: '#15803d', fontWeight: '700' }}>VB</span>
+            <span style={{ fontSize: '22px', fontWeight: 700, color: '#007E3E' }}>
+              {profileData?.initials || 'ZB'}
+            </span>
           )}
           <span className="ma-avatar-cam"><Icon name="camera" /></span>
         </button>
-        <input ref={avatarRef} type="file" accept="image/*" hidden
-          onChange={(e) => handleAvatarFile(e.target.files[0])} />
+        <input
+          ref={avatarRef}
+          type="file"
+          accept="image/png,image/jpeg"
+          hidden
+          onChange={(e) => {
+            const f = e.target.files[0];
+            e.target.value = '';
+            if (!f) return;
+            if (f.size > MAX_FILE) {
+              setStatusMsg({ type: 'error', text: 'Image must be 10MB or smaller.' });
+              return;
+            }
+            setAvatarFile(f);
+            setAvatarErr(false);
+            setAvatar(preview(f));
+          }}
+        />
       </div>
 
       <label className="ma-label">Industry Certifications</label>
       <button type="button" className="ma-dropzone" onClick={() => certRef.current.click()}>
-        {cert && <img src={cert} alt="Certificate" className="ma-dropzone-img" />}
+        {certPreview && <AuthImage src={certPreview} alt="Certificate" className="ma-dropzone-img" />}
         <span className="ma-dropzone-btn"><Icon name="upload" /></span>
-        <span className="ma-dropzone-text">Supports PDF, JPG, PNG up to 10MB</span>
+        <span className="ma-dropzone-text">
+          {certName ? `${certName} (Tap to replace)` : 'Supports PDF, JPG, PNG up to 10MB'}
+        </span>
       </button>
-      <input ref={certRef} type="file" accept=".pdf,image/png,image/jpeg" hidden
+      <input
+        ref={certRef}
+        type="file"
+        accept=".pdf,image/png,image/jpeg"
+        hidden
         onChange={(e) => {
           const f = e.target.files[0];
-          if (f && f.size <= 10 * 1024 * 1024) setCert(f.type.startsWith('image/') ? preview(f) : '');
-        }} />
+          e.target.value = '';
+          if (!f) return;
+          if (f.size > MAX_FILE) {
+            setStatusMsg({ type: 'error', text: 'Certificate must be 10MB or smaller.' });
+            return;
+          }
+          setCertFile(f);
+          setCertName(f.name);
+          setCertPreview(f.type.startsWith('image/') ? preview(f) : '');
+        }}
+      />
 
       <label className="ma-label">Previous Installations &amp; Work</label>
       <div className="ma-photos">
         {photos.map((p, i) => (
-          <div key={i} className="ma-photo"><img src={p} alt={`Work ${i + 1}`} /></div>
+          <div key={i} className="ma-photo"><AuthImage src={p} alt={`Work ${i + 1}`} /></div>
         ))}
         {photos.length === 0 && (
           <div className="ma-photo ma-photo-empty"><Icon name="image" /></div>
@@ -315,8 +359,20 @@ function EditProfile({ onBack, onSave }) {
           <Icon name="plus" />
           <span>Add Photo</span>
         </button>
-        <input ref={photoRef} type="file" accept="image/*" multiple hidden
-          onChange={(e) => setPhotos((p) => [...p, ...Array.from(e.target.files).map(preview)])} />
+        <input
+          ref={photoRef}
+          type="file"
+          accept="image/png,image/jpeg"
+          multiple
+          hidden
+          onChange={(e) => {
+            const picked = Array.from(e.target.files).filter((f) => f.size <= MAX_FILE);
+            e.target.value = '';
+            if (picked.length === 0) return;
+            setNewPhotoFiles((prev) => [...prev, ...picked]);
+            setPhotos((p) => [...p, ...picked.map(preview)]);
+          }}
+        />
       </div>
 
       <label className="ma-label">Services Offered</label>
@@ -333,126 +389,58 @@ function EditProfile({ onBack, onSave }) {
         ))}
       </div>
 
-      <SaveButton onClick={handleSave} label={saving ? 'Saving...' : 'Save Changes'} />
+      <SaveButton onClick={handleSave} label={saving ? 'Saving...' : 'Save Changes'} disabled={saving} />
     </PageShell>
   );
 }
 
 /* ---------- Company Information ---------- */
-function CompanyInfo({ onBack, onSave }) {
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [successMsg, setSuccessMsg] = useState('');
-  const [errorMsg, setErrorMsg] = useState('');
-
-  const [form, setForm] = useState(() => {
-    try {
-      const u = JSON.parse(localStorage.getItem('user') || '{}');
-      return {
-        name: u.company_name || u.full_name || '',
-        contactPerson: u.contact_person || u.full_name || '',
-        gst: u.gst_number || '',
-        email: u.email || '',
-        mobile: u.phone_number ? (u.phone_number.startsWith('+') ? u.phone_number : `+91-${u.phone_number}`) : '',
-        address: u.address || '',
-        city: u.city || '',
-        state: u.state || '',
-        pincode: u.pincode || '',
-      };
-    } catch {
-      return {
-        name: '',
-        contactPerson: '',
-        gst: '',
-        email: '',
-        mobile: '',
-        address: '',
-        city: '',
-        state: '',
-        pincode: '',
-      };
-    }
+function CompanyInfo({ onBack, onSave, profileData, onProfileUpdated }) {
+  const [form, setForm] = useState({
+    name: '',
+    email: '',
+    mobile: '',
+    address: '',
+    city: '',
+    state: '',
+    pincode: '',
   });
+  const [saving, setSaving] = useState(false);
+  const [statusMsg, setStatusMsg] = useState({ type: '', text: '' });
 
   useEffect(() => {
-    let mounted = true;
-    const fetchUserData = async () => {
-      try {
-        setLoading(true);
-        const res = await authApi.getMe();
-        if (res?.data?.user && mounted) {
-          const u = res.data.user;
-          setForm({
-            name: u.company_name || u.full_name || '',
-            contactPerson: u.contact_person || u.full_name || '',
-            gst: u.gst_number || '',
-            email: u.email || '',
-            mobile: u.phone_number ? (u.phone_number.startsWith('+') ? u.phone_number : `+91-${u.phone_number}`) : '',
-            address: u.address || '',
-            city: u.city || '',
-            state: u.state || '',
-            pincode: u.pincode || '',
-          });
-          const local = JSON.parse(localStorage.getItem('user') || '{}');
-          localStorage.setItem('user', JSON.stringify({ ...local, ...u }));
-        }
-      } catch (err) {
-        console.error('Failed to fetch user data in CompanyInfo:', err);
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    };
-    fetchUserData();
-    return () => { mounted = false; };
-  }, []);
+    if (profileData) {
+      setForm({
+        name: profileData.company_name || '',
+        email: profileData.business_email || '',
+        mobile: profileData.phone || '',
+        address: profileData.address || '',
+        city: profileData.city || '',
+        state: profileData.state || '',
+        pincode: profileData.pincode || '',
+      });
+    }
+  }, [profileData]);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const handleSave = async () => {
     try {
       setSaving(true);
-      setErrorMsg('');
-      setSuccessMsg('');
-
-      const updatePayload = {
-        company_name: form.name,
-        contact_person: form.contactPerson,
-        gst_number: form.gst,
-        email: form.email,
+      setStatusMsg({ type: '', text: '' });
+      await updateCompanyDetails({
+        companyName: form.name,
+        businessEmail: form.email,
         address: form.address,
         city: form.city,
         state: form.state,
         pincode: form.pincode,
-        profile_type: 'company',
-        role: 'vendor'
-      };
-
-      const res = await userApi.updateProfile(updatePayload);
-
-      const local = JSON.parse(localStorage.getItem('user') || '{}');
-      const updatedUser = {
-        ...local,
-        ...(res?.data?.user || {}),
-        company_name: form.name,
-        contact_person: form.contactPerson,
-        gst_number: form.gst,
-        email: form.email,
-        address: form.address,
-        city: form.city,
-        state: form.state,
-        pincode: form.pincode,
-        profile_type: 'company',
-        role: 'vendor'
-      };
-      localStorage.setItem('user', JSON.stringify(updatedUser));
-      window.dispatchEvent(new Event('userProfileUpdated'));
-
-      setSuccessMsg('Company details updated successfully!');
+      });
+      if (onProfileUpdated) await onProfileUpdated();
       if (onSave) onSave(form);
-      setTimeout(() => setSuccessMsg(''), 3000);
+      setStatusMsg({ type: 'success', text: 'Company information updated successfully!' });
     } catch (err) {
-      console.error('Failed to update company info:', err);
-      setErrorMsg(err.message || 'Failed to save changes. Please try again.');
+      setStatusMsg({ type: 'error', text: err.message || 'Failed to update company information.' });
     } finally {
       setSaving(false);
     }
@@ -460,45 +448,18 @@ function CompanyInfo({ onBack, onSave }) {
 
   return (
     <PageShell title="Company Information" onBack={onBack}>
-      {loading && <p style={{ color: '#6b7280', fontSize: '14px', marginBottom: '12px' }}>Loading company details...</p>}
-      {successMsg && (
-        <div style={{ color: '#16a34a', backgroundColor: '#dcfce7', padding: '10px 14px', borderRadius: '8px', marginBottom: '16px', fontSize: '14px', fontWeight: '500' }}>
-          {successMsg}
-        </div>
-      )}
-      {errorMsg && (
-        <div style={{ color: '#ef4444', backgroundColor: '#fee2e2', padding: '10px 14px', borderRadius: '8px', marginBottom: '16px', fontSize: '14px', fontWeight: '500' }}>
-          {errorMsg}
-        </div>
+      {statusMsg.text && (
+        <p className={statusMsg.type === 'error' ? 'ma-error' : 'ma-success-note'}>{statusMsg.text}</p>
       )}
 
       <label className="ma-label">Company/Business Name</label>
-      <div className="ma-input">
-        <Icon name="building" />
-        <input placeholder="Enter business name" value={form.name} onChange={set('name')} />
-      </div>
+      <div className="ma-input"><Icon name="user" /><input value={form.name} onChange={set('name')} /></div>
 
-      <div className="ma-two-col">
-        <div>
-          <label className="ma-label">Contact Person</label>
-          <div className="ma-input">
-            <Icon name="user" />
-            <input placeholder="Enter authorized person name" value={form.contactPerson} onChange={set('contactPerson')} />
-          </div>
-        </div>
-        <div>
-          <label className="ma-label">GST Number</label>
-          <div className="ma-input">
-            <input maxLength={15} placeholder="e.g. 29ABCDE1234F1Z5" value={form.gst} onChange={set('gst')} />
-          </div>
-        </div>
-      </div>
-
-      <label className="ma-label">Business Email</label>
-      <div className="ma-input"><Icon name="mail" /><input type="email" placeholder="contact@company.com" value={form.email} onChange={set('email')} /></div>
+      <label className="ma-label">Business email</label>
+      <div className="ma-input"><Icon name="mail" /><input type="email" value={form.email} onChange={set('email')} /></div>
 
       <label className="ma-label">Mobile Number</label>
-      <div className="ma-input"><Icon name="phone" /><input type="tel" value={form.mobile} disabled style={{ backgroundColor: '#f9fafb', cursor: 'not-allowed' }} /></div>
+      <div className="ma-input"><Icon name="phone" /><input type="tel" value={form.mobile} disabled /></div>
 
       <label className="ma-label">Business Address</label>
       <div className="ma-input">
@@ -519,10 +480,10 @@ function CompanyInfo({ onBack, onSave }) {
 
       <label className="ma-label">Pincode</label>
       <div className="ma-input">
-        <input inputMode="numeric" maxLength={6} placeholder="e.g. 302001" value={form.pincode} onChange={set('pincode')} />
+        <input inputMode="numeric" maxLength={6} value={form.pincode} onChange={set('pincode')} />
       </div>
 
-      <SaveButton onClick={handleSave} label={saving ? 'Saving...' : 'Save Changes'} />
+      <SaveButton onClick={handleSave} label={saving ? 'Saving...' : 'Save Changes'} disabled={saving} />
     </PageShell>
   );
 }
@@ -530,10 +491,35 @@ function CompanyInfo({ onBack, onSave }) {
 /* ---------- Saved Bids ---------- */
 function SavedBids({ onBack, onSubmitBid, onViewDetails }) {
   const [tab, setTab] = useState('opportunity');
-  const [saved, setSaved] = useState(INITIAL_SAVED);
+  const [saved, setSaved] = useState({ opportunity: [], amc: [] });
+  const [loading, setLoading] = useState(true);
 
-  const unsave = (id) =>
-    setSaved((s) => ({ ...s, [tab]: s[tab].filter((b) => b.id !== id) }));
+  useEffect(() => {
+    let active = true;
+    getSavedOpportunities()
+      .then((data) => {
+        if (active && data) {
+          setSaved({
+            opportunity: data.opportunity || [],
+            amc: data.amc || [],
+          });
+        }
+      })
+      .catch((err) => console.error('Failed to load saved opportunities:', err))
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  const unsave = async (id) => {
+    try {
+      const data = await unsaveOpportunity(id);
+      if (data) {
+        setSaved({ opportunity: data.opportunity || [], amc: data.amc || [] });
+      }
+    } catch (err) {
+      console.error('Failed to remove saved bid:', err);
+    }
+  };
 
   return (
     <PageShell title="Saved Bids" onBack={onBack}>
@@ -546,7 +532,8 @@ function SavedBids({ onBack, onSubmitBid, onViewDetails }) {
         ]}
       />
 
-      {saved[tab].length === 0 && <p className="ma-empty">No saved bids yet.</p>}
+      {loading && <p className="ma-empty">Loading saved bids...</p>}
+      {!loading && saved[tab].length === 0 && <p className="ma-empty">No saved bids yet.</p>}
 
       {saved[tab].map((b) => (
         <article key={b.id} className="ma-bid">
@@ -851,32 +838,57 @@ function DetailsPage({
 /* =====================================================================
    Manage Bank Accounts
    ===================================================================== */
-const INITIAL_ACCOUNTS = [
-  { id: 'b1', number: '7874763123456789', holder: 'Ashok Singh', ifsc: 'ICIC0001234', bank: 'ICICI', primary: true },
-  { id: 'b2', number: '984883123456789', holder: 'Ashok Singh', ifsc: 'HDFC0001234', bank: 'HDFC', primary: false },
-];
+const maskAccount = (n) => {
+  if (!n) return '';
+  if (n.includes('*') || n.includes('X')) return n;
+  if (n.length <= 4) return n;
+  return n.slice(0, 4) + 'X'.repeat(Math.max(n.length - 8, 4)) + n.slice(-4);
+};
 
-const maskAccount = (n) => n.slice(0, 7) + 'X'.repeat(Math.max(n.length - 7, 0));
+const mapBankRow = (r) => ({
+  id: r.id,
+  number: r.account_number || '',
+  holder: r.account_holder || '',
+  ifsc: r.ifsc || '',
+  bank: r.bank_name || '',
+  primary: Boolean(r.is_primary),
+});
 
-function BankForm({ mode, initial, onBack, onSubmit }) {
+function BankForm({ mode, initial, onBack, onSubmit, saving, error }) {
+  const isMaskedInitial = Boolean(initial?.number && (initial.number.includes('*') || initial.number.includes('X')));
   const [form, setForm] = useState(
-    initial || { number: '', ifsc: '', bank: '', holder: '' }
+    initial
+      ? {
+          number: isMaskedInitial ? '' : initial.number,
+          ifsc: initial.ifsc || '',
+          bank: initial.bank || '',
+          holder: initial.holder || '',
+        }
+      : { number: '', ifsc: '', bank: '', holder: '' }
   );
   const set = (k, fn) => (e) =>
     setForm((f) => ({ ...f, [k]: fn ? fn(e.target.value) : e.target.value }));
 
-  const fields = ['number', 'ifsc', 'bank', 'holder'];
-  const valid = fields.every((k) => form[k].trim());
-  const dirty = mode === 'add' || fields.some((k) => form[k] !== initial[k]);
+  const baseValid = ['ifsc', 'bank', 'holder'].every((k) => form[k].trim());
+  const numberValid = mode === 'add' ? /^[0-9]{9,18}$/.test(form.number) : (!form.number || /^[0-9]{9,18}$/.test(form.number));
+  const valid = baseValid && numberValid;
+  const dirty =
+    mode === 'add' ||
+    Boolean(form.number) ||
+    form.ifsc !== initial.ifsc ||
+    form.bank !== initial.bank ||
+    form.holder !== initial.holder;
 
   return (
     <PageShell title={mode === 'add' ? 'Add New Account' : 'Edit Account Details'} onBack={onBack}>
+      {error && <p className="ma-error">{error}</p>}
+
       <label className="ma-label">Bank Account Number</label>
       <div className="ma-input">
         <input
           inputMode="numeric"
           maxLength={18}
-          placeholder="e.g. 78787887878787878"
+          placeholder={mode === 'edit' && initial?.number ? `${initial.number} (leave blank to keep)` : 'e.g. 78787887878787878'}
           value={form.number}
           onChange={set('number', (v) => v.replace(/\D/g, ''))}
         />
@@ -910,94 +922,114 @@ function BankForm({ mode, initial, onBack, onSubmit }) {
       <button
         type="button"
         className="ma-primary-btn"
-        disabled={!(valid && dirty)}
+        disabled={saving || !(valid && dirty)}
         onClick={() => onSubmit(form)}
       >
-        {mode === 'add' ? 'Submit Details' : 'Save Changes'}
+        {saving ? 'Saving...' : (mode === 'add' ? 'Submit Details' : 'Save Changes')}
       </button>
     </PageShell>
   );
 }
 
-function BankAccounts({ onBack, onChange }) {
+function BankAccounts({ onBack, onChange, onProfileUpdated }) {
   const [accounts, setAccounts] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
   const [view, setView] = useState('list'); // list | add | edit
   const [editing, setEditing] = useState(null);
   const [toDelete, setToDelete] = useState(null);
 
   useEffect(() => {
-    const fetchBank = async () => {
-      try {
-        setLoading(true);
-        const res = await userApi.getBankAccount();
-        if (res?.data?.bankDetails) {
-          const b = res.data.bankDetails;
-          setAccounts([{
-            id: b.id || 'b1',
-            number: b.account_number,
-            holder: b.account_holder_name,
-            ifsc: b.ifsc_code,
-            bank: b.bank_name,
-            branch: b.branch_name || '',
-            primary: true,
-          }]);
+    let active = true;
+    getBankAccounts()
+      .then((data) => {
+        if (active && data?.accounts) {
+          setAccounts(data.accounts.map(mapBankRow));
         }
-      } catch (err) {
-        console.error('Fetch bank accounts error:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchBank();
+      })
+      .catch((err) => {
+        if (active) setError(err.message || 'Failed to load bank accounts.');
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, []);
 
-  const commit = (next) => {
-    setAccounts(next);
-    if (onChange) onChange(next);
+  const commitFromResponse = async (list) => {
+    const mapped = (list || []).map(mapBankRow);
+    setAccounts(mapped);
+    if (onChange) onChange(mapped);
+    if (onProfileUpdated) await onProfileUpdated();
   };
 
-  const setPrimary = (id) => commit(accounts.map((a) => ({ ...a, primary: a.id === id })));
-
-  const handleSaveBank = async (form) => {
+  const handleSetPrimary = async (id) => {
     try {
-      await userApi.saveBankAccount({
-        bankAccountNumber: form.number,
-        accountHolderName: form.holder,
-        ifscCode: form.ifsc,
-        bankName: form.bank,
-        branchName: form.branch || ''
-      });
-      setAccounts([{
-        id: editing?.id || `b${Date.now()}`,
-        number: form.number,
-        holder: form.holder,
-        ifsc: form.ifsc,
-        bank: form.bank,
-        branch: form.branch || '',
-        primary: true,
-      }]);
-      setView('list');
-      if (onChange) onChange(form);
+      setError('');
+      const data = await setPrimaryBankAccount(id);
+      await commitFromResponse(data.accounts);
     } catch (err) {
-      console.error('Save bank account error:', err);
-      alert(err.message || 'Failed to save bank account details.');
+      setError(err.message || 'Failed to set primary account.');
     }
   };
 
-  const confirmDelete = () => {
-    const rest = accounts.filter((a) => a.id !== toDelete);
-    if (rest.length && !rest.some((a) => a.primary)) rest[0] = { ...rest[0], primary: true };
-    commit(rest);
-    setToDelete(null);
+  const confirmDelete = async () => {
+    try {
+      setError('');
+      const data = await deleteBankAccount(toDelete);
+      await commitFromResponse(data.accounts);
+      setToDelete(null);
+    } catch (err) {
+      setError(err.message || 'Failed to delete bank account.');
+    }
+  };
+
+  const handleAdd = async (form) => {
+    try {
+      setSaving(true);
+      setError('');
+      const data = await addBankAccount({
+        accountNumber: form.number,
+        accountHolder: form.holder,
+        ifsc: form.ifsc,
+        bankName: form.bank,
+      });
+      await commitFromResponse(data.accounts);
+      setView('list');
+    } catch (err) {
+      setError(err.message || 'Failed to add bank account.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleEdit = async (form) => {
+    try {
+      setSaving(true);
+      setError('');
+      const payload = {
+        accountHolder: form.holder,
+        ifsc: form.ifsc,
+        bankName: form.bank,
+      };
+      if (form.number) payload.accountNumber = form.number;
+      const data = await editBankAccount(editing.id, payload);
+      await commitFromResponse(data.accounts);
+      setView('list');
+    } catch (err) {
+      setError(err.message || 'Failed to update bank account.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   if (view === 'add')
     return (
       <BankForm
         mode="add"
-        onBack={() => setView('list')}
-        onSubmit={handleSaveBank}
+        onBack={() => { setError(''); setView('list'); }}
+        onSubmit={handleAdd}
+        saving={saving}
+        error={error}
       />
     );
 
@@ -1006,14 +1038,18 @@ function BankAccounts({ onBack, onChange }) {
       <BankForm
         mode="edit"
         initial={editing}
-        onBack={() => setView('list')}
-        onSubmit={handleSaveBank}
+        onBack={() => { setError(''); setView('list'); }}
+        onSubmit={handleEdit}
+        saving={saving}
+        error={error}
       />
     );
 
   return (
     <PageShell title="Manage Bank Accounts" onBack={onBack}>
-      {accounts.length === 0 && <p className="ma-empty">No bank accounts added yet.</p>}
+      {error && <p className="ma-error">{error}</p>}
+      {loading && <p className="ma-empty">Loading bank accounts...</p>}
+      {!loading && accounts.length === 0 && <p className="ma-empty">No bank accounts added yet.</p>}
 
       <ul className="ma-bank-list">
         {accounts.map((a) => (
@@ -1022,14 +1058,14 @@ function BankAccounts({ onBack, onChange }) {
             <div className="ma-bank-text">
               <b className="ma-bank-num">{maskAccount(a.number)}</b>
               <span className="ma-bank-sub">
-                {a.holder}
+                {a.holder}{a.bank ? ` • ${a.bank}` : ''}
                 {a.primary && <span className="ma-badge">PRIMARY</span>}
               </span>
             </div>
             <KebabMenu
               items={[
-                { label: 'Set As Primary', icon: 'checkCircle', onClick: () => setPrimary(a.id) },
-                { label: 'Edit Details', icon: 'edit', onClick: () => { setEditing(a); setView('edit'); } },
+                { label: 'Set As Primary', icon: 'checkCircle', onClick: () => handleSetPrimary(a.id) },
+                { label: 'Edit Details', icon: 'edit', onClick: () => { setEditing(a); setError(''); setView('edit'); } },
                 { label: 'Delete Account', icon: 'trash', onClick: () => setToDelete(a.id) },
               ]}
             />
@@ -1037,7 +1073,7 @@ function BankAccounts({ onBack, onChange }) {
         ))}
       </ul>
 
-      <button type="button" className="ma-primary-btn" onClick={() => setView('add')}>
+      <button type="button" className="ma-primary-btn" onClick={() => { setError(''); setView('add'); }}>
         <Icon name="plus" /> Add New Account
       </button>
 
@@ -1061,7 +1097,7 @@ function BankAccounts({ onBack, onChange }) {
 /* =====================================================================
    KYC Documents
    ===================================================================== */
-function DocBlock({ label, file, onChange }) {
+function DocBlock({ label, file, onChange, onRemove }) {
   const ref = useRef(null);
   const [error, setError] = useState('');
 
@@ -1074,33 +1110,48 @@ function DocBlock({ label, file, onChange }) {
       return;
     }
     setError('');
-    onChange({ name: f.name, size: f.size, file: f });
+    onChange({ name: f.name, size: f.size, file: f, status: 'ready' });
   };
 
   const input = (
     <input ref={ref} type="file" accept=".pdf,image/png,image/jpeg" hidden onChange={handlePick} />
   );
 
-  if (file)
+  if (file) {
+    const badgeLabel = (file.status || 'READY').toUpperCase();
     return (
       <div className="ma-doc-card">
         <div className="ma-doc-head">
           <span>{label}</span>
-          <span className="ma-badge">READY</span>
+          <span className="ma-badge">{badgeLabel}</span>
         </div>
         <div className="ma-doc-file">
           <span className="ma-doc-file-icon"><Icon name="doc" /></span>
           <span className="ma-doc-file-text">
             <b>{file.name}</b>
-            <small>{formatSize(file.size)} · Uploaded successfully</small>
+            <small>
+              {file.size ? `${formatSize(file.size)} · ` : ''}
+              {file.file ? 'Ready to upload' : 'Uploaded'}
+            </small>
+            {file.remarks && (
+              <small style={{ color: '#b45309', display: 'block', marginTop: '2px' }}>
+                Remark: {file.remarks}
+              </small>
+            )}
           </span>
-          <button type="button" className="ma-doc-remove" onClick={() => onChange(null)} aria-label="Remove file">
+          <button
+            type="button"
+            className="ma-doc-remove"
+            onClick={() => (onRemove ? onRemove(file) : onChange(null))}
+            aria-label="Remove file"
+          >
             <Icon name="trash" />
           </button>
         </div>
         {input}
       </div>
     );
+  }
 
   return (
     <>
@@ -1115,18 +1166,108 @@ function DocBlock({ label, file, onChange }) {
   );
 }
 
-function KycDocuments({ onBack, onSave }) {
-  const [docs, setDocs] = useState({
-    gst: { name: 'GST_Certificate_2026.pdf', size: 1468006 },
-    pan: null,
-  });
-  const setDoc = (k) => (file) => setDocs((d) => ({ ...d, [k]: file }));
+function KycDocuments({ onBack, onSave, profileData, onProfileUpdated }) {
+  const [docs, setDocs] = useState({ gst: null, pan: null });
+  const [saving, setSaving] = useState(false);
+  const [statusMsg, setStatusMsg] = useState({ type: '', text: '' });
+
+  useEffect(() => {
+    if (profileData && Array.isArray(profileData.documents)) {
+      const gstDoc = profileData.documents.find((d) => d.doc_type === 'gst');
+      const panDoc = profileData.documents.find((d) => d.doc_type === 'pan');
+
+      setDocs({
+        gst: gstDoc
+          ? {
+              id: gstDoc.id,
+              name: gstDoc.original_name || 'GST Certificate',
+              size: gstDoc.size_bytes || 0,
+              url: getUploadUrl(gstDoc.file_path),
+              status: gstDoc.review_status || 'pending',
+              remarks: gstDoc.review_remarks || '',
+            }
+          : null,
+        pan: panDoc
+          ? {
+              id: panDoc.id,
+              name: panDoc.original_name || 'Company PAN Card',
+              size: panDoc.size_bytes || 0,
+              url: getUploadUrl(panDoc.file_path),
+              status: panDoc.review_status || 'pending',
+              remarks: panDoc.review_remarks || '',
+            }
+          : null,
+      });
+    }
+  }, [profileData]);
+
+  const setDoc = (k) => (file) => {
+    setStatusMsg({ type: '', text: '' });
+    setDocs((d) => ({ ...d, [k]: file }));
+  };
+
+  const handleRemove = (k) => async (docObj) => {
+    setStatusMsg({ type: '', text: '' });
+    if (docObj?.id && !docObj?.file) {
+      try {
+        await deleteKycDocument(docObj.id);
+        setDocs((d) => ({ ...d, [k]: null }));
+        if (onProfileUpdated) await onProfileUpdated();
+      } catch (err) {
+        setStatusMsg({ type: 'error', text: err.message || 'Cannot remove submitted KYC document.' });
+      }
+    } else {
+      setDocs((d) => ({ ...d, [k]: null }));
+    }
+  };
+
+  const canResubmit = ['draft', 'correction_requested', 'rejected'].includes(profileData?.kyc_status);
+
+  const handleSave = async (andSubmit = false) => {
+    try {
+      setSaving(true);
+      setStatusMsg({ type: '', text: '' });
+      if (docs.gst?.file) {
+        await uploadKycDocument(docs.gst.file, 'gst', 'GST Registration Certificate');
+      }
+      if (docs.pan?.file) {
+        await uploadKycDocument(docs.pan.file, 'pan', 'Company Pan Card');
+      }
+      if (andSubmit) {
+        await submitKyc();
+      }
+      if (onProfileUpdated) await onProfileUpdated();
+      if (onSave) onSave(docs);
+      setStatusMsg({
+        type: 'success',
+        text: andSubmit ? 'KYC submitted for review!' : 'KYC documents saved successfully!',
+      });
+    } catch (err) {
+      setStatusMsg({ type: 'error', text: err.message || 'Failed to save KYC documents.' });
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <PageShell title="KYC Documents" onBack={onBack}>
-      <DocBlock label="GST Registration Certificate" file={docs.gst} onChange={setDoc('gst')} />
-      <DocBlock label="Company Pan Card" file={docs.pan} onChange={setDoc('pan')} />
-      <SaveButton onClick={() => onSave && onSave(docs)} />
+      {statusMsg.text && (
+        <p className={statusMsg.type === 'error' ? 'ma-error' : 'ma-success-note'}>{statusMsg.text}</p>
+      )}
+      <DocBlock label="GST Registration Certificate" file={docs.gst} onChange={setDoc('gst')} onRemove={handleRemove('gst')} />
+      <DocBlock label="Company Pan Card" file={docs.pan} onChange={setDoc('pan')} onRemove={handleRemove('pan')} />
+      <SaveButton onClick={() => handleSave(false)} label={saving ? 'Saving...' : 'Save Changes'} disabled={saving} />
+      {canResubmit && (
+        <button
+          type="button"
+          className="ma-outline-btn"
+          style={{ width: '100%', marginTop: '6px' }}
+          onClick={() => handleSave(true)}
+          disabled={saving}
+        >
+          {profileData?.kyc_status === 'draft' ? 'Submit KYC for Review' : 'Resubmit KYC for Review'}
+        </button>
+      )}
     </PageShell>
   );
 }
@@ -1147,8 +1288,31 @@ const LANGUAGES = [
   { code: 'ur', name: 'Urdu', native: 'اردو' },
 ];
 
-function LanguageSelect({ onBack, onContinue }) {
-  const [selected, setSelected] = useState('en');
+function LanguageSelect({ onBack, onContinue, profileData, onProfileUpdated }) {
+  const { currentLanguage, changeLanguage } = useLanguage();
+  const [selected, setSelected] = useState(profileData?.language || currentLanguage || 'en');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (profileData?.language) {
+      setSelected(profileData.language);
+    }
+  }, [profileData?.language]);
+
+  const handleContinue = async () => {
+    try {
+      setSaving(true);
+      await updateLanguage(selected);
+      changeLanguage(selected);
+      if (onProfileUpdated) await onProfileUpdated();
+      if (onContinue) onContinue(selected);
+      else onBack();
+    } catch (err) {
+      console.error('Failed to update language:', err);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <PageShell title="Language" onBack={onBack}>
@@ -1168,7 +1332,7 @@ function LanguageSelect({ onBack, onContinue }) {
           </label>
         ))}
       </div>
-      <SaveButton label="Continue" onClick={() => onContinue && onContinue(selected)} />
+      <SaveButton label={saving ? 'Saving...' : 'Continue'} onClick={handleContinue} disabled={saving} />
     </PageShell>
   );
 }
@@ -1176,29 +1340,37 @@ function LanguageSelect({ onBack, onContinue }) {
 /* =====================================================================
    My Reviews
    ===================================================================== */
-const RATING_BREAKDOWN = [
-  { stars: 5, count: '50' },
-  { stars: 4, count: '25' },
-  { stars: 3, count: '20' },
-  { stars: 2, count: '05' },
+const EMPTY_BREAKDOWN = [
+  { stars: 5, count: '00' },
+  { stars: 4, count: '00' },
+  { stars: 3, count: '00' },
+  { stars: 2, count: '00' },
   { stars: 1, count: '00' },
 ];
 
-const REVIEWS = [
-  { id: 1, initials: 'AS', name: 'Abhishek Solanki', project: 'Residential Solar Panel Installation', rating: 4,
-    text: 'Team finished the installation on schedule and the system has been working perfectly since day one.' },
-  { id: 2, initials: 'TV', name: 'Tanvi Verma', project: 'Residential Solar Panel Installation', rating: 4,
-    text: 'Professional work and clear communication throughout. Would recommend for rooftop projects.' },
-  { id: 3, initials: 'DT', name: 'Divyanshu Tripathi', project: 'Residential Solar Panel Installation', rating: 4,
-    text: 'Good quality panels and neat wiring. Minor delay in the start but the result is great.' },
-];
-
 function MyReviews({ onBack }) {
+  const [breakdown, setBreakdown] = useState(EMPTY_BREAKDOWN);
+  const [reviews, setReviews] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    getReviews()
+      .then((data) => {
+        if (!active || !data) return;
+        if (Array.isArray(data.breakdown)) setBreakdown(data.breakdown);
+        if (Array.isArray(data.reviews)) setReviews(data.reviews);
+      })
+      .catch((err) => console.error('Failed to load reviews:', err))
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+
   return (
     <PageShell title="My Reviews" onBack={onBack}>
       <div className="ma-rating-card">
         <p className="ma-rating-title">Our Reviews</p>
-        {RATING_BREAKDOWN.map((r) => (
+        {breakdown.map((r) => (
           <div key={r.stars} className="ma-rating-row">
             <b className="ma-rating-num">{r.stars}</b>
             <Stars value={r.stars} solid />
@@ -1208,7 +1380,9 @@ function MyReviews({ onBack }) {
       </div>
 
       <h3 className="ma-all-title">ALL REVIEWS</h3>
-      {REVIEWS.map((r) => (
+      {loading && <p className="ma-empty">Loading reviews...</p>}
+      {!loading && reviews.length === 0 && <p className="ma-empty">No reviews yet.</p>}
+      {reviews.map((r) => (
         <article key={r.id} className="ma-review">
           <div className="ma-review-top">
             <span className="ma-review-avatar">{r.initials}</span>
@@ -1228,29 +1402,6 @@ function MyReviews({ onBack }) {
 /* =====================================================================
    DLP (Defect Liability Period) requests
    ===================================================================== */
-const dlpBase = {
-  dspId: 'DSP-09397',
-  filed: '14 Oct 2026',
-  project: 'Solar Roof - 5kW',
-  category: 'Rooftop Solar',
-  vendor: 'Greentech Colutions',
-  reasonTitle: 'Not Working Properly',
-  reason: 'The installation was scheduled for 28 Sep but has not been completed. Vendor has not responded to follow-up messages.',
-  evidence: [
-    { name: 'invoice.pdf', size: '2.4 MB', icon: 'clip' },
-    { name: 'site-photo.jpg', size: '1.8 MB', icon: 'image' },
-  ],
-  reviewDate: '16 Oct 2026',
-  expected: '22 Oct 2026',
-  resolvedOn: null,
-};
-
-const INITIAL_DLP = [
-  { ...dlpBase, id: 'r1', status: 'new', title: 'Solar Array - 10 kW', ref: 'ZBE-99201', issue: 'Inverter Charging Issue', timeLeft: '12: 32 Hr Left' },
-  { ...dlpBase, id: 'r2', status: 'progress', title: 'Solar Array - 10 kW', ref: 'ZBE-99202', issue: 'Panel Output Drop', timeLeft: '2 Days Left', dspId: 'DSP-09398', reviewedOn: todayLabel() },
-  { ...dlpBase, id: 'r3', status: 'resolved', title: 'Solar Array - 10 kW', ref: 'ZBE-99203', issue: 'Wiring Fault', resolvedOn: '24 Oct 2026', dspId: 'DSP-09399' },
-];
-
 const DLP_BADGE = {
   new: { label: 'NEW REQUEST', cls: '' },
   progress: { label: 'UNDER REVIEW', cls: 'ma-badge-pending' },
@@ -1272,17 +1423,32 @@ const buildDlpSteps = (r) => [
 ];
 
 function DlpRequests({ onBack, onGoHome, onViewProject, onNeedHelp }) {
-  const [list, setList] = useState(INITIAL_DLP);
+  const [list, setList] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState('new');
   const [activeId, setActiveId] = useState(null);
   const [resolving, setResolving] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [files, setFiles] = useState([]);
   const [note, setNote] = useState('');
   const fileRef = useRef(null);
 
-  const patch = (id, changes) =>
-    setList((l) => l.map((r) => (r.id === id ? { ...r, ...changes } : r)));
+  const loadDlp = useCallback(async () => {
+    try {
+      const data = await getDlpRequests();
+      setList(data?.requests || []);
+    } catch (err) {
+      console.error('Failed to load DLP requests:', err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadDlp();
+  }, [loadDlp]);
+
   const count = (s) => list.filter((r) => r.status === s).length;
   const active = list.find((r) => r.id === activeId);
 
@@ -1292,10 +1458,27 @@ function DlpRequests({ onBack, onGoHome, onViewProject, onNeedHelp }) {
     setNote('');
   };
 
-  const confirmResolve = () => {
-    patch(activeId, { status: 'resolved', resolvedOn: todayLabel(), resolveNote: note });
-    closeResolve();
-    setSuccess(true);
+  const handleMarkReviewed = async (id) => {
+    try {
+      await reviewDlpRequest(id);
+      await loadDlp();
+    } catch (err) {
+      console.error('Failed to mark DLP request reviewed:', err);
+    }
+  };
+
+  const confirmResolve = async () => {
+    try {
+      setSubmitting(true);
+      await resolveDlpRequest(activeId, files, note);
+      await loadDlp();
+      closeResolve();
+      setSuccess(true);
+    } catch (err) {
+      console.error('Failed to resolve DLP request:', err);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleGoHome = () => {
@@ -1317,7 +1500,7 @@ function DlpRequests({ onBack, onGoHome, onViewProject, onNeedHelp }) {
     let footer = null;
     if (active.status === 'new')
       footer = (
-        <button type="button" className="ma-primary-btn ma-resolve" onClick={() => patch(active.id, { status: 'progress', reviewedOn: todayLabel() })}>
+        <button type="button" className="ma-primary-btn ma-resolve" onClick={() => handleMarkReviewed(active.id)}>
           Request Reviewed
         </button>
       );
@@ -1342,7 +1525,7 @@ function DlpRequests({ onBack, onGoHome, onViewProject, onNeedHelp }) {
           reasonHeading="SERVICE REQUEST REASON"
           reasonTitle={active.reasonTitle}
           reason={active.reason}
-          evidence={active.evidence}
+          evidence={active.evidence || []}
           steps={buildDlpSteps(active)}
           footer={footer}
         />
@@ -1377,7 +1560,9 @@ function DlpRequests({ onBack, onGoHome, onViewProject, onNeedHelp }) {
 
             <div className="ma-modal-actions">
               <button type="button" className="ma-outline-btn" onClick={closeResolve}>No</button>
-              <button type="button" className="ma-solid-btn" onClick={confirmResolve}>Yes, Continue</button>
+              <button type="button" className="ma-solid-btn" onClick={confirmResolve} disabled={submitting}>
+                {submitting ? 'Submitting...' : 'Yes, Continue'}
+              </button>
             </div>
           </Modal>
         )}
@@ -1397,13 +1582,14 @@ function DlpRequests({ onBack, onGoHome, onViewProject, onNeedHelp }) {
           ]}
         />
 
-        {items.length === 0 && <p className="ma-empty">No requests here.</p>}
+        {loading && <p className="ma-empty">Loading DLP requests...</p>}
+        {!loading && items.length === 0 && <p className="ma-empty">No requests here.</p>}
 
         {items.map((r) => (
           <article key={r.id} className="ma-bid ma-bid-flat">
             <div className="ma-bid-top">
               <span className={`ma-badge ${DLP_BADGE[r.status].cls}`}>{DLP_BADGE[r.status].label}</span>
-              {r.status === 'new' && (
+              {r.status === 'new' && r.timeLeft && (
                 <span className="ma-time ma-time-amber"><Icon name="clock" /> {r.timeLeft}</span>
               )}
               {r.status === 'progress' && (
@@ -1447,27 +1633,51 @@ function DlpRequests({ onBack, onGoHome, onViewProject, onNeedHelp }) {
 /* =====================================================================
    Help & Support (chat)
    ===================================================================== */
-const nowTime = () =>
-  new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+const formatMsgTime = (dt) =>
+  new Date(dt || Date.now()).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 
-const INITIAL_CHAT = [
-  { id: 1, from: 'me', text: 'Can you share the pricing including installation and warranty?', time: '12:00 PM' },
-  { id: 2, from: 'ai', text: 'Hi Chandra, thank you for selecting us. We can offer you high-efficiency Tier-1 panels.', time: '12:00 PM' },
-];
-
-// onSendMessage(text) -> (optional) Promise<string> : AI ka reply
-function SupportChat({ onBack, onSendMessage }) {
-  const [messages, setMessages] = useState(INITIAL_CHAT);
+function SupportChat({ onBack, onSendMessage, profileData }) {
+  const [messages, setMessages] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [text, setText] = useState('');
   const [error, setError] = useState('');
   const listRef = useRef(null);
   const fileRef = useRef(null);
 
   useEffect(() => {
+    let active = true;
+    getSupportTickets()
+      .then((data) => {
+        if (!active) return;
+        const tickets = data?.tickets || [];
+        const mapped = tickets.map((t) => ({
+          id: `t-${t.id}`,
+          from: 'me',
+          text: t.message,
+          time: formatMsgTime(t.created_at),
+        }));
+        if (mapped.length === 0) {
+          const vendorName = profileData?.company_name || 'Partner';
+          mapped.push({
+            id: 'welcome',
+            from: 'ai',
+            text: `Hi ${vendorName}, how can Zero Bill Energy support you today?`,
+            time: formatMsgTime(),
+          });
+        }
+        setMessages(mapped);
+      })
+      .catch((err) => console.error('Failed to load support messages:', err))
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [profileData?.company_name]);
+
+  useEffect(() => {
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
   }, [messages]);
 
-  const push = (msg) => setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, time: nowTime(), ...msg }]);
+  const push = (msg) =>
+    setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, time: formatMsgTime(), ...msg }]);
 
   const send = async () => {
     const t = text.trim();
@@ -1475,11 +1685,13 @@ function SupportChat({ onBack, onSendMessage }) {
     push({ from: 'me', text: t });
     setText('');
     setError('');
-    if (!onSendMessage) return;
     try {
-      const reply = await onSendMessage(t);
-      if (reply) push({ from: 'ai', text: reply });
-    } catch (err) {
+      await createSupportTicket('Support Chat', t);
+      if (onSendMessage) {
+        const reply = await onSendMessage(t);
+        if (reply) push({ from: 'ai', text: reply });
+      }
+    } catch {
       setError('Message could not be sent. Please try again.');
     }
   };
@@ -1504,6 +1716,7 @@ function SupportChat({ onBack, onSendMessage }) {
     >
       <div className="ma-chat">
         <div className="ma-chat-list" ref={listRef}>
+          {loading && <p className="ma-empty">Loading support messages...</p>}
           {messages.map((m) => (
             <div key={m.id} className={`ma-msg ${m.from}`}>
               <div className="ma-bubble">
@@ -1556,13 +1769,24 @@ const CONTACT_SUBJECTS = [
 function ContactUs({ onBack, onSubmit }) {
   const [subject, setSubject] = useState('');
   const [description, setDescription] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
+  const [error, setError] = useState('');
 
-  const submit = () => {
-    if (onSubmit) onSubmit({ subject, description });
-    setSubject('');
-    setDescription('');
-    setSent(true);
+  const submit = async () => {
+    try {
+      setSubmitting(true);
+      setError('');
+      await createSupportTicket(subject, description.trim());
+      if (onSubmit) onSubmit({ subject, description });
+      setSubject('');
+      setDescription('');
+      setSent(true);
+    } catch (err) {
+      setError(err.message || 'Failed to submit inquiry.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -1572,7 +1796,7 @@ function ContactUs({ onBack, onSubmit }) {
         placeholder="Select Subject"
         options={CONTACT_SUBJECTS}
         value={subject}
-        onChange={(v) => { setSubject(v); setSent(false); }}
+        onChange={(v) => { setSubject(v); setSent(false); setError(''); }}
       />
 
       <label className="ma-label">Description</label>
@@ -1580,18 +1804,19 @@ function ContactUs({ onBack, onSubmit }) {
         className="ma-textarea ma-textarea-lg"
         placeholder="Explain us here..."
         value={description}
-        onChange={(e) => { setDescription(e.target.value); setSent(false); }}
+        onChange={(e) => { setDescription(e.target.value); setSent(false); setError(''); }}
       />
 
+      {error && <p className="ma-error">{error}</p>}
       {sent && <p className="ma-success-note">Thanks! Our team will get back to you soon.</p>}
 
       <button
         type="button"
         className="ma-primary-btn"
-        disabled={!subject || !description.trim()}
+        disabled={submitting || !subject || !description.trim()}
         onClick={submit}
       >
-        Submit
+        {submitting ? 'Submitting...' : 'Submit'}
       </button>
     </PageShell>
   );
@@ -1600,25 +1825,45 @@ function ContactUs({ onBack, onSubmit }) {
 /* =====================================================================
    Legal pages: Terms & Conditions / About Us / Privacy Policy
    ===================================================================== */
-// TODO: real content API / CMS se aayega — abhi placeholder text hai
-const LEGAL_PLACEHOLDER = [
-  'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Fusce aliquam malesuada velit, sit amet ornare purus ullamcorper ac. Sed a ligula non purus fermentum feugiat. Proin posuere turpis quam, ac auctor est convallis et. Maecenas eleifend felis ligula, non suscipit arcu pellentesque cursus.',
-  'Duis risus sapien, placerat eu maximus sed, gravida in mi. Nullam suscipit leo non enim imperdiet aliquam. Sed cursus, dui auctor tempus sagittis, ipsum leo sagittis velit, at fermentum velit orci in risus. Praesent viverra egestas tempus.',
-  'Aliquam erat volutpat. Nullam mollis pellentesque semper. Nullam ac ligula nunc. Suspendisse potenti. Sed mollis sem sit amet sapien varius porta. Aliquam in blandit quam. Cras eleifend turpis vel enim fermentum maximus.',
-];
-
-const LEGAL_PAGES = {
-  terms: { title: 'Terms & Conditions', paragraphs: LEGAL_PLACEHOLDER },
-  about: { title: 'About Us', paragraphs: LEGAL_PLACEHOLDER },
-  privacy: { title: 'Privacy Policy', paragraphs: LEGAL_PLACEHOLDER },
+const LEGAL_TITLES = {
+  terms: 'Terms & Conditions',
+  about: 'About Us',
+  privacy: 'Privacy Policy',
 };
 
 function LegalPage({ kind, onBack }) {
-  const page = LEGAL_PAGES[kind];
+  const [title, setTitle] = useState(LEGAL_TITLES[kind] || 'Information');
+  const [paragraphs, setParagraphs] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    getPage(kind)
+      .then((data) => {
+        if (!active) return;
+        if (data?.title) setTitle(data.title);
+        if (data?.body) {
+          setParagraphs(data.body.split(/\n\s*\n/).filter(Boolean));
+        } else {
+          setParagraphs([]);
+        }
+      })
+      .catch(() => {
+        if (active) setParagraphs([]);
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [kind]);
+
   return (
-    <PageShell title={page.title} onBack={onBack}>
+    <PageShell title={title} onBack={onBack}>
       <div className="ma-legal">
-        {page.paragraphs.map((p, i) => (
+        {loading && <p className="ma-empty">Loading...</p>}
+        {!loading && paragraphs.length === 0 && (
+          <p className="ma-empty">Content not configured yet.</p>
+        )}
+        {paragraphs.map((p, i) => (
           <p key={i}>{p}</p>
         ))}
       </div>
@@ -1629,23 +1874,12 @@ function LegalPage({ kind, onBack }) {
 /* =====================================================================
    My Revenue
    ===================================================================== */
-const formatINR = (n) => `₹${new Intl.NumberFormat('en-IN').format(n)}`;
+const formatINR = (n) => `₹${new Intl.NumberFormat('en-IN').format(n || 0)}`;
 
-const MONTH_TXNS = [
-  { id: 'm1', title: 'Rooftop Solar', date: '17 Aug', ts: 4, ref: 'ZBE-99201', amount: 187000 },
-  { id: 'm2', title: 'Rooftop Solar', date: '17 Aug', ts: 3, ref: 'ZBE-99201', amount: 187000 },
-  { id: 'm3', title: 'Rooftop Solar', date: '17 Aug', ts: 2, ref: 'ZBE-99201', amount: 187000 },
-  { id: 'm4', title: 'Rooftop Solar', date: '17 Aug', ts: 1, ref: 'ZBE-99201', amount: 187000 },
-];
-const LAST_TXNS = [
-  { id: 'l1', title: 'Wind Turbine', date: '26 Jul', ts: -1, ref: 'ZBE-99105', amount: 240000 },
-  { id: 'l2', title: 'Rooftop Solar', date: '11 Jul', ts: -2, ref: 'ZBE-99106', amount: 150000 },
-];
-
-const REVENUE = {
-  month: { label: 'THIS MONTH', balance: 1245000, txns: MONTH_TXNS },
-  last: { label: 'LAST MONTH', balance: 860000, txns: LAST_TXNS },
-  year: { label: 'THIS YEAR', balance: 9640000, txns: [...MONTH_TXNS, ...LAST_TXNS] },
+const EMPTY_REVENUE = {
+  month: { label: 'THIS MONTH', balance: 0, txns: [] },
+  last: { label: 'LAST MONTH', balance: 0, txns: [] },
+  year: { label: 'THIS YEAR', balance: 0, txns: [] },
 };
 
 const SORT_OPTIONS = [
@@ -1656,12 +1890,45 @@ const SORT_OPTIONS = [
 ];
 
 function MyRevenue({ onBack }) {
+  const [revenue, setRevenue] = useState(EMPTY_REVENUE);
+  const [summary, setSummary] = useState(null);
+  const [tab, setTab] = useState('transactions');
+  const [loading, setLoading] = useState(true);
   const [period, setPeriod] = useState('month');
   const [sort, setSort] = useState('newest');
   const [filterOpen, setFilterOpen] = useState(false);
   const [periodOpen, setPeriodOpen] = useState(false);
+  const [confirmingId, setConfirmingId] = useState(null);
+  const [actionMsg, setActionMsg] = useState({ type: '', text: '' });
   const filterRef = useRef(null);
   const periodRef = useRef(null);
+
+  const loadData = useCallback(async () => {
+    try {
+      const [revData, sumData] = await Promise.all([
+        getRevenue().catch(() => null),
+        getVendorPaymentSummary().catch(() => null),
+      ]);
+      if (revData) {
+        setRevenue({
+          month: revData.month || EMPTY_REVENUE.month,
+          last: revData.last || EMPTY_REVENUE.last,
+          year: revData.year || EMPTY_REVENUE.year,
+        });
+      }
+      if (sumData) {
+        setSummary(sumData);
+      }
+    } catch (err) {
+      console.error('Failed to load revenue:', err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   useEffect(() => {
     const handleOutside = (e) => {
@@ -1672,20 +1939,38 @@ function MyRevenue({ onBack }) {
     return () => document.removeEventListener('mousedown', handleOutside);
   }, []);
 
-  const data = REVENUE[period];
-  const txns = [...data.txns].sort((a, b) => {
+  const handleConfirmReceipt = async (settlementId) => {
+    try {
+      setConfirmingId(settlementId);
+      setActionMsg({ type: '', text: '' });
+      await confirmVendorSettlement(settlementId);
+      await loadData();
+      setActionMsg({ type: 'success', text: 'Settlement payment receipt confirmed.' });
+    } catch (err) {
+      setActionMsg({ type: 'error', text: err.message || 'Failed to confirm receipt.' });
+    } finally {
+      setConfirmingId(null);
+    }
+  };
+
+  const data = revenue[period] || EMPTY_REVENUE.month;
+  const txns = [...(data.txns || [])].sort((a, b) => {
     if (sort === 'oldest') return a.ts - b.ts;
     if (sort === 'high') return b.amount - a.amount;
     if (sort === 'low') return a.amount - b.amount;
     return b.ts - a.ts;
   });
 
+  const settlements = summary?.settlements || [];
+  const invoices = summary?.invoices || [];
+  const customerPayments = summary?.customerPayments || [];
+
   return (
-    <PageShell title="My Revenue" onBack={onBack}>
+    <PageShell title="My Revenue & Wallet" onBack={onBack}>
       <section className="ma-balance">
         <div className="ma-balance-top">
           <span className="ma-balance-label">
-            <Icon name="wallet" /> REVENUE BALANCE
+            <Icon name="wallet" /> WALLET BALANCE
           </span>
 
           <div className="ma-period" ref={periodRef}>
@@ -1700,7 +1985,7 @@ function MyRevenue({ onBack }) {
             </button>
             {periodOpen && (
               <div className="ma-kebab-menu ma-period-menu">
-                {Object.entries(REVENUE).map(([key, p]) => (
+                {Object.entries(revenue).map(([key, p]) => (
                   <button
                     key={key}
                     type="button"
@@ -1714,52 +1999,247 @@ function MyRevenue({ onBack }) {
             )}
           </div>
         </div>
-        <p className="ma-balance-amount">{formatINR(data.balance)}</p>
+        <p className="ma-balance-amount">
+          {formatINR(summary ? summary.walletBalance : data.balance)}
+        </p>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+            gap: '8px',
+            marginTop: '12px',
+            paddingTop: '12px',
+            borderTop: '1px solid rgba(255,255,255,0.2)',
+            fontSize: '12px',
+          }}
+        >
+          <div>
+            <div style={{ opacity: 0.8 }}>Pending Release</div>
+            <strong>{formatINR(summary?.pendingBalance || 0)}</strong>
+          </div>
+          <div>
+            <div style={{ opacity: 0.8 }}>Released Total</div>
+            <strong>{formatINR(summary?.totalReleased || 0)}</strong>
+          </div>
+          <div>
+            <div style={{ opacity: 0.8 }}>Platform Fees</div>
+            <strong>{formatINR(summary?.totalPlatformFees || 0)}</strong>
+          </div>
+        </div>
       </section>
 
-      <div className="ma-txn-head">
-        <h3 className="ma-txn-title">ALL TRANSACTIONS</h3>
-        <div className="ma-filter" ref={filterRef}>
-          <button type="button" className="ma-filter-btn" onClick={() => setFilterOpen((o) => !o)}>
-            <Icon name="filter" /> FILTER
-          </button>
-          {filterOpen && (
-            <div className="ma-kebab-menu">
-              {SORT_OPTIONS.map((o) => (
-                <button
-                  key={o.key}
-                  type="button"
-                  className={`ma-kebab-item ${sort === o.key ? 'selected' : ''}`}
-                  onClick={() => { setSort(o.key); setFilterOpen(false); }}
-                >
-                  {o.label}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+      {actionMsg.text && (
+        <p className={actionMsg.type === 'error' ? 'ma-error' : 'ma-success-note'}>{actionMsg.text}</p>
+      )}
 
-      {txns.length === 0 && <p className="ma-empty">No transactions yet.</p>}
-      <ul className="ma-txn-list">
-        {txns.map((t) => (
-          <li key={t.id} className="ma-txn">
-            <div className="ma-txn-text">
-              <b>{t.title}</b>
-              <small>{t.date} • ID: {t.ref}</small>
+      <Tabs
+        active={tab}
+        onChange={setTab}
+        tabs={[
+          { key: 'transactions', label: 'Wallet Ledger', count: txns.length },
+          { key: 'settlements', label: 'Settlements', count: settlements.length },
+          { key: 'invoices', label: 'Invoices & Receipts', count: invoices.length + customerPayments.length },
+        ]}
+      />
+
+      {tab === 'transactions' && (
+        <>
+          <div className="ma-txn-head">
+            <h3 className="ma-txn-title">WALLET TRANSACTIONS ({data.label})</h3>
+            <div className="ma-filter" ref={filterRef}>
+              <button type="button" className="ma-filter-btn" onClick={() => setFilterOpen((o) => !o)}>
+                <Icon name="filter" /> FILTER
+              </button>
+              {filterOpen && (
+                <div className="ma-kebab-menu">
+                  {SORT_OPTIONS.map((o) => (
+                    <button
+                      key={o.key}
+                      type="button"
+                      className={`ma-kebab-item ${sort === o.key ? 'selected' : ''}`}
+                      onClick={() => { setSort(o.key); setFilterOpen(false); }}
+                    >
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
-            <b className="ma-txn-amount">{formatINR(t.amount)}</b>
-          </li>
-        ))}
-      </ul>
+          </div>
+
+          {loading && <p className="ma-empty">Loading transactions...</p>}
+          {!loading && txns.length === 0 && <p className="ma-empty">No wallet transactions in this period yet.</p>}
+          <ul className="ma-txn-list">
+            {txns.map((t) => (
+              <li key={t.id} className="ma-txn">
+                <div className="ma-txn-text">
+                  <b>{t.title}</b>
+                  <small>{t.date} • ID: {t.ref} • {t.direction === 'debit' ? 'Debit' : 'Credit'}</small>
+                </div>
+                <b className="ma-txn-amount" style={{ color: t.direction === 'debit' ? '#dc2626' : undefined }}>
+                  {t.direction === 'debit' ? '-' : '+'}{formatINR(t.amount)}
+                </b>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {tab === 'settlements' && (
+        <>
+          {loading && <p className="ma-empty">Loading settlements...</p>}
+          {!loading && settlements.length === 0 && <p className="ma-empty">No settlements recorded yet.</p>}
+          <ul className="ma-txn-list">
+            {settlements.map((s) => (
+              <li key={s.id} className="ma-txn" style={{ alignItems: 'flex-start', flexWrap: 'wrap', gap: '8px' }}>
+                <div className="ma-txn-text" style={{ flex: 1, minWidth: '200px' }}>
+                  <b>{s.projectCode} · {s.projectTitle}</b>
+                  <small style={{ display: 'block', marginTop: '2px' }}>
+                    Gross: {formatINR(s.grossAmount)} · Platform Fee: -{formatINR(s.platformFee)} · Net: {formatINR(s.netAmount)}
+                  </small>
+                  <small style={{ display: 'block', marginTop: '2px' }}>
+                    Status: <strong style={{ color: s.status === 'released' ? '#007E3E' : '#B45309' }}>{s.status.toUpperCase()}</strong>
+                    {s.payoutReference ? ` • Ref: ${s.payoutReference}` : ''}
+                    {s.vendorConfirmedAt ? ` • Confirmed ${new Date(s.vendorConfirmedAt).toLocaleDateString('en-IN')}` : ''}
+                  </small>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '6px' }}>
+                  <b className="ma-txn-amount">{formatINR(s.netAmount)}</b>
+                  {s.status === 'released' && !s.vendorConfirmedAt && (
+                    <button
+                      type="button"
+                      className="ma-solid-btn"
+                      style={{ padding: '5px 10px', fontSize: '11px' }}
+                      disabled={confirmingId === s.id}
+                      onClick={() => handleConfirmReceipt(s.id)}
+                    >
+                      {confirmingId === s.id ? 'Confirming...' : 'Confirm Receipt'}
+                    </button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {tab === 'invoices' && (
+        <>
+          {loading && <p className="ma-empty">Loading invoices...</p>}
+          {!loading && invoices.length === 0 && customerPayments.length === 0 && (
+            <p className="ma-empty">No invoices or customer receipts yet.</p>
+          )}
+          {customerPayments.length > 0 && (
+            <>
+              <h3 className="ma-txn-title" style={{ marginTop: '8px' }}>CUSTOMER PAYMENTS RECEIVED BY ZBE</h3>
+              <ul className="ma-txn-list">
+                {customerPayments.map((cp) => (
+                  <li key={`cp-${cp.id}`} className="ma-txn">
+                    <div className="ma-txn-text">
+                      <b>{cp.projectCode} · {cp.milestoneTitle || cp.projectTitle}</b>
+                      <small>
+                        {new Date(cp.createdAt).toLocaleDateString('en-IN')} • {String(cp.method).toUpperCase()} • {cp.status}
+                      </small>
+                    </div>
+                    <b className="ma-txn-amount">{formatINR(cp.amount)}</b>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {invoices.length > 0 && (
+            <>
+              <h3 className="ma-txn-title" style={{ marginTop: '14px' }}>INVOICES &amp; STATEMENTS</h3>
+              <ul className="ma-txn-list">
+                {invoices.map((inv) => (
+                  <li key={`inv-${inv.id}`} className="ma-txn">
+                    <div className="ma-txn-text">
+                      <b>{inv.invoiceNo} ({inv.invoiceType.replace(/_/g, ' ')})</b>
+                      <small>
+                        {inv.projectCode || 'Platform'} • {new Date(inv.issuedAt).toLocaleDateString('en-IN')} • {formatINR(inv.total)}
+                      </small>
+                    </div>
+                    <button
+                      type="button"
+                      className="ma-outline-btn"
+                      style={{ padding: '6px 12px', fontSize: '12px' }}
+                      onClick={() => downloadInvoicePdf(inv.id, `${inv.invoiceNo}.pdf`)}
+                    >
+                      PDF
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </>
+      )}
     </PageShell>
   );
 }
 
+/* ---------- KYC Status Banner ---------- */
+function KycStatusBanner({ profileData, onOpenKyc }) {
+  const status = profileData?.kyc_status;
+  if (!status || status === 'approved') return null;
+
+  const isWarn = status === 'rejected' || status === 'correction_requested' || status === 'suspended';
+  const remarks = profileData?.kyc_remarks;
+
+  let text = '';
+  if (status === 'draft') text = '⚠️ Please complete your vendor profile and submit KYC documents.';
+  else if (status === 'submitted') text = '⏳ Your KYC is under review. You will be notified once verified.';
+  else if (status === 'under_review') text = '⏳ Your KYC is under review. Expected review time: 24-48 hours.';
+  else if (status === 'correction_requested') text = `❌ KYC corrections required: ${remarks || 'Please check your documents'}`;
+  else if (status === 'rejected') text = `❌ KYC rejected: ${remarks || 'Please contact support'}`;
+  else if (status === 'suspended') text = '🚫 Your vendor account is suspended. Please contact support.';
+
+  if (!text) return null;
+
+  return (
+    <div
+      style={{
+        backgroundColor: isWarn ? '#fff3cd' : '#d1ecf1',
+        color: isWarn ? '#856404' : '#0c5460',
+        border: `1px solid ${isWarn ? '#ffe69c' : '#bee5eb'}`,
+        borderRadius: '12px',
+        padding: '12px 16px',
+        fontSize: '13px',
+        fontWeight: '600',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '12px',
+        flexWrap: 'wrap',
+      }}
+    >
+      <span>{text}</span>
+      {(status === 'draft' || status === 'correction_requested') && onOpenKyc && (
+        <button
+          type="button"
+          onClick={onOpenKyc}
+          style={{
+            padding: '5px 12px',
+            backgroundColor: '#007E3E',
+            color: '#fff',
+            border: 'none',
+            borderRadius: '8px',
+            cursor: 'pointer',
+            fontSize: '12px',
+            fontWeight: '600',
+          }}
+        >
+          Complete KYC
+        </button>
+      )}
+    </div>
+  );
+}
+
 /* ---------- Main: My Account ---------- */
-// onItemClick(key): jo pages abhi nahi bane (revenue, bank, kyc, dlp, reviews, language, support, legal)
-// onSwitchToCustomer / onLogout: parent handle karega
 export default function VendorMyAccount({
+  initialView = 'menu',
+  onClearInitialView,
   onItemClick,
   onSwitchToCustomer,
   onLogout,
@@ -1775,42 +2255,61 @@ export default function VendorMyAccount({
   onGoHome,
   onSubmitContact,
   onSendMessage,
+  onProfileUpdated: onParentProfileUpdated,
 }) {
-  const [view, setView] = useState('menu'); // menu | edit-profile | company | saved-bids | disputes | dispute-details
-  const [disputes, setDisputes] = useState(INITIAL_DISPUTES);
-  const [activeDispute, setActiveDispute] = useState(null);
-  const [vendorUser, setVendorUser] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('user') || '{}'); } catch { return {}; }
-  });
+  const [view, setView] = useState(initialView || 'menu');
 
   useEffect(() => {
-    const syncUser = () => {
-      try { setVendorUser(JSON.parse(localStorage.getItem('user') || '{}')); } catch {}
-    };
-    window.addEventListener('storage', syncUser);
-    window.addEventListener('userProfileUpdated', syncUser);
+    if (initialView && initialView !== 'menu') {
+      setView(initialView);
+      onClearInitialView?.();
+    }
+  }, [initialView, onClearInitialView]);
+  const [disputes, setDisputes] = useState([]);
+  const [activeDispute, setActiveDispute] = useState(null);
+  const [profileData, setProfileData] = useState(null);
+  const [loading, setLoading] = useState(false);
 
-    authApi.getMe().then((res) => {
-      if (res?.data?.user) {
-        setVendorUser(res.data.user);
-        const local = JSON.parse(localStorage.getItem('user') || '{}');
-        localStorage.setItem('user', JSON.stringify({ ...local, ...res.data.user }));
+  const parentUpdatedRef = useRef(onParentProfileUpdated);
+  useEffect(() => {
+    parentUpdatedRef.current = onParentProfileUpdated;
+  }, [onParentProfileUpdated]);
+
+  const fetchProfile = useCallback(async (notifyParent = false) => {
+    try {
+      setLoading(true);
+      const data = await getProfile();
+      setProfileData(data);
+      if (notifyParent && parentUpdatedRef.current) {
+        parentUpdatedRef.current(data);
       }
-    }).catch(console.error);
-
-    return () => {
-      window.removeEventListener('storage', syncUser);
-      window.removeEventListener('userProfileUpdated', syncUser);
-    };
+    } catch (err) {
+      console.error('Failed to load vendor profile:', err);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const getInitials = (u) => {
-    const name = u?.company_name || u?.full_name || '';
-    if (!name) return 'VB';
-    const parts = name.trim().split(' ');
-    if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-    return name.slice(0, 2).toUpperCase();
-  };
+  const reloadProfile = useCallback(() => fetchProfile(true), [fetchProfile]);
+
+  const loadDisputes = useCallback(async () => {
+    try {
+      const data = await getDisputes();
+      setDisputes(data?.disputes || []);
+    } catch (err) {
+      console.error('Failed to load disputes:', err);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchProfile(false);
+  }, [fetchProfile]);
+
+  useEffect(() => {
+    if (view === 'disputes') {
+      loadDisputes();
+    }
+  }, [view, loadDisputes]);
 
   const toMenu = () => setView('menu');
 
@@ -1841,31 +2340,53 @@ export default function VendorMyAccount({
     }
   };
 
-  const resolveDispute = (id) => {
-    const today = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-    setDisputes((list) =>
-      list.map((d) => (d.id === id ? { ...d, status: 'closed', resolvedOn: today } : d))
-    );
-    setView('disputes');
+  const resolveDispute = async (id) => {
+    try {
+      await resolveDisputeApi(id);
+      await loadDisputes();
+      setView('disputes');
+    } catch (err) {
+      console.error('Failed to resolve dispute:', err);
+    }
   };
 
-  if (view === 'revenue') return <MyRevenue onBack={toMenu} />;
-  if (view === 'support') return <SupportChat onBack={toMenu} onSendMessage={onSendMessage} />;
-  if (view === 'contact') return <ContactUs onBack={toMenu} onSubmit={onSubmitContact} />;
-  if (view === 'terms' || view === 'about' || view === 'privacy')
-    return <LegalPage kind={view} onBack={toMenu} />;
-  if (view === 'bank') return <BankAccounts onBack={toMenu} onChange={onBankChange} />;
-  if (view === 'kyc') return <KycDocuments onBack={toMenu} onSave={onSaveKyc} />;
-  if (view === 'language')
-    return (
+  const kycBanner = (
+    <KycStatusBanner
+      profileData={profileData}
+      onOpenKyc={view !== 'kyc' ? () => setView('kyc') : undefined}
+    />
+  );
+
+  let pageContent = null;
+  if (view === 'revenue') pageContent = <MyRevenue onBack={toMenu} />;
+  else if (view === 'support')
+    pageContent = <SupportChat onBack={toMenu} onSendMessage={onSendMessage} profileData={profileData} />;
+  else if (view === 'contact') pageContent = <ContactUs onBack={toMenu} onSubmit={onSubmitContact} />;
+  else if (view === 'terms' || view === 'about' || view === 'privacy')
+    pageContent = <LegalPage kind={view} onBack={toMenu} />;
+  else if (view === 'bank')
+    pageContent = <BankAccounts onBack={toMenu} onChange={onBankChange} onProfileUpdated={reloadProfile} />;
+  else if (view === 'kyc')
+    pageContent = (
+      <KycDocuments
+        onBack={toMenu}
+        onSave={onSaveKyc}
+        profileData={profileData}
+        onProfileUpdated={reloadProfile}
+      />
+    );
+  else if (view === 'language')
+    pageContent = (
       <LanguageSelect
         onBack={toMenu}
+        profileData={profileData}
+        onProfileUpdated={reloadProfile}
         onContinue={(code) => { if (onLanguageChange) onLanguageChange(code); toMenu(); }}
       />
     );
-  if (view === 'reviews') return <MyReviews onBack={toMenu} />;
-  if (view === 'dlp')
-    return (
+  else if (view === 'reviews') pageContent = <MyReviews onBack={toMenu} />;
+  else if (view === 'dlp')
+    pageContent = (
       <DlpRequests
         onBack={toMenu}
         onGoHome={onGoHome}
@@ -1873,22 +2394,38 @@ export default function VendorMyAccount({
         onNeedHelp={onNeedHelp}
       />
     );
-  if (view === 'edit-profile') return <EditProfile onBack={toMenu} onSave={onSaveProfile} />;
-  if (view === 'company') return <CompanyInfo onBack={toMenu} onSave={onSaveCompany} />;
-  if (view === 'saved-bids')
-    return <SavedBids onBack={toMenu} onSubmitBid={onSubmitBid} onViewDetails={onViewBidDetails} />;
-  if (view === 'disputes')
-    return (
+  else if (view === 'edit-profile')
+    pageContent = (
+      <EditProfile
+        onBack={toMenu}
+        onSave={onSaveProfile}
+        profileData={profileData}
+        onProfileUpdated={reloadProfile}
+      />
+    );
+  else if (view === 'company')
+    pageContent = (
+      <CompanyInfo
+        onBack={toMenu}
+        onSave={onSaveCompany}
+        profileData={profileData}
+        onProfileUpdated={reloadProfile}
+      />
+    );
+  else if (view === 'saved-bids')
+    pageContent = <SavedBids onBack={toMenu} onSubmitBid={onSubmitBid} onViewDetails={onViewBidDetails} />;
+  else if (view === 'disputes')
+    pageContent = (
       <Disputes
         disputes={disputes}
         onBack={toMenu}
         onOpen={(id) => { setActiveDispute(id); setView('dispute-details'); }}
       />
     );
-  if (view === 'dispute-details') {
+  else if (view === 'dispute-details') {
     const d = disputes.find((x) => x.id === activeDispute);
     if (d)
-      return (
+      pageContent = (
         <DisputeDetails
           dispute={d}
           onBack={() => setView('disputes')}
@@ -1898,75 +2435,23 @@ export default function VendorMyAccount({
       );
   }
 
+  if (pageContent) {
+    return (
+      <div className="ma-wrap">
+        {kycBanner}
+        {pageContent}
+      </div>
+    );
+  }
+
   return (
     <div className="ma-wrap">
       <section className="ma-card ma-outer">
         <h1 className="ma-heading ma-heading-in-card">My Account</h1>
-
-        {/* Dynamic Vendor Profile Summary Card */}
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '14px',
-          padding: '16px',
-          background: 'var(--primary-50, #f0fdf4)',
-          borderRadius: '12px',
-          marginBottom: '20px',
-          cursor: 'pointer',
-          border: '1px solid #bbf7d0'
-        }} onClick={() => setView('company')}>
-          <div style={{
-            width: '56px',
-            height: '56px',
-            borderRadius: '50%',
-            backgroundColor: '#16a34a',
-            color: '#fff',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '20px',
-            fontWeight: '700',
-            overflow: 'hidden',
-            flexShrink: 0
-          }}>
-            {vendorUser.avatar_url ? (
-              <img src={vendorUser.avatar_url} alt="Profile" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-            ) : (
-              getInitials(vendorUser)
-            )}
-          </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <h3 style={{ margin: '0 0 4px 0', fontSize: '18px', fontWeight: '700', color: '#111827', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
-              {vendorUser.company_name || vendorUser.full_name || 'Vendor Partner'}
-            </h3>
-            <p style={{ margin: '0 0 4px 0', fontSize: '14px', color: '#4b5563' }}>
-              {vendorUser.phone_number ? (vendorUser.phone_number.startsWith('+') ? vendorUser.phone_number : `+91 ${vendorUser.phone_number}`) : ''}
-              {vendorUser.email ? ` • ${vendorUser.email}` : ''}
-            </p>
-            <span style={{
-              display: 'inline-block',
-              fontSize: '11px',
-              fontWeight: '600',
-              padding: '2px 8px',
-              backgroundColor: '#dcfce7',
-              color: '#15803d',
-              borderRadius: '999px',
-              textTransform: 'uppercase'
-            }}>
-              {vendorUser.role === 'vendor' ? 'Verified Vendor' : 'Partner'}
-            </span>
-          </div>
-          <button type="button" style={{
-            border: 'none',
-            background: 'none',
-            color: '#16a34a',
-            fontWeight: '600',
-            fontSize: '14px',
-            cursor: 'pointer'
-          }}>
-            Edit →
-          </button>
-        </div>
+        {kycBanner}
+        {loading && !profileData && (
+          <p className="ma-empty" style={{ padding: '8px 0' }}>Loading account...</p>
+        )}
 
         <MenuList title="ACCOUNT & PREFERENCES" items={ACCOUNT_ITEMS} onItem={handleItem} />
 

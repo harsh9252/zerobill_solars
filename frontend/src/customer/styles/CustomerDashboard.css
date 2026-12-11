@@ -4664,6 +4664,8 @@ html, body {
   align-items: center;
   margin-bottom: 16px;
   text-align: left;
+  position: relative;
+  overflow: visible;
 }
 
 .verified-badge {
@@ -4688,6 +4690,7 @@ html, body {
 
 .sort-dropdown {
   position: relative;
+  z-index: 10;
 }
 
 .sort-btn {

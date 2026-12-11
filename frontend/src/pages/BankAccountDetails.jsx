@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import '../styles/BankAccountDetails.css';
 import leafLogo from '../assets/leaf.png';
-import { userApi } from '../services/api';
 
 export default function BankAccountDetails({ onNext, onBack, phoneNumber }) {
   const [formData, setFormData] = useState({
@@ -12,7 +11,6 @@ export default function BankAccountDetails({ onNext, onBack, phoneNumber }) {
   });
 
   const [errors, setErrors] = useState({});
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -68,21 +66,20 @@ export default function BankAccountDetails({ onNext, onBack, phoneNumber }) {
     }
 
     try {
-      setIsSubmitting(true);
-      await userApi.saveBankAccount({
-        bankAccountNumber: formData.bankAccountNumber,
-        accountHolderName: formData.accountHolderName,
-        ifscCode: formData.ifscCode,
+      const { updateBankAccount } = await import('../api/vendor.js');
+      await updateBankAccount({
+        accountNumber: formData.bankAccountNumber,
+        accountHolder: formData.accountHolderName,
+        ifsc: formData.ifscCode,
         bankName: formData.bankName
       });
-      console.log('Bank details saved to database:', formData);
-    } catch (err) {
-      console.error('Failed to save bank details:', err);
-    } finally {
-      setIsSubmitting(false);
+      
+      console.log('Bank details submitted:', formData);
       if (onNext) {
         onNext(formData);
       }
+    } catch (err) {
+      setErrors({ general: err.message || 'Failed to save bank details' });
     }
   };
 

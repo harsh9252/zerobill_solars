@@ -1,34 +1,47 @@
 import mysql from 'mysql2/promise';
-import dotenv from 'dotenv';
+import { env } from './env.js';
 
-dotenv.config();
-
-// Create connection pool
-const pool = mysql.createPool({
-  host: process.env.DB_HOST || 'localhost',
-  port: parseInt(process.env.DB_PORT || '3306', 10),
-  user: process.env.DB_USER || 'root',
-  password: process.env.DB_PASSWORD || '',
-  database: process.env.DB_NAME || 'zerobill_solar',
+export const pool = mysql.createPool({
+  ...env.db,
   waitForConnections: true,
   connectionLimit: 10,
-  queueLimit: 0,
-  enableKeepAlive: true,
-  keepAliveInitialDelay: 0
+  charset: 'utf8mb4',
+  decimalNumbers: true, // DECIMAL columns come back as numbers, not strings
+  timezone: 'Z',
+  ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: true },
 });
 
-// Test connection and auto-initialize tables if needed
-export const testConnection = async () => {
-  try {
-    const connection = await pool.getConnection();
-    console.log('✅ Connected to MySQL database successfully.');
-    connection.release();
-    return true;
-  } catch (error) {
-    console.warn('⚠️ MySQL connection warning:', error.message);
-    console.warn('Please ensure MySQL service is running and credentials in .env are correct.');
-    return false;
-  }
-};
+/** Parameterised query. Always pass values via `params` - never build SQL strings. */
+export async function query(sql, params = []) {
+  const [rows] = await pool.query(sql, params);
+  return rows;
+}
 
-export default pool;
+export async function queryOne(sql, params = []) {
+  const rows = await query(sql, params);
+  return rows[0] || null;
+}
+
+/**
+ * Run `fn(conn)` inside one DB transaction. Commits on success, rolls back on throw.
+ * Use for finalize, payments, settlements (anything touching money or multiple tables).
+ */
+export async function withTransaction(fn) {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const result = await fn(conn);
+    await conn.commit();
+    return result;
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+}
+
+export async function pingDb() {
+  await pool.query('SELECT 1');
+  return true;
+}

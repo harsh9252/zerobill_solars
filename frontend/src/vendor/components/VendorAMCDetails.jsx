@@ -1,8 +1,18 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import CustomDropdown from '../../components/CustomDropdown'; // shared dropdown
 import '../styles/VendorProjectDetails.css'; // shared vpd- styles (header, cards, modals, success)
 import '../styles/VendorAMCDetails.css'; // amc- styles
 import '../styles/VendorResponsive.css';
+import {
+  getAmcSubscriptionDetail,
+  vendorScheduleAmcVisit,
+  vendorCompleteAmcVisit,
+  downloadAmcVisitReport,
+  getAmcFileUrl,
+} from '../../api/amc.js';
+import { createSupportTicket } from '../../api/vendor.js';
+import { fetchAuthorizedFileUrl } from '../../api/client.js';
+
 /* ---------- Icons ---------- */
 const Svg = ({ children, fill = 'none' }) => (
   <svg viewBox="0 0 24 24" fill={fill} xmlns="http://www.w3.org/2000/svg">{children}</svg>
@@ -84,73 +94,40 @@ const HomeIcon = () => (
   </Svg>
 );
 
-/* ---------- Data (API se aayega) ---------- */
-const amcDefault = {
-  code: 'AMC-2025-0042',
-  monthly: 4000,
-  termMonths: 12,
-  visitsPerYear: 7,
-  visitsTotal: 6, // "x/6 VISIT COMPLETED" pill
-  paymentsReceived: 0,
-  paymentsTotal: 6,
-  coverage: 'AC, Deep Cleaning, Filters',
-  contract: { months: '12 Months', range: 'June 1, 2025 - May 31, 2026' },
-  location: { title: 'Cape Town, Western Cape', sub: 'Atlantic Seaboard Region' },
-  size: { title: '3 kWp System Capacity', sub: 'Suitable for medium-sized homes' },
-  specs: [
-    { id: 1, icon: 'sun', title: 'Solar Panels', sub: 'Generate clean electricity from sunlight' },
-    { id: 2, icon: 'home', title: 'Residential Property', sub: 'Single family household setup' },
-  ],
-};
-
-const blankVisit = (n) => ({
-  id: n, status: 'pending', by: 'you', date: '', scheduledFor: '',
-  notes: '', nextLabel: '', nextIn: '',
-});
-const visitsDefault = [1, 2, 3, 4].map(blankVisit);
-
-// Completed AMC: saari visits done (API se aayega)
-const visitsCompleted = [
-  { ...blankVisit(1), status: 'done', by: 'you', date: '12 Aug',
-    notes: 'Worked upon Air system of new fitted collar system.',
-    nextLabel: '23 September, 2026', nextIn: 'Next Visit in 15 Days.' },
-  { ...blankVisit(2), status: 'done', by: 'client', date: '18 Aug', notes: 'Filters cleaned and coverage checked.' },
-  { ...blankVisit(3), status: 'done', by: 'you', date: '26 Aug', notes: 'Deep cleaning of indoor unit completed.' },
-  { ...blankVisit(4), status: 'done', by: 'client', date: '31 Aug', notes: 'Final inspection and service report shared.' },
-];
-
-// src khali ho to placeholder dikhega. type 'receipt' = pehla document
-const docs = [{ id: 1, type: 'receipt', src: '' }, { id: 2, src: '' }, { id: 3, src: '' }];
-const moreDocs = 4; // main page
-const moreDocsVisit = 6; // visit details page
-
-const customerDefault = { name: 'Akash Sangwan', since: 2018, avatar: '' };
-
-const visitReasons = ['Routine Service', 'AC Not Cooling', 'Deep Cleaning', 'Filter Replacement', 'Other'];
+const visitReasons = ['Routine Maintenance', 'Panel Cleaning', 'Inverter Check', 'Performance Issue', 'Other'];
 const reportReasons = ['Incorrect Details', 'Suspicious Activity', 'Inappropriate Content', 'Other'];
 
 const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MAX_FILE = 10 * 1024 * 1024; // 10MB
 
-const fmt = (n) => `₹${Math.round(n).toLocaleString('en-IN')}`;
+const fmt = (n) => `₹${Math.round(Number(n || 0)).toLocaleString('en-IN')}`;
 const ordinal = (n) => {
   const s = ['th', 'st', 'nd', 'rd'];
   const v = n % 100;
   return `${n}${s[(v - 20) % 10] || s[v] || s[0]}`;
 };
-const fmtDone = (d) => `${d.getDate()} ${MONTHS[d.getMonth()]}`;
-const fmtScheduled = (ddmmyyyy) => {
-  const [d, m] = ddmmyyyy.split('/');
-  const mi = Number(m) - 1;
-  return MONTHS[mi] ? `${Number(d)} ${MONTHS[mi].toUpperCase()}` : ddmmyyyy;
+const fmtDone = (d) => {
+  if (!d) return '';
+  const dt = new Date(d);
+  return `${dt.getDate()} ${MONTHS[dt.getMonth()]}`;
+};
+const fmtScheduledUpper = (d) => {
+  if (!d) return '';
+  const dt = new Date(d);
+  return `${dt.getDate()} ${MONTHS[dt.getMonth()].toUpperCase()}`;
 };
 const parseDate = (s) => {
-  const [d, m, y] = s.split('/').map(Number);
+  const [d, m, y] = String(s || '').split('/').map(Number);
+  if (!d || !m || !y) return null;
   const dt = new Date(y, m - 1, d);
   return dt.getDate() === d && dt.getMonth() === m - 1 ? dt : null;
 };
-const fmtLong = (dt) => `${dt.getDate()} ${MONTHS_LONG[dt.getMonth()]}, ${dt.getFullYear()}`;
+const fmtLong = (d) => {
+  if (!d) return '';
+  const dt = new Date(d);
+  return `${dt.getDate()} ${MONTHS_LONG[dt.getMonth()]}, ${dt.getFullYear()}`;
+};
 const daysFromNow = (dt) => Math.ceil((dt - new Date()) / 86400000);
 const maskDate = (v) => {
   const d = v.replace(/\D/g, '').slice(0, 8);
@@ -159,12 +136,10 @@ const maskDate = (v) => {
   return `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`;
 };
 
-// CustomDropdown ko options { value, label } objects chahiye (plain strings pe text nahi dikhta)
 const toOptions = (list) => list.map((r) => ({ value: r, label: r, name: r }));
 const visitReasonOptions = toOptions(visitReasons);
 const reportReasonOptions = toOptions(reportReasons);
 
-// CustomDropdown onChange string, event ya option object de sakta hai - teeno handle
 const pickValue = (v) => {
   if (v && v.target) return v.target.value;
   if (v && typeof v === 'object') return v.value ?? v.label ?? '';
@@ -173,15 +148,36 @@ const pickValue = (v) => {
 
 const specIcons = { sun: <SunIcon />, home: <HomeIcon /> };
 
-/* ---------- Component ---------- */
-export default function VendorAMCDetails({ project = {}, onBack }) {
-  const amc = { ...amcDefault, ...(project.amc || {}) };
-  const customer = project.customer || customerDefault;
-  const siteName = project.siteName || 'Rooftop Solar';
+function mapSubscriptionVisits(sub) {
+  return (sub?.visits || []).map((v) => {
+    const isDone = v.status === 'completed';
+    const nextDt = v.nextVisitOn ? new Date(v.nextVisitOn) : null;
+    const days = nextDt ? daysFromNow(nextDt) : 0;
+    return {
+      id: v.id,
+      visitNo: Number(v.visitNo),
+      status: isDone ? 'done' : v.status === 'scheduled' ? 'scheduled' : 'pending',
+      rawStatus: v.status,
+      by: v.scheduledBy === 'customer' ? 'client' : 'you',
+      date: v.completedOn ? fmtDone(v.completedOn) : '',
+      scheduledFor: v.scheduledOn ? `Scheduled: ${fmtScheduledUpper(v.scheduledOn)}` : '',
+      notes: v.report?.summary || v.notes || v.description || '',
+      reason: v.reason || '',
+      nextLabel: nextDt ? fmtLong(nextDt) : '',
+      nextIn: nextDt && days > 0 ? `Next Visit in ${days} Days.` : '',
+      report: v.report || null,
+      attachments: v.attachments || [],
+    };
+  });
+}
 
-  const [visits, setVisits] = useState(() =>
-    project.status === 'completed' ? visitsCompleted : visitsDefault
-  );
+/* ---------- Component ---------- */
+export default function VendorAMCDetails({ project = {}, onBack, onOpenChat, onNeedHelp }) {
+  const subscriptionId = project.subscriptionId || project.subscription?.id || project.id;
+  const [sub, setSub] = useState(project.subscription || null);
+  const [visits, setVisits] = useState(() => mapSubscriptionVisits(project.subscription));
+  const [loading, setLoading] = useState(!project.subscription);
+
   // Visit details page: null | visit index
   const [viewVisit, setViewVisit] = useState(null);
 
@@ -191,11 +187,14 @@ export default function VendorAMCDetails({ project = {}, onBack }) {
 
   // Modals: null | 'schedule' | 'update' | 'report'
   const [stage, setStage] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [actionError, setActionError] = useState('');
   // Success: null | { title, text }
   const [success, setSuccess] = useState(null);
 
   // Schedule Visit form
   const [reason, setReason] = useState('');
+  const [schedDate, setSchedDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [desc, setDesc] = useState('');
   const [schedFiles, setSchedFiles] = useState([]);
   const schedInputRef = useRef(null);
@@ -211,6 +210,26 @@ export default function VendorAMCDetails({ project = {}, onBack }) {
   const [rReason, setRReason] = useState('');
   const [rDesc, setRDesc] = useState('');
 
+  const loadSubscription = useCallback(async () => {
+    if (!subscriptionId) return;
+    try {
+      setLoading(true);
+      const detail = await getAmcSubscriptionDetail(subscriptionId);
+      if (detail) {
+        setSub(detail);
+        setVisits(mapSubscriptionVisits(detail));
+      }
+    } catch (err) {
+      console.error('Failed to load AMC subscription:', err);
+    } finally {
+      setLoading(false);
+    }
+  }, [subscriptionId]);
+
+  useEffect(() => {
+    loadSubscription();
+  }, [loadSubscription]);
+
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false);
@@ -219,16 +238,29 @@ export default function VendorAMCDetails({ project = {}, onBack }) {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const doneCount = visits.filter((v) => v.status === 'done').length;
-  const nextIdx = visits.findIndex((v) => v.status !== 'done'); // -1 = saari visits done
-  const nextNo = nextIdx + 1;
-  const allVisitsDone = nextIdx === -1;
-  const isCompleted = project.status === 'completed' || allVisitsDone;
-  const received = isCompleted ? amc.paymentsTotal : amc.paymentsReceived;
-  const receivedPct = Math.round((received / amc.paymentsTotal) * 100);
+  const durationMonths = Number(sub?.durationMonths || 12);
+  const monthly = Number(sub?.monthlyPrice ?? (sub?.totalCost ? Number(sub.totalCost) / durationMonths : 0));
+  const totalCost = Number(sub?.totalCost ?? monthly * durationMonths);
+  const visitsTotal = Number(sub?.totalVisits || visits.length || 0);
+  const coverageLabel = Array.isArray(sub?.coverage) && sub.coverage.length
+    ? sub.coverage.join(', ')
+    : 'Standard Solar Maintenance';
+  const siteName = sub?.siteName || project.siteName || project.title || 'Rooftop Solar';
+  const amcCode = sub?.contractCode || project.contractCode || project.code || 'AMC';
+  const customer = sub?.customer || project.customer || { name: 'Customer', since: 2024, avatar: '' };
+  const attachments = sub?.attachments || [];
 
-  const canSchedule = !!reason;
-  const canUpdate = nextDate === '' || nextDate.length === 10;
+  const doneCount = visits.filter((v) => v.status === 'done').length;
+  const scheduledIdx = visits.findIndex((v) => v.status === 'scheduled');
+  const pendingIdx = visits.findIndex((v) => v.status === 'pending');
+  const nextActiveIdx = scheduledIdx !== -1 ? scheduledIdx : pendingIdx;
+  const nextNo = nextActiveIdx !== -1 ? visits[nextActiveIdx].visitNo : doneCount + 1;
+  const allVisitsDone = visits.length > 0 && doneCount === visits.length;
+  const isCompleted = sub?.status === 'expired' || allVisitsDone;
+  const receivedPct = visitsTotal > 0 ? Math.round((doneCount / visitsTotal) * 100) : 0;
+
+  const canSchedule = !!reason && pendingIdx !== -1;
+  const canUpdate = (nextDate === '' || nextDate.length === 10) && nextActiveIdx !== -1;
   const canReport = !!rReason;
 
   /* ----- helpers ----- */
@@ -238,57 +270,107 @@ export default function VendorAMCDetails({ project = {}, onBack }) {
 
   const closeModal = () => {
     setStage(null);
+    setActionError('');
     setReason(''); setDesc(''); setSchedFiles([]);
     setNextDate(''); setNotes(''); setUpdFiles([]);
     setRReason(''); setRDesc('');
   };
 
   const openPrimary = () => {
-    if (nextIdx === -1) return;
-    setStage(doneCount === 0 ? 'schedule' : 'update');
+    if (nextActiveIdx === -1) return;
+    setActionError('');
+    if (scheduledIdx !== -1) {
+      setStage('update');
+    } else {
+      setStage('schedule');
+    }
   };
 
   /* ----- submits ----- */
-  const handleScheduleSubmit = () => {
-    if (!canSchedule) return;
-    // TODO: API - schedule visit (project.id, reason, desc, schedFiles)
-    setVisits((vs) => vs.map((v, i) => (i === 0 ? { ...v, status: 'done', by: 'you', date: fmtDone(new Date()), notes: desc } : v)));
-    closeModal();
-    setSuccess({ title: 'Visit Schedule Successfully!', text: 'Your visit request has been successfully scheduled.' });
+  const handleScheduleSubmit = async () => {
+    if (!canSchedule || submitting) return;
+    const targetVisit = visits[pendingIdx];
+    if (!targetVisit) return;
+    try {
+      setSubmitting(true);
+      setActionError('');
+      const updated = await vendorScheduleAmcVisit(targetVisit.id, {
+        scheduledOn: schedDate || undefined,
+        reason,
+        description: desc,
+        files: schedFiles,
+      });
+      if (updated) {
+        setSub(updated);
+        setVisits(mapSubscriptionVisits(updated));
+      }
+      closeModal();
+      setSuccess({ title: 'Visit Scheduled Successfully!', text: 'Your visit has been scheduled and customer notified.' });
+    } catch (err) {
+      setActionError(err.message || 'Failed to schedule visit');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const handleVisitCompleted = () => {
-    if (!canUpdate || nextIdx === -1) return;
-    // TODO: API - complete visit (project.id, visit no, nextDate, notes, updFiles)
-    const idx = nextIdx;
-    const nd = nextDate.length === 10 ? parseDate(nextDate) : null;
-    const days = nd ? daysFromNow(nd) : 0;
-    setVisits((vs) =>
-      vs.map((v, i) => {
-        if (i === idx) {
-          return {
-            ...v,
-            status: 'done',
-            by: 'you',
-            date: fmtDone(new Date()),
-            scheduledFor: '',
-            notes,
-            nextLabel: nd ? fmtLong(nd) : '',
-            nextIn: nd && days > 0 ? `Next Visit in ${days} Days.` : '',
-          };
-        }
-        if (i === idx + 1 && nextDate.length === 10) return { ...v, scheduledFor: fmtScheduled(nextDate) };
-        return v;
-      })
-    );
-    closeModal();
-    setSuccess({ title: `${ordinal(idx + 1).toUpperCase()} VISIT COMPLETED!`, text: '' });
+  const handleVisitCompleted = async () => {
+    if (!canUpdate || nextActiveIdx === -1 || submitting) return;
+    const targetVisit = visits[nextActiveIdx];
+    if (!targetVisit) return;
+    try {
+      setSubmitting(true);
+      setActionError('');
+      const updated = await vendorCompleteAmcVisit(targetVisit.id, {
+        report: notes || 'Routine AMC service visit completed.',
+        nextVisitDate: nextDate.length === 10 ? nextDate : undefined,
+        files: updFiles,
+      });
+      if (updated) {
+        setSub(updated);
+        setVisits(mapSubscriptionVisits(updated));
+      }
+      closeModal();
+      setSuccess({ title: `${ordinal(targetVisit.visitNo).toUpperCase()} VISIT COMPLETED!`, text: 'Service report generated and shared with customer.' });
+    } catch (err) {
+      setActionError(err.message || 'Failed to complete visit');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const handleReportSubmit = () => {
-    if (!canReport) return;
-    // TODO: API - report project (project.id, rReason, rDesc)
-    closeModal();
+  const handleReportSubmit = async () => {
+    if (!canReport || submitting) return;
+    try {
+      setSubmitting(true);
+      await createSupportTicket(`AMC Report (${amcCode}): ${rReason}`, rDesc || rReason);
+      closeModal();
+      setSuccess({ title: 'Report Submitted', text: 'Our support team will review your report shortly.' });
+    } catch (err) {
+      setActionError(err.message || 'Failed to submit report');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDownloadReport = async (visit) => {
+    try {
+      await downloadAmcVisitReport(
+        visit.id,
+        visit.report?.originalName || `${amcCode}-Visit-${visit.visitNo}-Report.pdf`
+      );
+    } catch (err) {
+      alert(err.message || 'Failed to download service report');
+    }
+  };
+
+  const openAttachment = async (att) => {
+    if (!att?.filePath) return;
+    try {
+      const url = await fetchAuthorizedFileUrl(getAmcFileUrl(att.filePath));
+      window.open(url, '_blank', 'noopener');
+    } catch (err) {
+      alert(err.message || 'Unable to open attachment');
+    }
   };
 
   /* ----- date field ----- */
@@ -299,20 +381,19 @@ export default function VendorAMCDetails({ project = {}, onBack }) {
   const openDatePicker = () => datePickerRef.current?.showPicker?.();
 
   /* ----- misc handlers ----- */
-  const handleUploadPhoto = () => { /* TODO: photo upload flow */ };
-  const handleChat = () => { /* TODO: customer ke saath chat */ };
-  const handleViewMore = () => { /* TODO: saare documents / images */ };
+  const handleChat = () => {
+    onOpenChat?.();
+  };
   const handleViewVisit = (i) => setViewVisit(i);
-  const handleViewProjectDetails = () => { setMenuOpen(false); /* TODO: project details */ };
   const handleReportProject = () => { setMenuOpen(false); setStage('report'); };
-  const handleNeedHelp = () => { setMenuOpen(false); /* TODO: Help & Support */ };
+  const handleNeedHelp = () => { setMenuOpen(false); onNeedHelp?.(); };
 
   /* ----- reusable modal header ----- */
-  const ModalHead = ({ title, sub }) => (
+  const ModalHead = ({ title, sub: modalSub }) => (
     <div className="vpd-modal-head">
       <div>
         <h2 className="vpd-modal-title">{title}</h2>
-        <p className="vpd-modal-sub">{sub}</p>
+        <p className="vpd-modal-sub">{modalSub}</p>
       </div>
       <button type="button" className="vpd-modal-close" onClick={closeModal}>
         <CloseIcon />
@@ -320,36 +401,38 @@ export default function VendorAMCDetails({ project = {}, onBack }) {
     </div>
   );
 
-  /* ----- reusable sections (main page + visit details page) ----- */
+  /* ----- reusable sections ----- */
   const paymentCard = () => (
     <section className="vpd-card">
       <div className="vpd-card-head">
-        <span className="vpd-label">PAYMENT STATUS</span>
-        <span className="vpd-pill green">{isCompleted ? 'COMPLETED' : 'ACTIVE'}</span>
+        <span className="vpd-label">CONTRACT &amp; VISITS</span>
+        <span className="vpd-pill green">{isCompleted ? 'COMPLETED' : String(sub?.status || 'ACTIVE').toUpperCase()}</span>
       </div>
 
       <div className="vpd-status-row">
         <div className="vpd-percent-box">
-          <b className="vpd-percent">{received}/{amc.paymentsTotal}</b>
-          <span>Received</span>
+          <b className="vpd-percent">{doneCount}/{visitsTotal}</b>
+          <span>Visits Done</span>
         </div>
         <div className="vpd-bar">
           <div className="vpd-bar-fill" style={{ width: `${receivedPct}%` }} />
         </div>
       </div>
 
-      <div className="amc-amount">{fmt(amc.monthly)}/mo</div>
+      <div className="amc-amount">{fmt(monthly)}/mo</div>
 
       <div className="amc-chips">
-        <span className="amc-chip">Full Payment ({amc.termMonths} mo) : <b>{fmt(amc.monthly * amc.termMonths)}</b></span>
-        <span className="amc-chip">Total Visit Per Year: <b>{amc.visitsPerYear}</b></span>
-        <span className="amc-chip">Coverage: <b>{amc.coverage}</b></span>
+        <span className="amc-chip">Full Payment ({durationMonths} mo) : <b>{fmt(totalCost)}</b></span>
+        <span className="amc-chip">Total Visit Per Year: <b>{visitsTotal}</b></span>
+        <span className="amc-chip">Coverage: <b>{coverageLabel}</b></span>
       </div>
 
       <div className="vpd-btn-row">
-        <button type="button" className="vpd-gray-btn" onClick={handleUploadPhoto}>
-          <span className="vpd-btn-icon"><CameraIcon /></span> Upload Photo
-        </button>
+        {pendingIdx !== -1 && (
+          <button type="button" className="vpd-gray-btn" onClick={() => setStage('schedule')}>
+            <span className="vpd-btn-icon"><CalendarIcon /></span> Schedule Visit
+          </button>
+        )}
         <button type="button" className="vpd-gray-btn" onClick={handleChat}>
           <span className="vpd-btn-icon"><ChatIcon /></span> Chat
         </button>
@@ -363,44 +446,32 @@ export default function VendorAMCDetails({ project = {}, onBack }) {
       <div className="amc-row">
         <span className="amc-icon-box"><CalendarIcon /></span>
         <div className="amc-row-text">
-          <b>{amc.contract.months}</b>
-          <span>{amc.contract.range}</span>
+          <b>{durationMonths} Months</b>
+          <span>{sub?.validity || '—'}</span>
         </div>
       </div>
     </section>
   );
 
-  const docsCard = (moreCount, showUpload) => (
+  const docsCard = (attList) => (
     <section className="vpd-card">
-      <span className="vpd-label">DOCUMENTS &amp; IMAGES</span>
-
-      <div className="vpd-photos">
-        {docs.map((p, i) => {
-          if (p.src) return <img key={p.id} className="vpd-photo" src={p.src} alt="Document" />;
-          if (p.type === 'receipt') {
-            return (
-              <span key={p.id} className="vpd-photo amc-receipt">
-                <DocIcon />
-              </span>
-            );
-          }
-          return <span key={p.id} className={`vpd-photo placeholder v${i % 3}`} />;
-        })}
-        {moreCount > 0 && (
-          <button type="button" className="vpd-photo more" onClick={handleViewMore}>
-            <span className="vpd-more-icon"><DocIcon /></span>
-            +{moreCount} More
-          </button>
-        )}
-      </div>
-
-      {showUpload && (
-        <>
-          <div className="vpd-divider" />
-          <button type="button" className="vpd-gray-btn wide" onClick={handleUploadPhoto}>
-            <span className="vpd-btn-icon"><CameraIcon /></span> Upload Photo
-          </button>
-        </>
+      <span className="vpd-label">DOCUMENTS &amp; IMAGES ({attList.length})</span>
+      {attList.length === 0 ? (
+        <p style={{ fontSize: '13px', color: '#6b7280', margin: '8px 0 0' }}>No visit attachments uploaded yet.</p>
+      ) : (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '8px' }}>
+          {attList.map((att) => (
+            <button
+              key={att.id}
+              type="button"
+              className="amc-chip"
+              style={{ cursor: 'pointer', border: '1px solid #d1d5db' }}
+              onClick={() => openAttachment(att)}
+            >
+              📄 {att.originalName || 'Attachment'}
+            </button>
+          ))}
+        </div>
       )}
     </section>
   );
@@ -412,11 +483,11 @@ export default function VendorAMCDetails({ project = {}, onBack }) {
         {customer.avatar ? (
           <img className="vpd-cust-avatar" src={customer.avatar} alt={customer.name} />
         ) : (
-          <span className="vpd-cust-avatar">{customer.name.charAt(0)}</span>
+          <span className="vpd-cust-avatar">{(customer.name || 'C').charAt(0)}</span>
         )}
         <div className="vpd-cust-info">
-          <b>{customer.name}</b>
-          <span>Member Since {customer.since}</span>
+          <b>{customer.name || 'Customer'}</b>
+          <span>Member Since {customer.since || 2024}</span>
         </div>
       </div>
     </section>
@@ -431,8 +502,8 @@ export default function VendorAMCDetails({ project = {}, onBack }) {
         <div className="amc-row">
           <span className="amc-icon-box"><PinIcon /></span>
           <div className="amc-row-text">
-            <b>{amc.location.title}</b>
-            <span>{amc.location.sub}</span>
+            <b>{[sub?.city, sub?.state].filter(Boolean).join(', ') || sub?.locationText || '—'}</b>
+            <span>{sub?.locationText || 'Service Location'}</span>
           </div>
         </div>
       </section>
@@ -442,26 +513,37 @@ export default function VendorAMCDetails({ project = {}, onBack }) {
         <div className="amc-row">
           <span className="amc-icon-box"><GridIcon /></span>
           <div className="amc-row-text">
-            <b>{amc.size.title}</b>
-            <span>{amc.size.sub}</span>
+            <b>{sub?.capacityKw ? `${sub.capacityKw} kWp System Capacity` : 'Solar System'}</b>
+            <span>{sub?.propertyType ? `${sub.propertyType} setup` : 'Solar PV installation'}</span>
           </div>
         </div>
       </section>
 
       <section className="vpd-card">
         <span className="vpd-label">SPECIFICATION</span>
-        {amc.specs.map((sp) => (
-          <div key={sp.id} className="amc-row">
-            <span className="amc-icon-box">{specIcons[sp.icon] || <SunIcon />}</span>
-            <div className="amc-row-text">
-              <b>{sp.title}</b>
-              <span>{sp.sub}</span>
-            </div>
+        <div className="amc-row">
+          <span className="amc-icon-box">{specIcons.sun}</span>
+          <div className="amc-row-text">
+            <b>Solar Panels &amp; Inverter</b>
+            <span>{coverageLabel}</span>
           </div>
-        ))}
+        </div>
       </section>
     </>
   );
+
+  if (loading && !sub) {
+    return (
+      <div className="vpd amc">
+        <div className="vpd-head">
+          <button type="button" className="vpd-back" onClick={onBack}><BackIcon /></button>
+          <div className="vpd-head-text">
+            <h1 className="vpd-title">Loading AMC Contract...</h1>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   /* ============ Visit details page ============ */
   if (viewVisit !== null && visits[viewVisit]) {
@@ -473,22 +555,34 @@ export default function VendorAMCDetails({ project = {}, onBack }) {
             <BackIcon />
           </button>
           <div className="vpd-head-text">
-            <h1 className="vpd-title">{ordinal(viewVisit + 1)} Visit</h1>
-            <p className="vpd-sub">{siteName} • {amc.code}</p>
+            <h1 className="vpd-title">{ordinal(v.visitNo)} Visit</h1>
+            <p className="vpd-sub">{siteName} • {amcCode}</p>
           </div>
         </div>
 
         {paymentCard()}
 
         <section className="vpd-card">
-          <span className="vpd-label">SCHEDULED NEXT VISIT DATE</span>
+          <span className="vpd-label">SERVICE REPORT &amp; NEXT VISIT</span>
           <div className="amc-row">
             <span className="amc-icon-box"><CalendarIcon /></span>
             <div className="amc-row-text">
-              <b>{v.nextLabel || 'Not scheduled'}</b>
+              <b>{v.nextLabel || 'Next visit not scheduled yet'}</b>
               {v.nextIn && <span>{v.nextIn}</span>}
             </div>
           </div>
+          {v.report && (
+            <button
+              type="button"
+              className="vpd-primary-btn"
+              style={{ marginTop: '12px' }}
+              onClick={() => handleDownloadReport(v)}
+            >
+              <span className="vpd-btn-icon left"><DocIcon /></span>
+              Download Service Report PDF
+              <span className="vpd-btn-icon right"><ChevronRightIcon /></span>
+            </button>
+          )}
         </section>
 
         <section className="vpd-card">
@@ -501,7 +595,7 @@ export default function VendorAMCDetails({ project = {}, onBack }) {
           />
         </section>
 
-        {docsCard(moreDocsVisit, false)}
+        {docsCard(v.attachments || [])}
         {postedByCard()}
         {contractCard()}
         {moreInfo()}
@@ -520,7 +614,7 @@ export default function VendorAMCDetails({ project = {}, onBack }) {
           </button>
           <div className="vpd-head-text">
             <h1 className="vpd-title">Review AMC Details</h1>
-            <p className="vpd-sub">{siteName} • {amc.code}</p>
+            <p className="vpd-sub">{siteName} • {amcCode}</p>
           </div>
 
           <div className="vpd-menu-wrap" ref={menuRef}>
@@ -529,11 +623,6 @@ export default function VendorAMCDetails({ project = {}, onBack }) {
             </button>
             {menuOpen && (
               <div className="vpd-menu">
-                <button type="button" className="vpd-menu-item" onClick={handleViewProjectDetails}>
-                  <span className="vpd-menu-icon"><DocIcon /></span>
-                  View Project Details
-                </button>
-                <div className="vpd-menu-divider" />
                 <button type="button" className="vpd-menu-item" onClick={handleReportProject}>
                   <span className="vpd-menu-icon"><ShieldIcon /></span>
                   Report Project
@@ -561,19 +650,22 @@ export default function VendorAMCDetails({ project = {}, onBack }) {
                 <li key={v.id} className="vpd-ms">
                   <span className={`vpd-radio ${done ? 'done' : ''}`}>{done && <CheckIcon />}</span>
                   <div className="vpd-ms-info">
-                    <b>{ordinal(i + 1).toUpperCase()} VISIT</b>
+                    <b>{ordinal(v.visitNo).toUpperCase()} VISIT</b>
                     {done ? (
                       <span>
                         {v.date} •{' '}
                         <button type="button" className="vpd-receipt-link" onClick={() => handleViewVisit(i)}>
-                          View Details
+                          View Details / Report
                         </button>
                       </span>
                     ) : (
-                      <span>{v.scheduledFor || 'Yet to be scheduled'}</span>
+                      <span>
+                        {v.scheduledFor || 'Yet to be scheduled'}
+                        {v.reason ? ` (${v.reason})` : ''}
+                      </span>
                     )}
                   </div>
-                  {done && (
+                  {(done || v.status === 'scheduled') && (
                     <span className="amc-tag">{v.by === 'client' ? 'Client Scheduled' : 'You Scheduled'}</span>
                   )}
                 </li>
@@ -581,17 +673,17 @@ export default function VendorAMCDetails({ project = {}, onBack }) {
             })}
           </ul>
 
-          {nextIdx !== -1 && (
+          {nextActiveIdx !== -1 && (
             <button type="button" className="vpd-primary-btn" onClick={openPrimary}>
               <span className="vpd-btn-icon left"><RefreshIcon /></span>
-              {doneCount === 0 ? `Schedule Your ${ordinal(nextNo)} VISIT` : 'Update Visit Status'}
+              {scheduledIdx !== -1 ? `Complete ${ordinal(nextNo)} Visit` : `Schedule Your ${ordinal(nextNo)} Visit`}
               <span className="vpd-btn-icon right"><ChevronRightIcon /></span>
             </button>
           )}
         </section>
 
         {contractCard()}
-        {docsCard(moreDocs, !isCompleted)}
+        {docsCard(attachments)}
         {postedByCard()}
         {moreInfo()}
       </div>
@@ -600,7 +692,7 @@ export default function VendorAMCDetails({ project = {}, onBack }) {
       {stage === 'schedule' && (
         <div className="vpd-overlay" onClick={closeModal}>
           <div className="vpd-modal amc-modal-narrow" onClick={(e) => e.stopPropagation()}>
-            <ModalHead title="Schedule Visit" sub={`${siteName} • ${amc.code}`} />
+            <ModalHead title="Schedule Visit" sub={`${siteName} • ${amcCode}`} />
             <div className="vpd-modal-body">
               <div className="amc-field">
                 <label className="amc-field-label">Visit Reason</label>
@@ -609,6 +701,16 @@ export default function VendorAMCDetails({ project = {}, onBack }) {
                   onChange={(v) => setReason(pickValue(v))}
                   options={visitReasonOptions}
                   placeholder="Select"
+                />
+              </div>
+
+              <div className="amc-field">
+                <label className="amc-field-label">Scheduled Date</label>
+                <input
+                  type="date"
+                  value={schedDate}
+                  onChange={(e) => setSchedDate(e.target.value)}
+                  style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid #d1d5db' }}
                 />
               </div>
 
@@ -636,8 +738,10 @@ export default function VendorAMCDetails({ project = {}, onBack }) {
                   onChange={(e) => pickFiles(e, setSchedFiles)} />
               </div>
 
-              <button type="button" className="vpd-primary-btn" disabled={!canSchedule} onClick={handleScheduleSubmit}>
-                Submit
+              {actionError && <p style={{ color: '#dc2626', fontSize: '12px', margin: 0 }}>{actionError}</p>}
+
+              <button type="button" className="vpd-primary-btn" disabled={!canSchedule || submitting} onClick={handleScheduleSubmit}>
+                {submitting ? 'Scheduling...' : 'Submit'}
                 <span className="vpd-btn-icon"><ArrowRightIcon /></span>
               </button>
             </div>
@@ -649,26 +753,24 @@ export default function VendorAMCDetails({ project = {}, onBack }) {
       {stage === 'update' && (
         <div className="vpd-overlay" onClick={closeModal}>
           <div className="vpd-modal amc-modal-narrow" onClick={(e) => e.stopPropagation()}>
-            <ModalHead title="Update Status" sub={`${siteName} • ${amc.code}`} />
+            <ModalHead title="Update Status" sub={`${siteName} • ${amcCode}`} />
             <div className="vpd-modal-body">
-              {/* Project status */}
               <div className="vpd-box">
                 <div className="vpd-card-head">
-                  <span className="vpd-box-label">PROJECT STATUS</span>
-                  <span className="vpd-pill green">{doneCount}/{amc.visitsTotal} VISIT COMPLETED</span>
+                  <span className="vpd-box-label">CONTRACT STATUS</span>
+                  <span className="vpd-pill green">{doneCount}/{visitsTotal} VISIT COMPLETED</span>
                 </div>
                 <div className="vpd-overview">
                   <span className="vpd-overview-icon"><SunIcon /></span>
                   <div className="vpd-overview-info">
-                    <b>{project.title || 'Solar Array - 10 kW'}</b>
-                    <span>{project.meta || '5 kW • Residential • 12 Months'}</span>
+                    <b>{siteName}</b>
+                    <span>{project.meta || amcCode}</span>
                   </div>
                 </div>
               </div>
 
-              {/* Next visit date */}
               <div className="vpd-box">
-                <span className="vpd-box-label">SCHEDULE YOUR NEXT VISIT</span>
+                <span className="vpd-box-label">SCHEDULE YOUR NEXT VISIT (OPTIONAL)</span>
                 <div className="vpd-amount amc-date">
                   <input
                     type="text"
@@ -684,9 +786,8 @@ export default function VendorAMCDetails({ project = {}, onBack }) {
                 </div>
               </div>
 
-              {/* Upload */}
               <div className="amc-field">
-                <label className="amc-field-label">Upload Photo (if any)</label>
+                <label className="amc-field-label">Upload Service Report / Photos (if any)</label>
                 <button type="button" className="vpd-upload" onClick={() => updInputRef.current?.click()}>
                   <span className="vpd-upload-icon"><UploadIcon /></span>
                   <span className="vpd-upload-title">Tap to upload</span>
@@ -699,19 +800,20 @@ export default function VendorAMCDetails({ project = {}, onBack }) {
                   onChange={(e) => pickFiles(e, setUpdFiles)} />
               </div>
 
-              {/* Notes */}
               <div className="vpd-box">
-                <span className="vpd-box-label">ADDITIONAL NOTES</span>
+                <span className="vpd-box-label">SERVICE REPORT SUMMARY / NOTES</span>
                 <textarea
                   className="amc-textarea"
-                  placeholder="Add any specific notes. here about the visit..."
+                  placeholder="Describe inspection findings, cleaning done, inverter metrics..."
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                 />
               </div>
 
-              <button type="button" className="vpd-primary-btn" disabled={!canUpdate} onClick={handleVisitCompleted}>
-                {ordinal(nextNo)} Visit Completed
+              {actionError && <p style={{ color: '#dc2626', fontSize: '12px', margin: 0 }}>{actionError}</p>}
+
+              <button type="button" className="vpd-primary-btn" disabled={!canUpdate || submitting} onClick={handleVisitCompleted}>
+                {submitting ? 'Completing...' : `${ordinal(nextNo)} Visit Completed`}
                 <span className="vpd-btn-icon"><ArrowRightIcon /></span>
               </button>
             </div>
@@ -723,7 +825,7 @@ export default function VendorAMCDetails({ project = {}, onBack }) {
       {stage === 'report' && (
         <div className="vpd-overlay" onClick={closeModal}>
           <div className="vpd-modal amc-modal-narrow" onClick={(e) => e.stopPropagation()}>
-            <ModalHead title="Report Project" sub={`${siteName} ${project.kwp || '5kWp'}`} />
+            <ModalHead title="Report Project" sub={`${siteName} ${project.kwp || ''}`} />
             <div className="vpd-modal-body">
               <div className="amc-field">
                 <label className="amc-field-label">Report Reason</label>
@@ -745,8 +847,10 @@ export default function VendorAMCDetails({ project = {}, onBack }) {
                 />
               </div>
 
-              <button type="button" className="vpd-primary-btn" disabled={!canReport} onClick={handleReportSubmit}>
-                Submit
+              {actionError && <p style={{ color: '#dc2626', fontSize: '12px', margin: 0 }}>{actionError}</p>}
+
+              <button type="button" className="vpd-primary-btn" disabled={!canReport || submitting} onClick={handleReportSubmit}>
+                {submitting ? 'Submitting...' : 'Submit'}
                 <span className="vpd-btn-icon"><ArrowRightIcon /></span>
               </button>
             </div>
@@ -765,7 +869,7 @@ export default function VendorAMCDetails({ project = {}, onBack }) {
           <h2 className="vpd-success-title">{success.title}</h2>
           {success.text && <p className="vpd-success-text">{success.text}</p>}
           <button type="button" className="vpd-success-btn" onClick={() => setSuccess(null)}>
-            Go Back to Project
+            Go Back to Contract
           </button>
         </div>
       )}

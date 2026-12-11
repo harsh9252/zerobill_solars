@@ -1,41 +1,92 @@
 import React, { useState, useRef, useEffect } from 'react';
 import '../styles/HelpSupport.css';
 import '../styles/Responsive.css'; 
-import '../styles/CustomerTheme.css';   
-const getTime = () =>
-  new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+import '../styles/CustomerTheme.css';
+import { listSupportTickets, createSupportTicket } from '../../api/issues';
+
+const getTime = (d = new Date()) =>
+  new Date(d).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
 export default function HelpSupport({ onBack }) {
   const [messages, setMessages] = useState([
     {
-      id: 1,
-      from: 'user',
-      text: 'Can you share the pricing including installation and warranty?',
-      time: '12:00 PM',
-    },
-    {
-      id: 2,
+      id: 'welcome',
       from: 'bot',
-      text: 'Hi Chandra, thank you for selecting us. We can offer you high-efficiency Tier-1 panels.',
-      time: '12:00 PM',
+      text: 'Hi! Need help with a project, payment, or bid? Send us a message and our support team will reply right here.',
+      time: getTime(),
     },
   ]);
   const [input, setInput] = useState('');
+  const [attachedFile, setAttachedFile] = useState(null);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
   const bottomRef = useRef(null);
+  const fileInputRef = useRef(null);
+
+  const loadTickets = async () => {
+    try {
+      const res = await listSupportTickets();
+      const tickets = res?.tickets || res?.items || [];
+      if (tickets.length === 0) return;
+      const ordered = [...tickets].reverse();
+      const built = [];
+      ordered.forEach((t) => {
+        built.push({
+          id: `t-${t.id}`,
+          from: 'user',
+          text: t.subject && t.subject !== 'Help & Support' ? `[${t.subject}] ${t.message}` : t.message,
+          time: getTime(t.createdAt || new Date()),
+        });
+        if (t.adminReply) {
+          built.push({
+            id: `r-${t.id}`,
+            from: 'bot',
+            text: t.adminReply,
+            time: getTime(t.repliedAt || t.updatedAt || new Date()),
+          });
+        } else {
+          built.push({
+            id: `ack-${t.id}`,
+            from: 'bot',
+            text: `Ticket #${t.id} received (${t.status || 'open'}). Our support team will respond shortly.`,
+            time: getTime(t.createdAt || new Date()),
+          });
+        }
+      });
+      setMessages(built);
+    } catch {
+      // Keep welcome state if loading fails
+    }
+  };
+
+  useEffect(() => {
+    loadTickets();
+  }, []);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const handleSend = () => {
+  const handleSend = async () => {
     const text = input.trim();
-    if (!text) return;
-    setMessages((prev) => [
-      ...prev,
-      { id: Date.now(), from: 'user', text, time: getTime() },
-    ]);
-    setInput('');
-    // TODO: yahan API call karke bot ka reply messages mein add karein
+    if (!text || sending) return;
+    try {
+      setSending(true);
+      setError('');
+      await createSupportTicket({
+        subject: 'Help & Support',
+        message: text,
+        file: attachedFile,
+      });
+      setInput('');
+      setAttachedFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      await loadTickets();
+    } catch (err) {
+      setError(err.message || 'Failed to send message');
+    } finally {
+      setSending(false);
+    }
   };
 
   const handleKeyDown = (e) => {
@@ -70,8 +121,28 @@ export default function HelpSupport({ onBack }) {
         <div ref={bottomRef} />
       </div>
 
+      {error && (
+        <div style={{ padding: '6px 16px', color: '#DC2626', fontSize: '12px' }}>{error}</div>
+      )}
+      {attachedFile && (
+        <div style={{ padding: '4px 16px', fontSize: '12px', color: '#007E3E', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <span>Attached: {attachedFile.name}</span>
+          <button type="button" onClick={() => setAttachedFile(null)} style={{ border: 'none', background: 'none', color: '#DC2626', cursor: 'pointer', fontSize: '12px' }}>Remove</button>
+        </div>
+      )}
+
       {/* Input */}
       <div className="help-input-bar">
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".pdf,.jpg,.jpeg,.png"
+          style={{ display: 'none' }}
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) setAttachedFile(f);
+          }}
+        />
         <div className="help-input-wrap">
           <input
             type="text"
@@ -80,14 +151,15 @@ export default function HelpSupport({ onBack }) {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
+            disabled={sending}
           />
-          <button className="help-attach-btn" type="button">
+          <button className="help-attach-btn" type="button" onClick={() => fileInputRef.current?.click()}>
             <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
         </div>
-        <button className="help-send-btn" onClick={handleSend}>
+        <button className="help-send-btn" onClick={handleSend} disabled={sending}>
           <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>

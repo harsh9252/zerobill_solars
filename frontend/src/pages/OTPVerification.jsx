@@ -1,28 +1,35 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import '../styles/OTPVerification.css';
 import leafLogo from '../assets/leaf.png';
-import { authApi } from '../services/api';
+import { verifyOtp, sendOtp } from '../api/auth.js';
 
-export default function OTPVerification({ onBack, phoneNumber, onNext }) {
+export default function OTPVerification() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const phoneNumber = localStorage.getItem('phoneNumber') || '';
+  
   const [otp, setOtp] = useState(['', '', '', '']);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [resendStatus, setResendStatus] = useState('');
+  const [resendCooldown, setResendCooldown] = useState(0);
 
-  // Format phone number with country code
-  const formattedPhoneNumber = `+91-${phoneNumber}`;
+  // Countdown for resend button
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = setTimeout(() => setResendCooldown(resendCooldown - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendCooldown]);
 
   const handleOtpChange = (index, value) => {
-    // Only allow digits
     const digitValue = value.replace(/\D/g, '');
-
+    
     if (digitValue.length <= 1) {
       const newOtp = [...otp];
       newOtp[index] = digitValue;
       setOtp(newOtp);
       setError('');
 
-      // Auto-focus next input
       if (digitValue && index < 3) {
         const nextInput = document.getElementById(`otp-${index + 1}`);
         if (nextInput) {
@@ -47,69 +54,45 @@ export default function OTPVerification({ onBack, phoneNumber, onNext }) {
       setError('Please enter all 4 digits');
       return;
     }
+    
+    setIsLoading(true);
+    setError('');
 
     try {
-      setIsLoading(true);
-      setError('');
-
-      const currentPhone = phoneNumber || localStorage.getItem('phoneNumber');
-      const response = await authApi.verifyOtp(currentPhone, null, otpValue);
-
-      console.log('OTP verification successful:', response);
-
-      if (response.data && response.data.token) {
-        localStorage.setItem('auth_token', response.data.token);
-        localStorage.setItem('user', JSON.stringify(response.data.user));
-        if (response.data.user.role) {
-          localStorage.setItem('selectedRole', response.data.user.role);
-          localStorage.setItem('userType', response.data.user.role);
-        }
-        if (response.data.user.profile_type) {
-          localStorage.setItem('selectedProfileType', response.data.user.profile_type);
-        }
-      }
-
-      if (onNext) {
-        onNext(response.data);
-      }
+      await verifyOtp(phoneNumber, otpValue);
+      navigate('/role');
     } catch (err) {
-      console.error('OTP verification error:', err);
-      setError(err.message || 'Invalid or expired OTP. Please try again.');
+      setError(err.message || 'Invalid OTP. Please try again.');
     } finally {
       setIsLoading(false);
     }
   };
 
   const handleResendOtp = async () => {
+    setError('');
+    setResendCooldown(30);
+    
     try {
-      setOtp(['', '', '', '']);
-      setError('');
-      setResendStatus('Sending OTP...');
-      const currentPhone = phoneNumber || localStorage.getItem('phoneNumber');
-      await authApi.requestOtp(currentPhone);
-      setResendStatus('OTP resent successfully!');
-      setTimeout(() => setResendStatus(''), 4000);
+      await sendOtp(phoneNumber);
     } catch (err) {
-      setError(err.message || 'Failed to resend OTP.');
-      setResendStatus('');
+      setError(err.message || 'Failed to resend OTP');
+      setResendCooldown(0);
     }
   };
 
   const handleEditNumber = () => {
-    // Handle edit number logic - go back to login
-    console.log('Editing phone number');
-    if (onBack) {
-      onBack();
-    }
+    navigate('/');
   };
+
+  const formattedPhoneNumber = `+91-${phoneNumber}`;
 
   return (
     <div className="otp-container">
       {/* Left Side - Image */}
       <div className="otp-left">
-        <img
-          src="/login-images/1.jpg"
-          alt="Renewable Energy"
+        <img 
+          src="/login-images/1.jpg" 
+          alt="Renewable Energy" 
           className="otp-image"
         />
       </div>
@@ -123,9 +106,9 @@ export default function OTPVerification({ onBack, phoneNumber, onNext }) {
               <div className="ring ring-1"></div>
               <div className="ring ring-2"></div>
               <div className="ring ring-3"></div>
-              <img
-                src={leafLogo}
-                alt="ZeroBills Leaf"
+              <img 
+                src={leafLogo} 
+                alt="ZeroBills Leaf" 
                 className="login-logo"
               />
             </div>
@@ -163,27 +146,25 @@ export default function OTPVerification({ onBack, phoneNumber, onNext }) {
             </div>
 
             {error && <span className="error-message">{error}</span>}
-            {resendStatus && <span style={{ color: '#059669', fontSize: '14px', marginBottom: '10px', display: 'block' }}>{resendStatus}</span>}
 
             {/* Continue Button */}
-            <button
+            <button 
               className="continue-button"
               onClick={handleContinue}
               disabled={isLoading}
             >
-              {isLoading ? 'Verifying...' : (
-                <>
-                  Continue <span className="arrow">→</span>
-                </>
-              )}
+              {isLoading ? 'Verifying...' : `Continue ${!isLoading ? '→' : ''}`}
             </button>
-
 
             {/* Resend OTP Section */}
             <div className="resend-section">
-              <p className="resend-text">Didn't receive code?
-                <button className="resend-btn" onClick={handleResendOtp}>
-                  Resend OTP
+              <p className="resend-text">Didn't receive code? 
+                <button 
+                  className="resend-btn" 
+                  onClick={handleResendOtp}
+                  disabled={resendCooldown > 0}
+                >
+                  {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend OTP'}
                 </button>
               </p>
             </div>

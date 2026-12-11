@@ -1,0 +1,110 @@
+═══════════════════════════════════════════════════════════════
+  QUICK TEST CHECKLIST - PART 2: CUSTOMER LOGIN & ROLE
+═══════════════════════════════════════════════════════════════
+
+Frontend: http://localhost:5174
+Backend:  http://localhost:5000
+Phone:    9999900001
+OTP:      1111
+
+═══════════════════════════════════════════════════════════════
+
+TEST 2.1: Short Phone (123)
+─────────────────────────────
+Action: Type "123" → Click Continue
+Expect: ❌ Error "Phone number must be 10 digits"
+Result: [ ] Pass  [ ] Fail
+
+═══════════════════════════════════════════════════════════════
+
+TEST 2.2: Invalid Format (5123456789)
+─────────────────────────────────────
+Action: Type "5123456789" → Click Continue  
+Expect: ❌ Error "Please enter a valid Indian mobile number"
+Result: [ ] Pass  [ ] Fail
+
+═══════════════════════════════════════════════════════════════
+
+TEST 2.3: Valid Phone (9999900001)
+─────────────────────────────────────
+Action: Type "9999900001" → Click Continue
+Expect: ✅ OTP page with "+91-9999900001"
+Result: [ ] Pass  [ ] Fail
+
+═══════════════════════════════════════════════════════════════
+
+TEST 2.4: Resend Cooldown
+─────────────────────────────
+Action: Click "Resend OTP" immediately
+Expect: ✅ Button shows "Resend in 30s" countdown
+Result: [ ] Pass  [ ] Fail
+
+═══════════════════════════════════════════════════════════════
+
+TEST 2.5: Wrong OTP (0000)
+─────────────────────────────
+Action: Enter "0000" → Click Continue
+Expect: ❌ Error "Invalid OTP. Please try again."
+Result: [ ] Pass  [ ] Fail
+
+═══════════════════════════════════════════════════════════════
+
+TEST 2.6: Max Attempts (5 wrong tries)
+──────────────────────────────────────
+Action: Enter wrong OTP 5 times
+Expect: ❌ "Maximum OTP attempts exceeded..."
+Result: [ ] Pass  [ ] Fail
+
+═══════════════════════════════════════════════════════════════
+
+TEST 2.7: Correct OTP (1111)
+─────────────────────────────
+Action: Request new OTP → Enter "1111" → Continue
+Expect: ✅ Navigate to "Join As" page
+Result: [ ] Pass  [ ] Fail
+
+═══════════════════════════════════════════════════════════════
+
+TEST 2.8: Select Customer Role
+─────────────────────────────────
+Action: Click "Customer" → Click Continue
+Expect: ✅ Navigate to Customer Dashboard
+Result: [ ] Pass  [ ] Fail
+
+═══════════════════════════════════════════════════════════════
+
+TEST 2.9: Refresh Page (F5)
+─────────────────────────────
+Action: Press F5 on dashboard
+Expect: ✅ Dashboard reloads, stays logged in
+Result: [ ] Pass  [ ] Fail
+
+═══════════════════════════════════════════════════════════════
+
+TEST 2.10: Logout
+─────────────────────────────
+Action: Click profile → Click Logout
+Expect: ✅ Redirect to login page
+Result: [ ] Pass  [ ] Fail
+
+═══════════════════════════════════════════════════════════════
+
+TEST 2.11: Access Protected Route (Logged Out)
+──────────────────────────────────────────────
+Action: Type URL /customer-dashboard (while logged out)
+Expect: ✅ Redirect to login page (/)
+Result: [ ] Pass  [ ] Fail
+
+═══════════════════════════════════════════════════════════════
+
+TEST 2.12: Wrong Role Access
+───────────────────────────────
+Action: Login as Customer → Type URL /vendor-dashboard
+Expect: ✅ Redirect back to /customer-dashboard
+Result: [ ] Pass  [ ] Fail
+
+═══════════════════════════════════════════════════════════════
+
+FINAL SCORE: ___/12 Passed
+
+═══════════════════════════════════════════════════════════════

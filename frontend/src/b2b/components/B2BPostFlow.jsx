@@ -1,16 +1,32 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import '../../vendor/styles/VendorMain.css';
 import '../styles/B2BDashboard.css';
 import '../styles/B2BMyMarketplace.css';
 import '../styles/B2BPostFlow.css';
 import CustomDropdown from '../../components/CustomDropdown';
+import { getCategories } from '../../api/public.js';
 import {
   BackIcon, PinIcon, BoltIcon, DocIcon, EditIcon, UploadIcon,
   LocateIcon, ChevronRightIcon, ArrowRightIcon, PlusCircleIcon, CloseIcon,
 } from './B2BIcons';
-import { productOptions, propertyOptions } from './b2bPostData';
-// TODO: apni image ka sahi path do (customer PostRequirement wali image)
+
 const sideImage = '/login-images/1.jpg';
+
+const DEFAULT_PRODUCTS = [
+  'Solar Panels',
+  'Inverter',
+  'Battery',
+  'Cabling',
+  'Windmill',
+  'Mounting Structure',
+].map((p) => ({ value: p, label: p }));
+
+const DEFAULT_PROPERTIES = [
+  { value: 'Residential Property', sub: 'Single family household setup' },
+  { value: 'Commercial Property', sub: 'Shops, offices and showrooms' },
+  { value: 'Industrial Property', sub: 'Factories and warehouses' },
+  { value: 'Agricultural Land', sub: 'Farms and irrigation setups' },
+];
 
 const TOTAL_STEPS = 4;
 const sizeMB = (f) => `${(f.size / (1024 * 1024)).toFixed(1)} MB`;
@@ -26,12 +42,12 @@ function Shell({ onBack, step, children }) {
             <button type="button" className="b2b-pf-back" aria-label="Back" onClick={onBack}>
               <BackIcon />
             </button>
-           {step && (
-  <div className="b2b-pf-progress">
-    <span className="b2b-pf-steptext">Step {step} of {TOTAL_STEPS}</span>
-    <span className="b2b-pf-bar"><span style={{ width: `${(step / TOTAL_STEPS) * 100}%` }} /></span>
-  </div>
-)}
+            {step && (
+              <div className="b2b-pf-progress">
+                <span className="b2b-pf-steptext">Step {step} of {TOTAL_STEPS}</span>
+                <span className="b2b-pf-bar"><span style={{ width: `${(step / TOTAL_STEPS) * 100}%` }} /></span>
+              </div>
+            )}
           </div>
           {children}
         </div>
@@ -106,7 +122,6 @@ function LocationInput({ value, onChange, placeholder = 'Enter location' }) {
 }
 
 function LocationStep({ value, onChange }) {
-  // TODO: real map / places autocomplete (Google Maps key)
   const useCurrent = () => {
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
@@ -160,15 +175,15 @@ function Row({ Icon, title, sub }) {
 function FilesList({ files }) {
   if (!files.length) return <small className="b2b-pf-empty">No documents uploaded</small>;
   return files.map((f) => (
-    <Row key={f.name + f.size} Icon={DocIcon} title={f.name} sub={`${sizeMB(f)} • Uploaded successfully`} />
+    <Row key={f.name + f.size} Icon={DocIcon} title={f.name} sub={`${sizeMB(f)} • Ready to upload`} />
   ));
 }
 
 /* ---------- Flow 1: Post Your Requirement (4 steps + review) ---------- */
-function RequirementFlow({ onClose, onSubmit }) {
+function RequirementFlow({ productOptions, propertyOptions, onClose, onSubmit, submitting, serverError }) {
   const [step, setStep] = useState(1);
   const [review, setReview] = useState(false);
-  const [editing, setEditing] = useState(false); // review se Edit dabaya to Continue wapas review par
+  const [editing, setEditing] = useState(false);
   const [data, setData] = useState({
     title: '',
     items: [{ product: '', qty: '' }],
@@ -219,6 +234,7 @@ function RequirementFlow({ onClose, onSubmit }) {
     return (
       <Shell onBack={back}>
         <Heading title="Review your project requirements" sub="Enter your business details accordingly." />
+        {serverError && <p style={{ color: '#dc2626', fontSize: '12px' }}>{serverError}</p>}
         <ReviewCard label="LOCATION" onEdit={() => goEdit(3)}>
           <Row Icon={PinIcon} title={data.location} />
         </ReviewCard>
@@ -245,7 +261,7 @@ function RequirementFlow({ onClose, onSubmit }) {
             </>
           )}
         </ReviewCard>
-        <ContinueBtn label="Post Project" onClick={() => onSubmit(data)} />
+        <ContinueBtn label={submitting ? 'Posting...' : 'Post Project'} disabled={submitting} onClick={() => onSubmit(data)} />
       </Shell>
     );
   }
@@ -350,9 +366,15 @@ function RequirementFlow({ onClose, onSubmit }) {
 }
 
 /* ---------- Flow 2: Create Available / Wanted Post (form + review) ---------- */
-function PostFlow({ onClose, onSubmit }) {
+function PostFlow({ initialPost = null, onClose, onSubmit, submitting, serverError }) {
   const [review, setReview] = useState(false);
-  const [data, setData] = useState({ type: 'available', location: '', files: [], notes: '' });
+  const [data, setData] = useState({
+    type: initialPost?.type || 'available',
+    title: initialPost?.title || '',
+    location: initialPost?.city || '',
+    files: [],
+    notes: initialPost?.desc || '',
+  });
   const set = (patch) => setData((d) => ({ ...d, ...patch }));
   const typeLabel = data.type === 'available' ? 'Available' : 'Wanted';
 
@@ -360,6 +382,7 @@ function PostFlow({ onClose, onSubmit }) {
     return (
       <Shell onBack={() => setReview(false)}>
         <Heading title={`Review your ${typeLabel} Post`} sub="Review All Post related Information" />
+        {serverError && <p style={{ color: '#dc2626', fontSize: '12px' }}>{serverError}</p>}
         <ReviewCard label="LOCATION" onEdit={() => setReview(false)}>
           <Row Icon={PinIcon} title={data.location} />
         </ReviewCard>
@@ -371,14 +394,14 @@ function PostFlow({ onClose, onSubmit }) {
             <p className="b2b-pf-notes">{data.notes.trim()}</p>
           </ReviewCard>
         )}
-        <ContinueBtn label="Submit Post" onClick={() => onSubmit(data)} />
+        <ContinueBtn label={submitting ? 'Submitting...' : initialPost ? 'Save Changes' : 'Submit Post'} disabled={submitting} onClick={() => onSubmit(data)} />
       </Shell>
     );
   }
 
   return (
     <Shell onBack={onClose} step={1}>
-      <Heading title="Post Requirement" sub="Enter your business details accordingly." />
+      <Heading title={initialPost ? 'Edit Post' : 'Post Requirement'} sub="Enter your business details accordingly." />
       <h3 className="b2b-pf-question">What are you posting?</h3>
 
       <div className="b2b-pf-toggle" role="tablist">
@@ -395,6 +418,17 @@ function PostFlow({ onClose, onSubmit }) {
           </button>
         ))}
       </div>
+
+      <label className="b2b-field">
+        <span className="b2b-section-label">POST TITLE</span>
+        <input
+          className="b2b-pf-input"
+          type="text"
+          placeholder="e.g., Mono PERC 545W Solar Panels"
+          value={data.title}
+          onChange={(e) => set({ title: e.target.value })}
+        />
+      </label>
 
       <label className="b2b-field">
         <span className="b2b-section-label">LOCATION</span>
@@ -414,8 +448,26 @@ function PostFlow({ onClose, onSubmit }) {
 }
 
 /* mode: 'requirement' | 'post' */
-export default function B2BPostFlow({ mode, onClose, onSubmit }) {
+export default function B2BPostFlow({ mode, initialPost = null, submitting = false, serverError = '', onClose, onSubmit }) {
+  const [productOptions, setProductOptions] = useState(DEFAULT_PRODUCTS);
+  const [propertyOptions, setPropertyOptions] = useState(DEFAULT_PROPERTIES);
+
+  useEffect(() => {
+    Promise.all([
+      getCategories('b2b_product').catch(() => []),
+      getCategories('b2b_property').catch(() => []),
+    ]).then(([prods, props]) => {
+      if (Array.isArray(prods) && prods.length) {
+        setProductOptions(prods.map((p) => ({ value: p.label, label: p.label })));
+      }
+      if (Array.isArray(props) && props.length) {
+        const subMap = Object.fromEntries(DEFAULT_PROPERTIES.map((d) => [d.value, d.sub]));
+        setPropertyOptions(props.map((p) => ({ value: p.label, sub: subMap[p.label] || 'Solar setup' })));
+      }
+    });
+  }, []);
+
   return mode === 'post'
-    ? <PostFlow onClose={onClose} onSubmit={onSubmit} />
-    : <RequirementFlow onClose={onClose} onSubmit={onSubmit} />;
+    ? <PostFlow initialPost={initialPost} submitting={submitting} serverError={serverError} onClose={onClose} onSubmit={onSubmit} />
+    : <RequirementFlow productOptions={productOptions} propertyOptions={propertyOptions} submitting={submitting} serverError={serverError} onClose={onClose} onSubmit={onSubmit} />;
 }

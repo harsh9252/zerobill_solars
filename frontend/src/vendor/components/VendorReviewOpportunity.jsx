@@ -1,8 +1,24 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import CustomDropdown from '../../components/CustomDropdown';
+import { AuthImage } from '../../components/AuthImage.jsx';
+import { fetchAuthorizedFileUrl } from '../../api/client.js';
+import { getCategories } from '../../api/public.js';
+import { getRequirementFileUrl } from '../../api/customer.js';
+import {
+  getOpportunity,
+  createBid,
+  updateBid,
+  withdrawBid,
+  saveOpportunity,
+  unsaveOpportunity,
+  reportOpportunity,
+  replyInfoRequest,
+  getBidFileUrl,
+} from '../../api/bids.js';
 import '../styles/VendorMain.css';
 import '../styles/VendorReview.css';
 import '../styles/VendorResponsive.css';
+
 /* ---------- Icons ---------- */
 const Svg = ({ children, fill = 'none' }) => (
   <svg viewBox="0 0 24 24" fill={fill} xmlns="http://www.w3.org/2000/svg">{children}</svg>
@@ -68,52 +84,31 @@ const ArrowRightIcon = () => (
   <Svg><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></Svg>
 );
 
-/* ---------- Data (API se aayega) ---------- */
-const details = {
-  postedBy: { name: 'A*****h', since: 'Member Since 2018' },
-  location: { title: 'Cape Town, Western Cape', sub: 'Atlantic Seaboard Region' },
-  size: { title: '3 kWp System Capacity', sub: 'Suitable for medium-sized homes' },
-  specs: [
-    { Icon: GridIcon, title: 'Solar Panels', sub: 'Generate clean electricity from sunlight' },
-    { Icon: HomeIcon, title: 'Residential Property', sub: 'Single family household setup' },
-  ],
-  // yahan apni images ka import/path daalo
-  documents: ['', '', ''],
-  moreDocs: 4,
-  notes: 'Ut vel tincidunt lorem. Duis urna lacus, pharetra sed interdum nec, volutpat condimentum felis. Ut justo ipsum, sodales a dictum id, faucibus nec quam.',
-};
+const DEFAULT_PANELS = ['Adani 545W', 'Waaree 540W', 'Tata 450W'];
+const DEFAULT_INVERTERS = ['Growaat', 'Havells', 'Luminous'];
+const DEFAULT_CABLES = ['Polycab', 'Havells', 'KEI'];
+const DEFAULT_BATTERIES = ['Luminous', 'Exide', 'Amaron', 'Tata Green', 'Livguard'];
+const DEFAULT_WARRANTIES = ['1 Year', '2 Years', '5 Years', '10 Years', '25 Years'];
+const DEFAULT_INSTALLS = ['1 Week', '2 Weeks', '3 Weeks', '4 Weeks', '6 Weeks'];
+const DEFAULT_REPORT_REASONS = ['Fake / spam project', 'Incorrect details', 'Inappropriate content', 'Other'];
 
-/* Vendor ki apni job bid */
-const myBid = {
-  price: '₹2.72 L',
-  subsidy: '~₹78k subsidy est.',
-  panel: 'Adani 545W',
-  inverter: 'Growaat',
-  cable: 'Polycab',
-  emi: true,
-  warranty: '25yr warranty',
-  install: '3 week install',
-  level: 'LEVEL 1',
-};
+function formatInrShort(amount) {
+  const n = Number(amount || 0);
+  if (!Number.isFinite(n) || n <= 0) return '—';
+  if (n >= 100000) return `₹${(n / 100000).toFixed(2).replace(/\.00$/, '')} L`;
+  return `₹${n.toLocaleString('en-IN')}`;
+}
 
-/* Vendor ki apni AMC bid */
-const myAmcBid = {
-  price: '₹2,000/mo',
-  subsidy: '~₹78k subsidy est.',
-  fullPayment: '₹24,000',
-  months: 12,
-  visits: '7',
-  coverage: ['AC', 'Deep Cleaning', 'Filters'],
-  emi: true,
-  level: 'LEVEL 1',
-};
-
-const panelTypes = ['Adani 545W', 'Waaree 540W', 'Tata 450W'];
-const inverterTypes = ['Growaat', 'Havells', 'Luminous'];
-const cableTypes = ['Polycab', 'Havells', 'KEI'];
-const warrantyOptions = ['1 Year', '2 Years', '5 Years', '10 Years', '25 Years'];
-const installOptions = ['1 Week', '2 Weeks', '3 Weeks', '4 Weeks', '6 Weeks'];
-const reportReasons = ['Fake / spam project', 'Incorrect details', 'Inappropriate content', 'Other'];
+function formatDeadlineCountdown(deadline) {
+  if (!deadline) return null;
+  const diff = new Date(deadline).getTime() - Date.now();
+  if (diff <= 0) return 'Bidding deadline passed';
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+  const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+  const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+  if (days > 0) return `${days}d ${hours}h left to bid`;
+  return `${hours}h ${mins}m left to bid`;
+}
 
 /* ---------- Small pieces ---------- */
 function Modal({ title, subtitle, onClose, children, wide }) {
@@ -135,7 +130,7 @@ function Modal({ title, subtitle, onClose, children, wide }) {
   );
 }
 
-function Select({ label, placeholder, options, value, onChange }) {
+function Select({ label, placeholder, options, value, onChange, error }) {
   const opts = options.map((o) =>
     typeof o === 'string' ? { value: o, label: o, name: o, text: o, title: o } : o
   );
@@ -148,92 +143,186 @@ function Select({ label, placeholder, options, value, onChange }) {
     <div className="vr-field">
       <span className="vr-label">{label}</span>
       <CustomDropdown options={opts} value={value} onChange={handleChange} placeholder={placeholder} />
+      {error && <small style={{ color: '#dc2626', fontSize: '11px' }}>{error}</small>}
     </div>
   );
 }
 
-function SubmitBidModal({ item, onClose, onSubmit, initial, title = 'Submit Bid' }) {
+function SubmitBidModal({ detail, options, onClose, onSubmit, initial, title = 'Submit Bid', submitting = false, serverError = '' }) {
+  const requiresBattery = Boolean(detail?.includesBattery);
   const [form, setForm] = useState(
     initial || {
-      panel: '', inverter: '', cable: '', warranty: '', install: '',
-      price: '', subsidy: '', emi: false, file: null,
+      panel: '',
+      inverter: '',
+      cable: '',
+      battery: '',
+      warranty: '',
+      install: '',
+      price: '',
+      subsidy: '',
+      emi: false,
+      financingAssist: false,
+      notes: '',
+      files: [],
     }
   );
+  const [errors, setErrors] = useState({});
   const fileRef = useRef(null);
-  const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }));
+  const set = (k) => (v) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    setErrors((e) => ({ ...e, [k]: '' }));
+  };
+
+  const handleConfirm = () => {
+    const nextErr = {};
+    if (!form.panel?.trim()) nextErr.panel = 'Panel brand is required';
+    if (!form.inverter?.trim()) nextErr.inverter = 'Inverter brand is required';
+    if (!form.cable?.trim()) nextErr.cable = 'Cable brand is required';
+    if (requiresBattery && !form.battery?.trim()) nextErr.battery = 'Battery brand is required';
+    if (!form.price || Number(form.price) <= 0) nextErr.price = 'Enter valid bidding price';
+
+    if (Object.keys(nextErr).length > 0) {
+      setErrors(nextErr);
+      return;
+    }
+    onSubmit(form);
+  };
 
   return (
-    <Modal title={title} subtitle={`${item.title} • Chandigarh`} onClose={onClose} wide>
+    <Modal title={title} subtitle={`${detail.title} • ${detail.city || detail.state || ''}`} onClose={onClose} wide>
+      {serverError && (
+        <div style={{ padding: '8px 12px', background: '#fef2f2', color: '#b91c1c', borderRadius: '8px', fontSize: '12px' }}>
+          {serverError}
+        </div>
+      )}
+
       <div className="vr-grid-3">
-        <Select label="Panel Type" placeholder="e.g. Adani 545W" options={panelTypes} value={form.panel} onChange={set('panel')} />
-        <Select label="Inverter Type" placeholder="e.g. Growaat" options={inverterTypes} value={form.inverter} onChange={set('inverter')} />
-        <Select label="Cable Type" placeholder="e.g. Polycab" options={cableTypes} value={form.cable} onChange={set('cable')} />
+        <Select label="Panel Brand *" placeholder="e.g. Adani 545W" options={options.panels} value={form.panel} onChange={set('panel')} error={errors.panel} />
+        <Select label="Inverter Brand *" placeholder="e.g. Growaat" options={options.inverters} value={form.inverter} onChange={set('inverter')} error={errors.inverter} />
+        <Select label="Cable Brand *" placeholder="e.g. Polycab" options={options.cables} value={form.cable} onChange={set('cable')} error={errors.cable} />
       </div>
 
+      {requiresBattery && (
+        <Select label="Battery Brand / Make *" placeholder="Select battery brand" options={options.batteries} value={form.battery} onChange={set('battery')} error={errors.battery} />
+      )}
+
       <div className="vr-grid-2">
-        <Select label="Total Warranty" placeholder="In Years" options={warrantyOptions} value={form.warranty} onChange={set('warranty')} />
-        <Select label="Total Installation est." placeholder="In Weeks" options={installOptions} value={form.install} onChange={set('install')} />
+        <Select label="Total Warranty" placeholder="In Years" options={options.warranties} value={form.warranty} onChange={set('warranty')} />
+        <Select label="Total Installation est." placeholder="In Weeks" options={options.installs} value={form.install} onChange={set('install')} />
       </div>
 
       <div className="vr-field">
-        <span className="vr-label">Upload Documents</span>
+        <span className="vr-label">Upload Proposal / Specification Documents</span>
         <button type="button" className="vr-upload" onClick={() => fileRef.current && fileRef.current.click()}>
           <span className="vr-upload-icon"><UploadIcon /></span>
           <span>
-            <b>{form.file ? form.file.name : 'Tap to upload'}</b>
+            <b>{form.files?.length ? `${form.files.length} file(s) selected` : 'Tap to upload'}</b>
             <small>Supports PDF, JPG, PNG up to 10MB</small>
           </span>
         </button>
+        {form.files?.length > 0 && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '6px' }}>
+            {form.files.map((f, idx) => (
+              <span key={idx} className="vr-tag">
+                {f.name}
+                <button
+                  type="button"
+                  onClick={() => set('files')(form.files.filter((_, i) => i !== idx))}
+                  aria-label="Remove file"
+                >
+                  <XSmallIcon />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
         <input
           ref={fileRef}
           type="file"
+          multiple
           accept=".pdf,.jpg,.jpeg,.png"
           hidden
-          onChange={(e) => set('file')(e.target.files[0] || null)}
+          onChange={(e) => {
+            const picked = Array.from(e.target.files || []);
+            if (picked.length) set('files')([...(form.files || []), ...picked]);
+            e.target.value = '';
+          }}
         />
       </div>
 
       <div className="vr-grid-2">
         <label className="vr-field">
-          <span className="vr-label">Project Price</span>
+          <span className="vr-label">Project Price *</span>
           <span className="vr-input-wrap">
             <span className="vr-rupee">₹</span>
-            <input className="vr-input" inputMode="numeric" placeholder="Enter Bidding Price"
-              value={form.price} onChange={(e) => set('price')(e.target.value.replace(/\D/g, ''))} />
+            <input
+              className="vr-input"
+              inputMode="numeric"
+              placeholder="Enter Bidding Price"
+              value={form.price}
+              onChange={(e) => set('price')(e.target.value.replace(/\D/g, ''))}
+            />
           </span>
+          {errors.price && <small style={{ color: '#dc2626', fontSize: '11px' }}>{errors.price}</small>}
         </label>
         <label className="vr-field">
           <span className="vr-label">Estimated Subsidy Amount</span>
           <span className="vr-input-wrap">
             <span className="vr-rupee">₹</span>
-            <input className="vr-input" inputMode="numeric" placeholder="Enter Subsidy Price"
-              value={form.subsidy} onChange={(e) => set('subsidy')(e.target.value.replace(/\D/g, ''))} />
+            <input
+              className="vr-input"
+              inputMode="numeric"
+              placeholder="Enter Subsidy Price"
+              value={form.subsidy}
+              onChange={(e) => set('subsidy')(e.target.value.replace(/\D/g, ''))}
+            />
           </span>
         </label>
       </div>
 
-      <label className="vr-check">
-        <input type="checkbox" checked={form.emi} onChange={(e) => set('emi')(e.target.checked)} />
-        <span className="vr-check-box" />
-        EMI Payment Available
+      <label className="vr-field">
+        <span className="vr-label">Proposal Notes (optional)</span>
+        <textarea
+          className="vr-textarea"
+          placeholder="Add warranty breakdown, payment terms or technical notes..."
+          value={form.notes || ''}
+          onChange={(e) => set('notes')(e.target.value)}
+        />
       </label>
 
-      <button type="button" className="vm-btn solid wide" onClick={() => onSubmit(form)}>
-        {title}
+      <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+        <label className="vr-check">
+          <input type="checkbox" checked={form.emi} onChange={(e) => set('emi')(e.target.checked)} />
+          <span className="vr-check-box" />
+          EMI Payment Available
+        </label>
+        <label className="vr-check">
+          <input type="checkbox" checked={Boolean(form.financingAssist)} onChange={(e) => set('financingAssist')(e.target.checked)} />
+          <span className="vr-check-box" />
+          Loan / Financing Assistance
+        </label>
+      </div>
+
+      <button type="button" className="vm-btn solid wide" disabled={submitting} onClick={handleConfirm}>
+        {submitting ? 'Submitting...' : title}
       </button>
     </Modal>
   );
 }
 
 /* AMC bid popup (submit + edit) */
-function AmcBidModal({ item, onClose, onSubmit, initial, title = 'Submit AMC Bid' }) {
-  const duration = item.duration || '12 Months';
-  const months = parseInt(duration, 10) || 12;
+function AmcBidModal({ detail, onClose, onSubmit, initial, title = 'Submit AMC Bid', submitting = false, serverError = '' }) {
+  const duration = detail.duration || `${detail.amcDurationMonths || 12} Months`;
+  const months = detail.amcDurationMonths || parseInt(duration, 10) || 12;
 
-  const [visits, setVisits] = useState(initial ? initial.visits : '');
-  const [monthly, setMonthly] = useState(initial ? initial.monthly : '');
+  const [visits, setVisits] = useState(initial ? String(initial.visits || '') : (detail.amcVisitsPerYear ? String(detail.amcVisitsPerYear) : ''));
+  const [monthly, setMonthly] = useState(initial ? String(initial.monthly || '') : '');
   const [coverageText, setCoverageText] = useState('');
-  const [tags, setTags] = useState(initial ? initial.coverage : []);
+  const [tags, setTags] = useState(initial ? initial.coverage || [] : (Array.isArray(detail.amcCoverage) ? detail.amcCoverage : []));
+  const [responseTime, setResponseTime] = useState(initial ? (initial.responseTime || '') : 'Within 24 hours');
+  const [partsIncluded, setPartsIncluded] = useState(initial ? Boolean(initial.partsIncluded) : false);
+  const [terms, setTerms] = useState(initial ? (initial.terms || '') : '');
+  const [errorMsg, setErrorMsg] = useState('');
 
   const full = monthly ? String(Number(monthly) * months) : '';
 
@@ -250,8 +339,37 @@ function AmcBidModal({ item, onClose, onSubmit, initial, title = 'Submit AMC Bid
     }
   };
 
+  const handleConfirm = () => {
+    if (!visits || parseInt(visits, 10) <= 0) {
+      setErrorMsg('Enter total visits per year');
+      return;
+    }
+    if (!monthly || Number(monthly) <= 0) {
+      setErrorMsg('Enter valid monthly payment');
+      return;
+    }
+    setErrorMsg('');
+    onSubmit({
+      duration,
+      months,
+      visits: parseInt(visits, 10),
+      monthly: Number(monthly),
+      full: Number(full),
+      coverage: tags,
+      responseTime: responseTime.trim() || undefined,
+      partsIncluded,
+      terms: terms.trim() || undefined,
+    });
+  };
+
   return (
-    <Modal title={title} subtitle="Rooftop Solar 5kWp • Chandigarh" onClose={onClose}>
+    <Modal title={title} subtitle={`${detail.title} • ${detail.city || detail.state || ''}`} onClose={onClose}>
+      {(serverError || errorMsg) && (
+        <div style={{ padding: '8px 12px', background: '#fef2f2', color: '#b91c1c', borderRadius: '8px', fontSize: '12px' }}>
+          {serverError || errorMsg}
+        </div>
+      )}
+
       <label className="vr-field">
         <span className="vr-label">Contract Duration</span>
         <span className="vr-input-wrap disabled">
@@ -260,20 +378,30 @@ function AmcBidModal({ item, onClose, onSubmit, initial, title = 'Submit AMC Bid
       </label>
 
       <label className="vr-field">
-        <span className="vr-label">Total Visit</span>
+        <span className="vr-label">Total Visit Per Year *</span>
         <span className="vr-input-wrap">
-          <input className="vr-input" placeholder="eg: 6 Visit" value={visits}
-            onChange={(e) => setVisits(e.target.value)} />
+          <input
+            className="vr-input"
+            inputMode="numeric"
+            placeholder="eg: 6"
+            value={visits}
+            onChange={(e) => setVisits(e.target.value.replace(/\D/g, ''))}
+          />
         </span>
       </label>
 
       <div className="vr-grid-2">
         <label className="vr-field">
-          <span className="vr-label">Monthly Payment</span>
+          <span className="vr-label">Monthly Payment *</span>
           <span className="vr-input-wrap">
             <span className="vr-rupee">₹</span>
-            <input className="vr-input" inputMode="numeric" placeholder="eg: 2,000"
-              value={monthly} onChange={(e) => setMonthly(e.target.value.replace(/\D/g, ''))} />
+            <input
+              className="vr-input"
+              inputMode="numeric"
+              placeholder="eg: 2000"
+              value={monthly}
+              onChange={(e) => setMonthly(e.target.value.replace(/\D/g, ''))}
+            />
           </span>
         </label>
         <label className="vr-field">
@@ -286,11 +414,16 @@ function AmcBidModal({ item, onClose, onSubmit, initial, title = 'Submit AMC Bid
       </div>
 
       <label className="vr-field">
-        <span className="vr-label">Coverage</span>
+        <span className="vr-label">Coverage (press Enter to add)</span>
         <span className="vr-input-wrap">
-          <input className="vr-input" placeholder="eg: Cleaning, Grass cutting (Enter dabao)"
-            value={coverageText} onChange={(e) => setCoverageText(e.target.value)}
-            onKeyDown={onKeyDown} onBlur={addTag} />
+          <input
+            className="vr-input"
+            placeholder="eg: Panel Cleaning, Inverter Check"
+            value={coverageText}
+            onChange={(e) => setCoverageText(e.target.value)}
+            onKeyDown={onKeyDown}
+            onBlur={addTag}
+          />
         </span>
       </label>
 
@@ -307,34 +440,73 @@ function AmcBidModal({ item, onClose, onSubmit, initial, title = 'Submit AMC Bid
         </div>
       )}
 
-      <button type="button" className="vm-btn solid wide"
-        onClick={() => onSubmit({ duration, visits, monthly, full, coverage: tags })}>
-        {title === 'Submit AMC Bid' ? 'Submit Bid' : 'Update Bid'}
+      <label className="vr-field">
+        <span className="vr-label">Response Time</span>
+        <span className="vr-input-wrap">
+          <input
+            className="vr-input"
+            placeholder="eg: Within 24 hours"
+            value={responseTime}
+            onChange={(e) => setResponseTime(e.target.value)}
+          />
+        </span>
+      </label>
+
+      <label className="vr-check" style={{ marginBottom: '10px' }}>
+        <input type="checkbox" checked={partsIncluded} onChange={(e) => setPartsIncluded(e.target.checked)} />
+        <span className="vr-check-box" />
+        Consumables / Spare Parts Included
+      </label>
+
+      <label className="vr-field">
+        <span className="vr-label">AMC Terms &amp; Exclusions (optional)</span>
+        <textarea
+          className="vr-textarea"
+          placeholder="Specify SLA, visit schedule, or exclusions..."
+          value={terms}
+          onChange={(e) => setTerms(e.target.value)}
+        />
+      </label>
+
+      <button type="button" className="vm-btn solid wide" disabled={submitting} onClick={handleConfirm}>
+        {submitting ? 'Submitting...' : title === 'Submit AMC Bid' ? 'Submit Bid' : 'Update Bid'}
       </button>
     </Modal>
   );
 }
 
-function ReportModal({ onClose, onSubmit }) {
+function ReportModal({ detail, reasons, onClose, onSubmit, submitting = false }) {
   const [reason, setReason] = useState('');
   const [desc, setDesc] = useState('');
+  const [err, setErr] = useState('');
 
   return (
-    <Modal title="Report Project" subtitle="Rooftop Solar 5kWp" onClose={onClose}>
-      <Select label="Report Reason" placeholder="Select" options={reportReasons} value={reason} onChange={setReason} />
+    <Modal title="Report Project" subtitle={detail?.title || ''} onClose={onClose}>
+      {err && <p style={{ color: '#dc2626', fontSize: '12px', margin: 0 }}>{err}</p>}
+      <Select label="Report Reason *" placeholder="Select" options={reasons} value={reason} onChange={(v) => { setReason(v); setErr(''); }} />
       <label className="vr-field">
         <span className="vr-label">Description</span>
         <textarea className="vr-textarea" placeholder="Explain us here..." value={desc} onChange={(e) => setDesc(e.target.value)} />
       </label>
-      <button type="button" className="vm-btn solid wide" onClick={() => onSubmit({ reason, desc })}>
-        Submit <span className="vr-submit-arrow"><ArrowRightIcon /></span>
+      <button
+        type="button"
+        className="vm-btn solid wide"
+        disabled={submitting}
+        onClick={() => {
+          if (!reason) {
+            setErr('Please select a reason');
+            return;
+          }
+          onSubmit({ reason, desc });
+        }}
+      >
+        {submitting ? 'Submitting...' : 'Submit'} <span className="vr-submit-arrow"><ArrowRightIcon /></span>
       </button>
     </Modal>
   );
 }
 
-/* Delete confirm: trash icon + No / Yes, Delete */
-function DeleteModal({ onClose, onConfirm }) {
+function DeleteModal({ onClose, onConfirm, deleting = false }) {
   return (
     <div className="vr-overlay" onClick={onClose}>
       <div className="vr-modal vr-delete" onClick={(e) => e.stopPropagation()}>
@@ -342,11 +514,13 @@ function DeleteModal({ onClose, onConfirm }) {
           <CloseIcon />
         </button>
         <span className="vr-delete-icon"><TrashIcon /></span>
-        <h2 className="vr-delete-title">Are you sure want to Delete Bid?</h2>
-        <p className="vr-delete-text">Deleted bids can't be restore. Take Your Decision Wisely.</p>
+        <h2 className="vr-delete-title">Are you sure want to Withdraw Bid?</h2>
+        <p className="vr-delete-text">Withdrawn bids will be removed from customer view.</p>
         <div className="vr-delete-actions">
           <button type="button" className="vm-btn outline" onClick={onClose}>No</button>
-          <button type="button" className="vm-btn solid" onClick={onConfirm}>Yes, Delete</button>
+          <button type="button" className="vm-btn solid" disabled={deleting} onClick={onConfirm}>
+            {deleting ? 'Withdrawing...' : 'Yes, Withdraw'}
+          </button>
         </div>
       </div>
     </div>
@@ -368,15 +542,17 @@ function BidSuccess({ onGoDashboard, message }) {
   );
 }
 
-function PostedBy({ showBookmark, saved, onToggle }) {
+function PostedBy({ postedBy, showBookmark, saved, onToggle }) {
+  const name = postedBy?.name || 'Customer';
+  const since = postedBy?.memberSince ? `Member Since ${postedBy.memberSince}` : 'Verified Customer';
   return (
     <section className="vr-section">
       <p className="vr-section-label">POSTED BY</p>
       <div className="vr-row">
-        <span className="vr-avatar">{details.postedBy.name.charAt(0)}</span>
+        <span className="vr-avatar">{name.charAt(0)}</span>
         <div className="vr-row-text">
-          <b>{details.postedBy.name}</b>
-          <small>{details.postedBy.since}</small>
+          <b>{name}</b>
+          <small>{since}</small>
         </div>
         {showBookmark && (
           <button
@@ -393,7 +569,7 @@ function PostedBy({ showBookmark, saved, onToggle }) {
   );
 }
 
-function ContractDuration({ duration }) {
+function ContractDuration({ duration, location }) {
   return (
     <section className="vr-section">
       <p className="vr-section-label">CONTRACT DURATION</p>
@@ -401,48 +577,81 @@ function ContractDuration({ duration }) {
         <span className="vm-icon-box green"><CalendarIcon /></span>
         <div className="vr-row-text">
           <b>{duration || '12 Months'}</b>
-          <small>{details.location.sub}</small>
+          <small>{location}</small>
         </div>
       </div>
     </section>
   );
 }
 
-function Documents() {
+function Documents({ photos = [], notes }) {
+  const openDoc = async (filePath) => {
+    try {
+      const url = getRequirementFileUrl(filePath);
+      const blobUrl = await fetchAuthorizedFileUrl(url);
+      window.open(blobUrl, '_blank', 'noopener,noreferrer');
+    } catch (err) {
+      alert(err.message || 'Unable to open document');
+    }
+  };
+
   return (
     <section className="vr-section">
-      <p className="vr-section-label">DOCUMENTS</p>
-      <div className="vr-docs">
-        {details.documents.map((src, i) => (
-          src
-            ? <img key={i} className="vr-doc" src={src} alt={`Document ${i + 1}`} />
-            : <span key={i} className="vr-doc placeholder" />
-        ))}
-        <span className="vr-doc more">
-          <span className="vr-doc-more-icon"><DocIcon /></span>
-          +{details.moreDocs} More
-        </span>
-      </div>
+      <p className="vr-section-label">SITE PHOTOGRAPHS &amp; DOCUMENTS</p>
+      {photos.length > 0 ? (
+        <div className="vr-docs">
+          {photos.slice(0, 4).map((p) => {
+            const url = getRequirementFileUrl(p.filePath);
+            const isImg = p.mimeType?.startsWith('image/') || /\.(png|jpe?g|webp)$/i.test(p.filePath || '');
+            return isImg ? (
+              <div key={p.id} className="vr-doc" style={{ cursor: 'pointer', overflow: 'hidden' }} onClick={() => openDoc(p.filePath)}>
+                <AuthImage src={url} alt={p.originalName || 'Site photo'} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              </div>
+            ) : (
+              <button key={p.id} type="button" className="vr-doc more" onClick={() => openDoc(p.filePath)}>
+                <span className="vr-doc-more-icon"><DocIcon /></span>
+                <span className="vr-doc-name">{p.originalName || 'File'}</span>
+              </button>
+            );
+          })}
+          {photos.length > 4 && (
+            <span className="vr-doc more">
+              <span className="vr-doc-more-icon"><DocIcon /></span>
+              +{photos.length - 4} More
+            </span>
+          )}
+        </div>
+      ) : (
+        <p style={{ fontSize: '12px', color: '#6b7280', margin: 0 }}>No site photos attached.</p>
+      )}
       <div className="vm-divider" />
       <div className="vr-row top">
         <span className="vm-icon-box green"><DocIcon /></span>
         <div className="vr-row-text">
           <b>Additional notes</b>
-          <small className="vr-notes">{details.notes}</small>
+          <small className="vr-notes">{notes || 'No additional notes provided.'}</small>
         </div>
       </div>
     </section>
   );
 }
 
-function LocationSizeSpec() {
+function LocationSizeSpec({ detail }) {
+  const propLabel = detail.propertyType
+    ? `${detail.propertyType.charAt(0).toUpperCase() + detail.propertyType.slice(1)} Property`
+    : 'Property';
+  const solutionsLabel = (detail.solutionTypes || []).join(', ') || 'Solar Solution';
+
   return (
     <>
       <section className="vr-section">
         <p className="vr-section-label">LOCATION</p>
         <div className="vr-row">
           <span className="vm-icon-box green"><PinIcon /></span>
-          <div className="vr-row-text"><b>{details.location.title}</b><small>{details.location.sub}</small></div>
+          <div className="vr-row-text">
+            <b>{[detail.city, detail.state].filter(Boolean).join(', ') || detail.locationText}</b>
+            <small>{detail.locationText}{detail.pincode ? ` - ${detail.pincode}` : ''}</small>
+          </div>
         </div>
       </section>
 
@@ -450,21 +659,30 @@ function LocationSizeSpec() {
         <p className="vr-section-label">SYSTEM SIZE</p>
         <div className="vr-row">
           <span className="vm-icon-box green"><GridIcon /></span>
-          <div className="vr-row-text"><b>{details.size.title}</b><small>{details.size.sub}</small></div>
+          <div className="vr-row-text">
+            <b>{detail.capacityKw ? `${detail.capacityKw} kWp System Capacity` : 'Capacity TBD'}</b>
+            <small>{detail.systemType ? detail.systemType.replace('_', '-').toUpperCase() : 'Solar System'}</small>
+          </div>
         </div>
       </section>
 
       <section className="vr-section">
         <p className="vr-section-label">SPECIFICATION</p>
-        {details.specs.map(({ Icon, title, sub }, i) => (
-          <React.Fragment key={title}>
-            {i > 0 && <div className="vm-divider" />}
-            <div className="vr-row">
-              <span className="vm-icon-box green"><Icon /></span>
-              <div className="vr-row-text"><b>{title}</b><small>{sub}</small></div>
-            </div>
-          </React.Fragment>
-        ))}
+        <div className="vr-row">
+          <span className="vm-icon-box green"><GridIcon /></span>
+          <div className="vr-row-text">
+            <b>{solutionsLabel}</b>
+            <small>{detail.includesBattery ? 'Includes Battery Storage (Battery Brand Required)' : 'Standard Solar Requirement'}</small>
+          </div>
+        </div>
+        <div className="vm-divider" />
+        <div className="vr-row">
+          <span className="vm-icon-box green"><HomeIcon /></span>
+          <div className="vr-row-text">
+            <b>{propLabel}</b>
+            <small>{detail.wantsFinancing ? 'Customer interested in financing' : 'Standard purchase'}</small>
+          </div>
+        </div>
       </section>
     </>
   );
@@ -472,20 +690,79 @@ function LocationSizeSpec() {
 
 /* ---------- Component ---------- */
 export default function VendorReviewOpportunity({ item, startWithBid, onBack, onGoDashboard }) {
-  const isAmc = item.kind === 'amc';
-  const isBid = ['pending', 'approved', 'lost'].includes(item.status);
-  const isApproved = item.status === 'approved';
-  const isLost = item.status === 'lost';
-  const showFooter = item.status === 'new';
-
-  const [saved, setSaved] = useState(false);
+  const requirementId = item.requirementId || item.id;
+  const [detail, setDetail] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState(Boolean(item.isSaved));
   const [menuOpen, setMenuOpen] = useState(false);
-  const [showBid, setShowBid] = useState(showFooter && !!startWithBid);
+  const [showBid, setShowBid] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
   const [showReport, setShowReport] = useState(false);
   const [done, setDone] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [modalError, setModalError] = useState('');
+  const [replyDrafts, setReplyDrafts] = useState({});
+  const [replyingId, setReplyingId] = useState(null);
+  const [reportNotice, setReportNotice] = useState('');
+
+  const [catOptions, setCatOptions] = useState({
+    panels: DEFAULT_PANELS,
+    inverters: DEFAULT_INVERTERS,
+    cables: DEFAULT_CABLES,
+    batteries: DEFAULT_BATTERIES,
+    warranties: DEFAULT_WARRANTIES,
+    installs: DEFAULT_INSTALLS,
+    reportReasons: DEFAULT_REPORT_REASONS,
+  });
+
   const menuRef = useRef(null);
+
+  const loadDetail = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError('');
+      const data = await getOpportunity(requirementId);
+      setDetail(data);
+      setSaved(Boolean(data?.isSaved));
+      if (startWithBid && data?.canBid) {
+        setShowBid(true);
+      }
+    } catch (err) {
+      setError(err.message || 'Failed to load opportunity details');
+    } finally {
+      setLoading(false);
+    }
+  }, [requirementId, startWithBid]);
+
+  useEffect(() => {
+    loadDetail();
+  }, [loadDetail]);
+
+  useEffect(() => {
+    Promise.all([
+      getCategories('panel_brand'),
+      getCategories('inverter_brand'),
+      getCategories('cable_brand'),
+      getCategories('battery_brand'),
+      getCategories('warranty'),
+      getCategories('install_time'),
+      getCategories('report_reason'),
+    ])
+      .then(([p, inv, cab, bat, war, ins, rep]) => {
+        setCatOptions({
+          panels: p?.length ? p.map((x) => x.label) : DEFAULT_PANELS,
+          inverters: inv?.length ? inv.map((x) => x.label) : DEFAULT_INVERTERS,
+          cables: cab?.length ? cab.map((x) => x.label) : DEFAULT_CABLES,
+          batteries: bat?.length ? bat.map((x) => x.label) : DEFAULT_BATTERIES,
+          warranties: war?.length ? war.map((x) => x.label) : DEFAULT_WARRANTIES,
+          installs: ins?.length ? ins.map((x) => x.label) : DEFAULT_INSTALLS,
+          reportReasons: rep?.length ? rep.map((x) => x.label) : DEFAULT_REPORT_REASONS,
+        });
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     const close = (e) => { if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false); };
@@ -493,26 +770,152 @@ export default function VendorReviewOpportunity({ item, startWithBid, onBack, on
     return () => document.removeEventListener('mousedown', close);
   }, []);
 
-  const handleBidSubmit = (form) => {
-    // TODO: API call (item.id, form)
-    setShowBid(false);
-    setDone(true);
+  const isAmc = (detail?.type || item.type) === 'om' || item.kind === 'amc';
+  const myBid = detail?.myBid || null;
+  const isBid = Boolean(myBid);
+  const isApproved = myBid?.status === 'verified' || myBid?.status === 'shortlisted';
+  const isRejected = myBid?.status === 'rejected';
+  const isLost = myBid?.status === 'lost';
+  const isWon = myBid?.status === 'won';
+  const showFooter = Boolean(detail && !myBid);
+  const canEdit = Boolean(detail?.canEditBid);
+  const countdownText = formatDeadlineCountdown(detail?.biddingDeadline);
+
+  const buildJobBidFormData = (form, includeReqId = true) => {
+    const fd = new FormData();
+    if (includeReqId) fd.append('requirementId', String(requirementId));
+    fd.append('totalPrice', String(form.price));
+    if (form.subsidy) fd.append('subsidyEstimate', String(form.subsidy));
+    fd.append('panelBrand', form.panel);
+    fd.append('inverterBrand', form.inverter);
+    fd.append('cableBrand', form.cable);
+    if (form.battery) fd.append('batteryBrand', form.battery);
+    if (form.warranty) fd.append('warrantyYears', String(parseInt(form.warranty, 10) || 1));
+    if (form.install) {
+      const weeks = parseInt(form.install, 10) || 1;
+      fd.append('installWeeks', String(weeks));
+      fd.append('installTimelineDays', String(weeks * 7));
+    }
+    fd.append('emiAvailable', String(Boolean(form.emi)));
+    fd.append('financingAssist', String(Boolean(form.financingAssist)));
+    if (form.notes) fd.append('notes', form.notes);
+    for (const f of form.files || []) {
+      fd.append('documents', f);
+    }
+    return fd;
   };
-  const handleEditSubmit = (form) => {
-    // TODO: API call update bid (item.id, form)
-    setShowEdit(false);
+
+  const handleBidSubmit = async (form) => {
+    try {
+      setSubmitting(true);
+      setModalError('');
+      if (isAmc) {
+        await createBid({
+          requirementId,
+          monthlyPrice: form.monthly,
+          amcMonths: form.months,
+          totalPrice: form.full,
+          amcVisits: form.visits,
+          amcCoverage: form.coverage,
+          amcResponseTime: form.responseTime,
+          amcPartsIncluded: form.partsIncluded,
+          amcTerms: form.terms,
+        });
+      } else {
+        await createBid(buildJobBidFormData(form, true));
+      }
+      setShowBid(false);
+      setDone(true);
+    } catch (err) {
+      setModalError(err.message || 'Failed to submit bid');
+    } finally {
+      setSubmitting(false);
+    }
   };
-  const handleDelete = () => {
-    // TODO: API call delete bid (item.id)
-    setShowDelete(false);
-    onBack();
+
+  const handleEditSubmit = async (form) => {
+    if (!myBid) return;
+    try {
+      setSubmitting(true);
+      setModalError('');
+      if (isAmc) {
+        await updateBid(myBid.id, {
+          monthlyPrice: form.monthly,
+          amcMonths: form.months,
+          totalPrice: form.full,
+          amcVisits: form.visits,
+          amcCoverage: form.coverage,
+          amcResponseTime: form.responseTime,
+          amcPartsIncluded: form.partsIncluded,
+          amcTerms: form.terms,
+        });
+      } else {
+        await updateBid(myBid.id, buildJobBidFormData(form, false));
+      }
+      setShowEdit(false);
+      await loadDetail();
+    } catch (err) {
+      setModalError(err.message || 'Failed to update bid');
+    } finally {
+      setSubmitting(false);
+    }
   };
-  const handleReportSubmit = (payload) => {
-    // TODO: API call (item.id, payload)
-    setShowReport(false);
+
+  const handleDelete = async () => {
+    if (!myBid) return;
+    try {
+      setSubmitting(true);
+      await withdrawBid(myBid.id);
+      setShowDelete(false);
+      onBack();
+    } catch (err) {
+      alert(err.message || 'Failed to withdraw bid');
+    } finally {
+      setSubmitting(false);
+    }
   };
-  const handleAskQuestion = () => { /* TODO: chat kholein */ };
-  const handleNeedHelp = () => { /* TODO: help / support kholein */ };
+
+  const handleReportSubmit = async (payload) => {
+    try {
+      setSubmitting(true);
+      await reportOpportunity(requirementId, payload);
+      setShowReport(false);
+      setReportNotice('Project reported. Our team will review it.');
+    } catch (err) {
+      alert(err.message || 'Failed to submit report');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleToggleSave = async () => {
+    try {
+      if (saved) {
+        await unsaveOpportunity(requirementId);
+        setSaved(false);
+      } else {
+        await saveOpportunity(requirementId);
+        setSaved(true);
+      }
+    } catch (err) {
+      console.error('Bookmark error:', err);
+    }
+  };
+
+  const handleReplyInfo = async (infoReqId) => {
+    const answer = (replyDrafts[infoReqId] || '').trim();
+    if (!answer) return;
+    try {
+      setReplyingId(infoReqId);
+      await replyInfoRequest(infoReqId, answer);
+      setReplyDrafts((prev) => ({ ...prev, [infoReqId]: '' }));
+      await loadDetail();
+    } catch (err) {
+      alert(err.message || 'Failed to send reply');
+    } finally {
+      setReplyingId(null);
+    }
+  };
 
   if (done) {
     return (
@@ -520,36 +923,76 @@ export default function VendorReviewOpportunity({ item, startWithBid, onBack, on
         onGoDashboard={onGoDashboard}
         message={
           isAmc
-            ? 'Your proposal has been submitted successfully. The customer will review your bid and contact you with the next steps.'
-            : 'Your bid has been submitted successfully. Our admin team will review your bid and get back to you once the review is completed.'
+            ? 'Your proposal has been submitted successfully. Our admin team will verify your bid shortly.'
+            : 'Your bid has been submitted successfully. Our admin team will review your bid and notify the customer once approved.'
         }
       />
     );
   }
 
-  /* 3-dot menu items, status ke hisaab se */
+  if (loading) {
+    return (
+      <div className="vr-page" style={{ padding: '28px', textAlign: 'center', color: '#6b7280' }}>
+        Loading opportunity details...
+      </div>
+    );
+  }
+
+  if (error || !detail) {
+    return (
+      <div className="vr-page" style={{ padding: '24px' }}>
+        <button type="button" className="vr-back" onClick={onBack} aria-label="Back"><ArrowLeftIcon /></button>
+        <p style={{ color: '#dc2626', marginTop: '12px' }}>{error || 'Opportunity not found'}</p>
+      </div>
+    );
+  }
+
   const menuItems = isBid
     ? [
-        ...(!isApproved ? [{ key: 'edit', label: 'Edit Bid', Icon: EditIcon, run: () => setShowEdit(true) }] : []),
-        { key: 'delete', label: 'Delete Bid', Icon: TrashIcon, run: () => setShowDelete(true) },
-        { key: 'help', label: 'Need Help', Icon: HelpIcon, run: handleNeedHelp },
+        ...(canEdit ? [{ key: 'edit', label: 'Edit Bid', Icon: EditIcon, run: () => { setModalError(''); setShowEdit(true); } }] : []),
+        ...(!isWon && !isLost ? [{ key: 'delete', label: 'Withdraw Bid', Icon: TrashIcon, run: () => setShowDelete(true) }] : []),
+        { key: 'help', label: 'Report Project', Icon: HelpIcon, run: () => setShowReport(true) },
       ]
     : [{ key: 'report', label: 'Report Project', Icon: ShieldIcon, run: () => setShowReport(true) }];
 
-  const editInitial = {
-    panel: myBid.panel, inverter: myBid.inverter, cable: myBid.cable,
-    warranty: '25 Years', install: '3 Weeks',
-    price: '272000', subsidy: '78000', emi: myBid.emi, file: null,
-  };
+  const editInitial = myBid
+    ? {
+        panel: myBid.panelBrand || '',
+        inverter: myBid.inverterBrand || '',
+        cable: myBid.cableBrand || '',
+        battery: myBid.batteryBrand || '',
+        warranty: myBid.warrantyYears ? `${myBid.warrantyYears} ${myBid.warrantyYears === 1 ? 'Year' : 'Years'}` : '',
+        install: myBid.installWeeks ? `${myBid.installWeeks} ${myBid.installWeeks === 1 ? 'Week' : 'Weeks'}` : '',
+        price: myBid.totalPrice ? String(Math.round(myBid.totalPrice)) : '',
+        subsidy: myBid.subsidyEstimate ? String(Math.round(myBid.subsidyEstimate)) : '',
+        emi: Boolean(myBid.emiAvailable),
+        financingAssist: Boolean(myBid.financingAssist),
+        notes: myBid.notes || '',
+        files: [],
+      }
+    : null;
 
-  const editAmcInitial = {
-    visits: myAmcBid.visits,
-    monthly: '2000',
-    coverage: myAmcBid.coverage,
-  };
+  const editAmcInitial = myBid
+    ? {
+        visits: myBid.amcVisits || '',
+        monthly: myBid.monthlyPrice ? String(Math.round(myBid.monthlyPrice)) : '',
+        coverage: myBid.amcCoverage || [],
+        responseTime: myBid.amcResponseTime || '',
+        partsIncluded: Boolean(myBid.amcPartsIncluded),
+        terms: myBid.amcTerms || '',
+      }
+    : null;
 
-  const badgeClass = isLost ? 'lost' : isApproved ? 'approved' : 'pending';
-  const badgeText = isLost ? 'BID LOST' : isApproved ? 'APPROVED' : 'APPROVAL PENDING';
+  const badgeClass = isLost || isRejected ? 'lost' : isApproved || isWon ? 'approved' : 'pending';
+  const badgeText = isWon
+    ? 'BID WON'
+    : isLost
+      ? 'BID LOST'
+      : isRejected
+        ? 'REJECTED'
+        : isApproved
+          ? 'LIVE / VERIFIED'
+          : 'APPROVAL PENDING';
 
   return (
     <>
@@ -558,11 +1001,12 @@ export default function VendorReviewOpportunity({ item, startWithBid, onBack, on
         <div className="vr-header">
           <button type="button" className="vr-back" onClick={onBack} aria-label="Back"><ArrowLeftIcon /></button>
           <div className="vr-header-text">
-            <h2 className="vr-title">{isAmc ? 'Review AMC Opportunity' : 'Review Opportunity'}</h2>
-            <p className="vr-sub">Rooftop Solar • Chandigarh</p>
+            <h2 className="vr-title">{detail.title || (isAmc ? 'Review AMC Opportunity' : 'Review Opportunity')}</h2>
+            <p className="vr-sub">
+              {[detail.requirementCode, detail.city, detail.state, countdownText].filter(Boolean).join(' • ')}
+            </p>
           </div>
 
-          {/* 3-dot menu: lost par nahi dikhega */}
           {!isLost && (
             <div className="vr-menu-wrap" ref={menuRef}>
               <button type="button" className="vr-dots" onClick={() => setMenuOpen((o) => !o)} aria-label="More">
@@ -583,9 +1027,21 @@ export default function VendorReviewOpportunity({ item, startWithBid, onBack, on
         </div>
 
         <div className="vr-body">
+          {reportNotice && (
+            <div style={{ padding: '10px 12px', background: '#ecfdf5', color: '#065f46', borderRadius: '8px', fontSize: '12px' }}>
+              {reportNotice}
+            </div>
+          )}
+
+          {isBid && isRejected && myBid.rejectReason && (
+            <div style={{ padding: '10px 12px', background: '#fef2f2', color: '#991b1b', borderRadius: '8px', fontSize: '12px' }}>
+              <strong>Admin Rejection Reason:</strong> {myBid.rejectReason}
+              {canEdit && ' — You can edit and resubmit your bid from the menu above.'}
+            </div>
+          )}
+
           {isBid && isAmc && (
             <>
-              {/* AMC bidding details */}
               <section className="vr-section">
                 <div className="vr-bid-top">
                   <p className="vr-section-label">BIDDING DETAILS</p>
@@ -593,35 +1049,34 @@ export default function VendorReviewOpportunity({ item, startWithBid, onBack, on
                 </div>
 
                 <div className="vr-bid-price-row">
-                  <h3 className="vr-bid-price">{myAmcBid.price}</h3>
-                  <span className="vr-level"><TrophyIcon />{myAmcBid.level}</span>
+                  <h3 className="vr-bid-price">{formatInrShort(myBid.monthlyPrice)}/mo</h3>
+                  <span className="vr-level"><TrophyIcon />BID SUBMITTED</span>
                 </div>
-
-                <p className="vr-subsidy">{myAmcBid.subsidy}</p>
 
                 <div className="vr-chips">
-                  <span className="vr-chip">Full Payment ({myAmcBid.months} mo): <b>{myAmcBid.fullPayment}</b></span>
-                  <span className="vr-chip">Total Visit Per Year <b>{myAmcBid.visits}</b></span>
-                  <span className="vr-chip">Coverage: <b>{myAmcBid.coverage.join(', ')}</b></span>
+                  <span className="vr-chip">Full Payment ({myBid.amcMonths || 12} mo): <b>{formatInrShort(myBid.totalPrice)}</b></span>
+                  <span className="vr-chip">Visits/Year: <b>{myBid.amcVisits}</b></span>
+                  {myBid.amcCoverage?.length > 0 && (
+                    <span className="vr-chip">Coverage: <b>{myBid.amcCoverage.join(', ')}</b></span>
+                  )}
+                  {myBid.amcResponseTime && (
+                    <span className="vr-chip">Response: <b>{myBid.amcResponseTime}</b></span>
+                  )}
+                  {myBid.amcPartsIncluded !== null && myBid.amcPartsIncluded !== undefined && (
+                    <span className="vr-chip">Parts: <b>{myBid.amcPartsIncluded ? 'Included' : 'Excluded'}</b></span>
+                  )}
                 </div>
-
-                {myAmcBid.emi && (
-                  <span className="vr-emi"><i />EMI Payment Available</span>
+                {myBid.amcTerms && (
+                  <p style={{ fontSize: '12px', color: '#4b5563', marginTop: '8px' }}>
+                    <strong>Terms:</strong> {myBid.amcTerms}
+                  </p>
                 )}
               </section>
-
-              <PostedBy showBookmark={false} />
-              <ContractDuration duration={item.duration} />
-              <Documents />
-
-              <h3 className="vr-more-info">MORE INFORMATION</h3>
-              <LocationSizeSpec />
             </>
           )}
 
           {isBid && !isAmc && (
             <>
-              {/* Job bidding details */}
               <section className="vr-section">
                 <div className="vr-bid-top">
                   <p className="vr-section-label">BIDDING DETAILS</p>
@@ -629,19 +1084,22 @@ export default function VendorReviewOpportunity({ item, startWithBid, onBack, on
                 </div>
 
                 <div className="vr-bid-price-row">
-                  <h3 className="vr-bid-price">{myBid.price}</h3>
-                  <span className="vr-level"><TrophyIcon />{myBid.level}</span>
+                  <h3 className="vr-bid-price">{formatInrShort(myBid.totalPrice)}</h3>
+                  <span className="vr-level"><TrophyIcon />{myBid.status === 'shortlisted' ? 'SHORTLISTED' : 'SUBMITTED'}</span>
                 </div>
 
-                <p className="vr-subsidy">{myBid.subsidy}</p>
+                {myBid.subsidyEstimate > 0 && (
+                  <p className="vr-subsidy">~{formatInrShort(myBid.subsidyEstimate)} subsidy est.</p>
+                )}
 
                 <div className="vr-chips">
-                  <span className="vr-chip">Panel: <b>{myBid.panel}</b></span>
-                  <span className="vr-chip">Inverter: <b>{myBid.inverter}</b></span>
-                  <span className="vr-chip">Cable: <b>{myBid.cable}</b></span>
+                  {myBid.panelBrand && <span className="vr-chip">Panel: <b>{myBid.panelBrand}</b></span>}
+                  {myBid.inverterBrand && <span className="vr-chip">Inverter: <b>{myBid.inverterBrand}</b></span>}
+                  {myBid.cableBrand && <span className="vr-chip">Cable: <b>{myBid.cableBrand}</b></span>}
+                  {myBid.batteryBrand && <span className="vr-chip">Battery: <b>{myBid.batteryBrand}</b></span>}
                 </div>
 
-                {myBid.emi && (
+                {myBid.emiAvailable && (
                   <span className="vr-emi"><i />EMI Payment Available</span>
                 )}
               </section>
@@ -649,66 +1107,108 @@ export default function VendorReviewOpportunity({ item, startWithBid, onBack, on
               <section className="vr-section">
                 <p className="vr-section-label">MORE BIDDING DETAILS</p>
                 <div className="vr-more-bid">
-                  <span><i className="vr-more-icon"><ShieldCheckIcon /></i>{myBid.warranty}</span>
-                  <span><i className="vr-more-icon"><ClockIcon /></i>{myBid.install}</span>
+                  <span><i className="vr-more-icon"><ShieldCheckIcon /></i>{myBid.warrantyYears ? `${myBid.warrantyYears}yr warranty` : 'Standard warranty'}</span>
+                  <span><i className="vr-more-icon"><ClockIcon /></i>{myBid.installWeeks ? `${myBid.installWeeks} week install` : 'TBD'}</span>
                 </div>
+                {myBid.documents?.length > 0 && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '6px' }}>
+                    {myBid.documents.map((doc) => (
+                      <button
+                        key={doc.id}
+                        type="button"
+                        className="vr-chip"
+                        style={{ cursor: 'pointer', border: '1px solid #d1d5db' }}
+                        onClick={async () => {
+                          try {
+                            const blobUrl = await fetchAuthorizedFileUrl(getBidFileUrl(doc.filePath));
+                            window.open(blobUrl, '_blank', 'noopener,noreferrer');
+                          } catch (err) {
+                            alert(err.message || 'Unable to open file');
+                          }
+                        }}
+                      >
+                        📄 {doc.originalName || 'Document'}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </section>
-
-              <PostedBy showBookmark={false} />
-              <Documents />
-
-              <h3 className="vr-more-info">MORE INFORMATION</h3>
-              <LocationSizeSpec />
             </>
           )}
 
-          {!isBid && isAmc && (
-            <>
-              <PostedBy showBookmark saved={saved} onToggle={() => setSaved((s) => !s)} />
-              <ContractDuration duration={item.duration} />
-              <Documents />
-
-              <h3 className="vr-more-info">MORE INFORMATION</h3>
-              <LocationSizeSpec />
-            </>
+          {/* Customer Info Requests on Vendor's Bid */}
+          {isBid && myBid.infoRequests?.length > 0 && (
+            <section className="vr-section">
+              <p className="vr-section-label">CUSTOMER QUESTIONS</p>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {myBid.infoRequests.map((ir) => (
+                  <div key={ir.id} style={{ padding: '10px 12px', background: '#f9fafb', borderRadius: '8px', border: '1px solid #e5e7eb' }}>
+                    <div style={{ fontSize: '13px', fontWeight: 600, color: '#111827' }}>Q: {ir.question}</div>
+                    {ir.answer ? (
+                      <div style={{ fontSize: '13px', color: '#047857', marginTop: '6px' }}>A: {ir.answer}</div>
+                    ) : (
+                      <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+                        <input
+                          type="text"
+                          className="vr-input"
+                          style={{ border: '1px solid #d1d5db', borderRadius: '8px', padding: '6px 10px', flex: 1 }}
+                          placeholder="Type your reply..."
+                          value={replyDrafts[ir.id] || ''}
+                          onChange={(e) => setReplyDrafts((prev) => ({ ...prev, [ir.id]: e.target.value }))}
+                        />
+                        <button
+                          type="button"
+                          className="vm-btn solid"
+                          style={{ padding: '6px 14px', width: 'auto' }}
+                          disabled={replyingId === ir.id}
+                          onClick={() => handleReplyInfo(ir.id)}
+                        >
+                          {replyingId === ir.id ? '...' : 'Reply'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
           )}
 
-          {!isBid && !isAmc && (
-            <>
-              <PostedBy showBookmark saved={saved} onToggle={() => setSaved((s) => !s)} />
-              <LocationSizeSpec />
-              <Documents />
-            </>
-          )}
+          <PostedBy postedBy={detail.postedBy} showBookmark={!isBid} saved={saved} onToggle={handleToggleSave} />
+          {isAmc && <ContractDuration duration={detail.duration} location={[detail.city, detail.state].filter(Boolean).join(', ')} />}
+          <LocationSizeSpec detail={detail} />
+          <Documents photos={detail.photos} notes={detail.notes} />
         </div>
 
-        {/* Footer: sirf new opportunity par */}
+        {/* Footer: only when no active bid yet */}
         {showFooter && (
-          isAmc ? (
-            <div className="vr-footer">
-              <button type="button" className="vm-btn solid" onClick={() => setShowBid(true)}>Submit Bid</button>
-            </div>
-          ) : (
-            <div className="vr-footer">
-              <button type="button" className="vm-btn outline" onClick={handleAskQuestion}>Ask a question</button>
-              <button type="button" className="vm-btn solid" onClick={() => setShowBid(true)}>Submit Bid</button>
-            </div>
-          )
+          <div className="vr-footer">
+            {canEdit || detail.canBid ? (
+              <button
+                type="button"
+                className="vm-btn solid"
+                onClick={() => { setModalError(''); setShowBid(true); }}
+              >
+                Submit Bid
+              </button>
+            ) : (
+              <button type="button" className="vm-btn outline" disabled>
+                Bidding Closed
+              </button>
+            )}
+          </div>
         )}
       </div>
 
       {showBid && (isAmc
-        ? <AmcBidModal item={item} onClose={() => setShowBid(false)} onSubmit={handleBidSubmit} />
-        : <SubmitBidModal item={item} onClose={() => setShowBid(false)} onSubmit={handleBidSubmit} />)}
+        ? <AmcBidModal detail={detail} onClose={() => setShowBid(false)} onSubmit={handleBidSubmit} submitting={submitting} serverError={modalError} />
+        : <SubmitBidModal detail={detail} options={catOptions} onClose={() => setShowBid(false)} onSubmit={handleBidSubmit} submitting={submitting} serverError={modalError} />)}
 
       {showEdit && (isAmc
-        ? <AmcBidModal item={item} title="Edit AMC Bid" initial={editAmcInitial}
-            onClose={() => setShowEdit(false)} onSubmit={handleEditSubmit} />
-        : <SubmitBidModal item={item} title="Edit Bid" initial={editInitial}
-            onClose={() => setShowEdit(false)} onSubmit={handleEditSubmit} />)}
+        ? <AmcBidModal detail={detail} title="Edit AMC Bid" initial={editAmcInitial} onClose={() => setShowEdit(false)} onSubmit={handleEditSubmit} submitting={submitting} serverError={modalError} />
+        : <SubmitBidModal detail={detail} options={catOptions} title="Edit Bid" initial={editInitial} onClose={() => setShowEdit(false)} onSubmit={handleEditSubmit} submitting={submitting} serverError={modalError} />)}
 
-      {showDelete && <DeleteModal onClose={() => setShowDelete(false)} onConfirm={handleDelete} />}
-      {showReport && <ReportModal onClose={() => setShowReport(false)} onSubmit={handleReportSubmit} />}
+      {showDelete && <DeleteModal onClose={() => setShowDelete(false)} onConfirm={handleDelete} deleting={submitting} />}
+      {showReport && <ReportModal detail={detail} reasons={catOptions.reportReasons} onClose={() => setShowReport(false)} onSubmit={handleReportSubmit} submitting={submitting} />}
     </>
   );
 }

@@ -1,58 +1,20 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import '../../vendor/styles/VendorMain.css';
 import '../../vendor/styles/VendorOpportunities.css';
 import '../styles/B2BDashboard.css';
 import '../../vendor/styles/VendorResponsive.css';
-import { BookmarkIcon, ChevronRightIcon, BoxIcon, SunIcon } from './B2BIcons';
+import { BookmarkIcon, ChevronRightIcon } from './B2BIcons';
+import { BidsInfo, ItemChips } from './B2BParts';
 import B2BMarketCard from './B2BMarketCard';
 import B2BReportModal from './B2BReportModal';
-import { marketPosts } from './b2bMarketData';
-
-/* ---------- Data (API se aayega) ---------- */
-const bidders = [{ name: 'Amit', avatar: '' }, { name: 'Neha', avatar: '' }];
-
-const filters = [
-  { key: 'all', label: 'All' },
-  { key: 'opps', label: 'New Opportunities', count: 4 },
-  { key: 'market', label: 'Marketplace', count: 2 },
-];
-
-const opportunities = [
-  {
-    id: 1,
-    title: 'Solar Array - 10 kW',
-    specs: '5 Unit • Chandigarh',
-    items: ['Inverter (10)', 'Rooftop Solar (2kWh)', 'Battery (4)', 'Cabling (1)'],
-    bids: 4,
-    bidders,
-  },
-  {
-    id: 2,
-    title: 'Solar Array - 10 kW',
-    specs: '5 Unit • Chandigarh',
-    items: ['Inverter (10)', 'Rooftop Solar (2kWh)', 'Battery (4)', 'Cabling (1)'],
-    bids: 4,
-    bidders,
-  },
-];
-
-/* ---------- Small pieces ---------- */
-function BidsInfo({ bidders: list, bids }) {
-  return (
-    <div className="vm-bids">
-      <span className="vm-avatars">
-        {list.slice(0, 2).map((b) =>
-          b.avatar ? (
-            <img key={b.name} className="vm-avatar" src={b.avatar} alt={b.name} />
-          ) : (
-            <span key={b.name} className="vm-avatar">{b.name.charAt(0)}</span>
-          )
-        )}
-      </span>
-      <span className="vm-bids-pill">+{bids} bids</span>
-    </div>
-  );
-}
+import B2BDeleteModal from './B2BDeleteModal';
+import {
+  listB2bRequirements,
+  listB2bListings,
+  saveB2bRequirement,
+  unsaveB2bRequirement,
+  deleteB2bListing,
+} from '../../api/b2b.js';
 
 function SectionHeader({ title, onViewAll }) {
   return (
@@ -65,44 +27,74 @@ function SectionHeader({ title, onViewAll }) {
   );
 }
 
-/* Item chips: pehle 2 dikhao, baaki "+N more" */
-function ItemChips({ items }) {
-  const shown = items.slice(0, 2);
-  const extra = items.length - shown.length;
-  return (
-    <div className="b2b-chips">
-      {shown.map((label, i) => (
-        <span key={label} className="b2b-chip">
-          <span className="b2b-chip-icon">{i === 0 ? <BoxIcon /> : <SunIcon />}</span>
-          {label}
-        </span>
-      ))}
-      {extra > 0 && <span className="b2b-chip more">+{extra} more</span>}
-    </div>
-  );
-}
-
 /* ---------- Component ---------- */
-export default function B2BMain({ onViewAllMarketplace }) {
+export default function B2BMain({
+  onViewAllMarketplace,
+  onViewAllOpportunities,
+  onOpenOpportunity,
+  onEditPost,
+}) {
   const [activeFilter, setActiveFilter] = useState('all');
-  const [saved, setSaved] = useState([]); // bookmark keys
-  const [reporting, setReporting] = useState(null); // report popup ka post
+  const [opportunities, setOpportunities] = useState([]);
+  const [marketPosts, setMarketPosts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [reporting, setReporting] = useState(null);
+  const [deleting, setDeleting] = useState(null);
+
+  const loadFeed = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError('');
+      const [oppsRes, listRes] = await Promise.all([
+        listB2bRequirements({ scope: 'opportunities', limit: 6 }),
+        listB2bListings({ tab: 'all', limit: 6 }),
+      ]);
+      setOpportunities((oppsRes?.items || []).filter((o) => o.status === 'new'));
+      setMarketPosts(listRes?.items || []);
+    } catch (err) {
+      setError(err.message || 'Failed to load B2B feed');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadFeed();
+  }, [loadFeed]);
+
+  const filters = [
+    { key: 'all', label: 'All' },
+    { key: 'opps', label: 'New Opportunities', count: opportunities.length },
+    { key: 'market', label: 'Marketplace', count: marketPosts.length },
+  ];
 
   const show = (key) => activeFilter === 'all' || activeFilter === key;
 
-  const toggleSave = (key) =>
-    setSaved((list) => (list.includes(key) ? list.filter((k) => k !== key) : [...list, key]));
+  const toggleSave = async (item) => {
+    try {
+      if (item.isSaved) {
+        await unsaveB2bRequirement(item.id);
+        setOpportunities((list) => list.map((o) => (o.id === item.id ? { ...o, isSaved: false } : o)));
+      } else {
+        await saveB2bRequirement(item.id);
+        setOpportunities((list) => list.map((o) => (o.id === item.id ? { ...o, isSaved: true } : o)));
+      }
+    } catch {
+      // ignore
+    }
+  };
 
-  const handleViewAll = (section) => {
-    if (section === 'market' && onViewAllMarketplace) onViewAllMarketplace();
-    // TODO: opps ki poori list kholein
+  const handleDeleteListing = async (post) => {
+    try {
+      await deleteB2bListing(post.id);
+      setDeleting(null);
+      await loadFeed();
+    } catch {
+      setDeleting(null);
+    }
   };
-  const handleSubmitBid = (item) => {
-    // TODO: bid submit flow (item.id)
-  };
-  const handleViewDetails = (section, item) => {
-    // TODO: details page kholein (section, item.id)
-  };
+
   return (
     <>
       {/* Filters */}
@@ -119,10 +111,14 @@ export default function B2BMain({ onViewAllMarketplace }) {
         ))}
       </div>
 
+      {loading && <p className="b2b-empty">Loading B2B dashboard...</p>}
+      {!loading && error && <p className="b2b-empty" style={{ color: '#dc2626' }}>{error}</p>}
+
       {/* New Opportunities */}
-      {show('opps') && (
+      {!loading && !error && show('opps') && (
         <section className="vm-section">
-          <SectionHeader title="NEW OPPORTUNITIES" onViewAll={() => handleViewAll('opps')} />
+          <SectionHeader title="NEW OPPORTUNITIES" onViewAll={onViewAllOpportunities} />
+          {opportunities.length === 0 && <p className="b2b-empty">No new opportunities right now</p>}
           {opportunities.map((o) => {
             const key = `opps-${o.id}`;
             return (
@@ -134,11 +130,11 @@ export default function B2BMain({ onViewAllMarketplace }) {
                   </div>
                   <button
                     type="button"
-                    className={`vm-bookmark big ${saved.includes(key) ? 'saved' : ''}`}
-                    onClick={() => toggleSave(key)}
+                    className={`vm-bookmark big ${o.isSaved ? 'saved' : ''}`}
+                    onClick={() => toggleSave(o)}
                     aria-label="Save"
                   >
-                    <BookmarkIcon filled={saved.includes(key)} />
+                    <BookmarkIcon filled={Boolean(o.isSaved)} />
                   </button>
                 </div>
 
@@ -146,10 +142,10 @@ export default function B2BMain({ onViewAllMarketplace }) {
                 <BidsInfo bidders={o.bidders} bids={o.bids} />
 
                 <div className="vm-actions">
-                  <button type="button" className="vm-btn solid" onClick={() => handleSubmitBid(o)}>
+                  <button type="button" className="vm-btn solid" onClick={() => onOpenOpportunity && onOpenOpportunity(o, true)}>
                     Submit Bid
                   </button>
-                  <button type="button" className="vm-btn outline" onClick={() => handleViewDetails('opps', o)}>
+                  <button type="button" className="vm-btn outline" onClick={() => onOpenOpportunity && onOpenOpportunity(o, false)}>
                     View Details
                   </button>
                 </div>
@@ -159,22 +155,27 @@ export default function B2BMain({ onViewAllMarketplace }) {
         </section>
       )}
 
-      {/* Explore the Marketplace */}
-      {show('market') && (
+      {/* Marketplace */}
+      {!loading && !error && show('market') && (
         <section className="vm-section">
-          <SectionHeader title="EXPLORE THE MARKETPLACE" onViewAll={() => handleViewAll('market')} />
-          {marketPosts.slice(0, 2).map((m) => (
+          <SectionHeader title="MARKETPLACE" onViewAll={onViewAllMarketplace} />
+          {marketPosts.length === 0 && <p className="b2b-empty">No marketplace listings yet</p>}
+          {marketPosts.map((p) => (
             <B2BMarketCard
-              key={`market-${m.id}`}
-              post={m}
-              onOpen={(post) => handleViewDetails('market', post)}
+              key={p.id}
+              post={p}
+              mine={p.mine}
+              onOpen={onViewAllMarketplace}
               onReport={setReporting}
+              onEdit={onEditPost}
+              onDelete={setDeleting}
             />
           ))}
         </section>
       )}
 
-      {reporting && <B2BReportModal post={reporting} onClose={() => setReporting(null)} />}
+      {reporting && <B2BReportModal targetType="listing" post={reporting} onClose={() => setReporting(null)} />}
+      {deleting && <B2BDeleteModal post={deleting} onClose={() => setDeleting(null)} onConfirm={handleDeleteListing} />}
     </>
   );
 }

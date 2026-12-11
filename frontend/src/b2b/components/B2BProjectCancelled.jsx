@@ -5,10 +5,13 @@ import '../styles/B2BMyMarketplace.css';
 import B2BPageHead from './B2BPageHead';
 import { Section, RequiredDocsCard } from './B2BReviewParts';
 import { CancelCircleIcon, BoltIcon } from './B2BIcons';
-import { bidDetail } from './b2bOpportunityData';
 
 /* Cancelled project (My Requests > Cancelled) */
-export default function B2BProjectCancelled({ request, onBack }) {
+export default function B2BProjectCancelled({ request, detail = null, onBack }) {
+  const lines = detail?.products?.length
+    ? detail.products.map((p) => ({ name: p.name, qty: `${p.qty} ${p.unit}` }))
+    : (request.rawItems || []).map((it) => ({ name: it.product, qty: `${it.qty} ${it.unit || 'Unit'}` }));
+
   return (
     <section className="b2b-page">
       <B2BPageHead title="Project Cancelled" subtitle={`${request.category} • ${request.city}`} onBack={onBack} />
@@ -25,8 +28,8 @@ export default function B2BProjectCancelled({ request, onBack }) {
         </section>
 
         <Section label="REQUIREMENT">
-          {bidDetail.lines.map((l, i) => (
-            <React.Fragment key={l.name}>
+          {lines.map((l, i) => (
+            <React.Fragment key={`${l.name}-${i}`}>
               {i > 0 && <div className="b2b-sep" />}
               <div className="b2b-row">
                 <span className="b2b-icon-box"><BoltIcon /></span>
@@ -39,7 +42,7 @@ export default function B2BProjectCancelled({ request, onBack }) {
           ))}
         </Section>
 
-        <RequiredDocsCard docs={bidDetail.requiredDocs} notes={bidDetail.notes} />
+        <RequiredDocsCard docs={detail?.docs || []} notes={detail?.notes || ''} />
 
         <Section label="POSTED ON">
           <div className="b2b-row-text">

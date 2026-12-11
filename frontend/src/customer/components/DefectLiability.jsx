@@ -4,86 +4,15 @@ import '../styles/Disputes.css';
 import '../styles/Responsive.css';  
 import '../styles/CustomerTheme.css';   
 import CustomDropdown from '../../components/CustomDropdown';
-
-const sampleReason =
-  'The installation was scheduled for 28 Sep but has not been completed. Vendor has not responded to follow-up messages.';
-
-const initialRequests = [
-  {
-    id: 1,
-    title: 'Solar Array - 10 kW',
-    meta: '5 kW • Residential • Chandigarh',
-    status: 'raised',
-    dspId: 'DSP- 09397',
-    filed: '14 Oct 2026',
-    projectName: 'Solar Roof - 5kW',
-    category: 'Rooftop Solar',
-    vendor: 'Greentech Solutions',
-    reason: 'Not Working Properly',
-    description: sampleReason,
-    evidence: [
-      { name: 'invoice.pdf', size: '2.4 MB', type: 'file' },
-      { name: 'site-photo.jpg', size: '1.8 MB', type: 'image' },
-    ],
-    timeline: [
-      { title: 'Request Raised', note: '14 Oct 2026', state: 'done' },
-      { title: 'Under Review', note: '16 Oct 2026', state: 'active' },
-      { title: 'Request Resolved', note: 'Expected to be resolved by 22 Oct 2026', state: 'pending' },
-    ],
-  },
-  {
-    id: 2,
-    title: 'Solar Panel Array - 50 kW',
-    meta: '20 kW • Residential • California',
-    status: 'raised',
-    dspId: 'DSP- 09398',
-    filed: '15 Oct 2026',
-    projectName: 'Solar Panel Array - 50 kW',
-    category: 'Rooftop Solar',
-    vendor: 'Greentech Solutions',
-    reason: 'Not Working Properly',
-    description: sampleReason,
-    evidence: [{ name: 'site-photo.jpg', size: '1.8 MB', type: 'image' }],
-    timeline: [
-      { title: 'Request Raised', note: '15 Oct 2026', state: 'done' },
-      { title: 'Under Review', note: '17 Oct 2026', state: 'active' },
-      { title: 'Request Resolved', note: 'Expected to be resolved by 24 Oct 2026', state: 'pending' },
-    ],
-  },
-  {
-    id: 3,
-    title: 'Solar Rooftop - 5 kW',
-    meta: '5 kW • Residential • Mumbai',
-    status: 'closed',
-    dspId: 'DSP- 09397',
-    filed: '14 Oct 2026',
-    projectName: 'Solar Roof - 5kW',
-    category: 'Rooftop Solar',
-    vendor: 'Greentech Solutions',
-    reason: 'Not Working Properly',
-    description: sampleReason,
-    resolvedOn: '22 Oct 2026',
-    resolution:
-      'uis risus sapien, placerat eu maximus sed, gravida in mi. Nullam suscipit leo non enim imperdiet aliquam. Sed cursus, dui auctor tempus sagittis, ipsum leo sagittis velit, at fermentum velit orci in risus.',
-    evidence: [
-      { name: 'invoice.pdf', size: '2.4 MB', type: 'file' },
-      { name: 'site-photo.jpg', size: '1.8 MB', type: 'image' },
-    ],
-    timeline: [
-      { title: 'Request Raised', note: '14 Oct 2026', state: 'done' },
-      { title: 'Under Review', note: '16 Oct 2026', state: 'done' },
-      { title: 'Request Resolved', note: '22 Oct 2026', state: 'done' },
-    ],
-  },
-];
-
-// Step 1 mein dikhne wale projects (API se aayenge)
-const eligibleProjects = [
-  { id: 101, title: 'Solar Panel Array - 50 kW', meta: '20 kW • Residential • California' },
-  { id: 102, title: 'Solar Panel Array - 50 kW', meta: '20 kW • Residential • California' },
-  { id: 103, title: 'Solar Panel Array - 50 kW', meta: '20 kW • Residential • California' },
-  { id: 104, title: 'Solar Panel Array - 50 kW', meta: '20 kW • Residential • California' },
-];
+import {
+  listDlpRecords,
+  listDlpRequests,
+  createDlpRequest,
+  confirmDlpRequest,
+  rejectDlpResolution,
+  getDlpFileUrl,
+} from '../../api/dlp';
+import { fetchAuthorizedFileUrl } from '../../api/client';
 
 const reasonOptions = [
   { value: 'Defective Panel', label: 'Defective Panel' },
@@ -95,9 +24,27 @@ const reasonOptions = [
 ];
 
 const formatDate = (date) =>
-  date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  new Date(date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 
 const formatSize = (bytes) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+
+function mapDlpRequestForUi(r) {
+  const isClosed = r.uiStatus === 'closed' || ['resolved', 'rejected', 'fraud_denied'].includes(r.status);
+  return {
+    ...r,
+    title: r.title || r.projectName || 'DLP Request',
+    meta: r.meta || r.projectCode || '',
+    status: isClosed ? 'closed' : 'raised',
+    rawStatus: r.status,
+    dspId: r.dspId || r.requestCode || `DLP-${r.id}`,
+    filed: r.filed || (r.createdAt ? formatDate(r.createdAt) : ''),
+    projectName: r.projectName || r.title || 'Project',
+    category: r.category || 'Solar',
+    vendor: r.vendor || '—',
+    evidence: r.evidence || [],
+    timeline: r.timeline || [],
+  };
+}
 
 /* ---------- Icons ---------- */
 const BackIcon = () => (
@@ -186,10 +133,17 @@ const CheckIcon = () => (
 );
 
 /* ---------- Service Request Details ---------- */
-function RequestDetails({ request, onBack }) {
+function RequestDetails({ request: initialReq, onBack, onRefresh }) {
+  const [request, setRequest] = useState(initialReq);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+  const [confirmError, setConfirmError] = useState('');
   const menuRef = useRef(null);
   const isClosed = request.status === 'closed';
+
+  useEffect(() => {
+    setRequest(initialReq);
+  }, [initialReq]);
 
   // Bahar click karne par dropdown band
   useEffect(() => {
@@ -204,7 +158,33 @@ function RequestDetails({ request, onBack }) {
 
   const handleNeedHelp = () => {
     setMenuOpen(false);
-    // TODO: Help & Support page kholein
+  };
+
+  const openEvidence = async (file) => {
+    if (!file?.filePath) return;
+    try {
+      const url = await fetchAuthorizedFileUrl(getDlpFileUrl(file.filePath));
+      window.open(url, '_blank', 'noopener');
+    } catch {
+      // ignore error
+    }
+  };
+
+  const handleConfirm = async (confirmed) => {
+    if (confirmBusy) return;
+    try {
+      setConfirmBusy(true);
+      setConfirmError('');
+      const updated = confirmed
+        ? await confirmDlpRequest(request.id, true)
+        : await rejectDlpResolution(request.id, 'Customer rejected resolution');
+      if (updated) setRequest(mapDlpRequestForUi(updated));
+      onRefresh?.();
+    } catch (err) {
+      setConfirmError(err.message || 'Action failed');
+    } finally {
+      setConfirmBusy(false);
+    }
   };
 
   return (
@@ -261,15 +241,44 @@ function RequestDetails({ request, onBack }) {
           </div>
         </section>
 
+        {/* Vendor Response / Customer Confirmation */}
+        {request.vendorResponse && (
+          <section className="details-card">
+            <h2 className="details-card-title upper">VENDOR RESPONSE</h2>
+            <p className="resolved-text">{request.vendorResponse}</p>
+            {request.rawStatus === 'vendor_responded' && (
+              <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
+                <button
+                  type="button"
+                  disabled={confirmBusy}
+                  onClick={() => handleConfirm(true)}
+                  style={{ padding: '8px 12px', borderRadius: '8px', border: 'none', background: '#007E3E', color: '#fff', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}
+                >
+                  Confirm Resolved
+                </button>
+                <button
+                  type="button"
+                  disabled={confirmBusy}
+                  onClick={() => handleConfirm(false)}
+                  style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #DC2626', background: '#fff', color: '#DC2626', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}
+                >
+                  Escalate to ZBE
+                </button>
+              </div>
+            )}
+            {confirmError && <p style={{ color: '#DC2626', fontSize: '12px', marginTop: '6px' }}>{confirmError}</p>}
+          </section>
+        )}
+
         {/* Service Request Resolved (sirf closed) */}
         {isClosed && (
           <section className="details-card">
             <h2 className="details-card-title upper">SERVICE REQUEST RESOLVED</h2>
             <div className="resolved-box">
               <span className="resolved-label">Resolved on</span>
-              <span className="resolved-date">{request.resolvedOn}</span>
+              <span className="resolved-date">{request.resolvedOn || '—'}</span>
             </div>
-            <p className="resolved-text">{request.resolution}</p>
+            {request.resolution && <p className="resolved-text">{request.resolution}</p>}
           </section>
         )}
 
@@ -283,13 +292,18 @@ function RequestDetails({ request, onBack }) {
         </section>
 
         {/* Evidence */}
-        {request.evidence.length > 0 && (
+        {(request.evidence || []).length > 0 && (
           <section className="details-card">
             <h2 className="details-card-title upper">EVIDENCE ATTACHED</h2>
             <div className="details-card-divider" />
             <div className="evidence-list">
-              {request.evidence.map((file) => (
-                <div key={file.name} className="evidence-item">
+              {request.evidence.map((file, idx) => (
+                <div
+                  key={file.id || file.name || idx}
+                  className="evidence-item"
+                  onClick={() => openEvidence(file)}
+                  style={{ cursor: file.filePath ? 'pointer' : 'default' }}
+                >
                   <span className="evidence-icon">
                     {file.type === 'image' ? <ImageIcon /> : <ClipIcon />}
                   </span>
@@ -307,7 +321,7 @@ function RequestDetails({ request, onBack }) {
         <section className="details-card">
           <h2 className="details-card-title upper">RESOLUTION TIMELINE</h2>
           <div className="timeline">
-            {request.timeline.map((step) => (
+            {(request.timeline || []).map((step) => (
               <div key={step.title} className="timeline-step">
                 <span className={`timeline-dot ${step.state}`}>
                   {step.state === 'done' && <CheckIcon />}
@@ -328,7 +342,10 @@ function RequestDetails({ request, onBack }) {
 
 /* ---------- Page ---------- */
 export default function DefectLiability({ onBack }) {
-  const [requests, setRequests] = useState(initialRequests);
+  const [requests, setRequests] = useState([]);
+  const [allDlpRecords, setAllDlpRecords] = useState([]);
+  const [eligibleProjects, setEligibleProjects] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('raised');
   const [selectedRequest, setSelectedRequest] = useState(null);
 
@@ -338,8 +355,31 @@ export default function DefectLiability({ onBack }) {
   const [reason, setReason] = useState('');
   const [description, setDescription] = useState('');
   const [files, setFiles] = useState([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   const [showSuccess, setShowSuccess] = useState(false);
   const fileInputRef = useRef(null);
+
+  const loadDlpData = async () => {
+    try {
+      setLoading(true);
+      const [recRes, reqRes] = await Promise.all([
+        listDlpRecords().catch(() => ({ items: [] })),
+        listDlpRequests({ limit: 50 }).catch(() => ({ items: [] })),
+      ]);
+      const allRecs = recRes?.items || [];
+      setAllDlpRecords(allRecs);
+      const activeRecs = allRecs.filter((r) => r.status === 'active');
+      setEligibleProjects(activeRecs);
+      setRequests((reqRes?.items || []).map(mapDlpRequestForUi));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadDlpData();
+  }, []);
 
   const raisedCount = requests.filter((r) => r.status === 'raised').length;
   const closedCount = requests.filter((r) => r.status === 'closed').length;
@@ -350,6 +390,7 @@ export default function DefectLiability({ onBack }) {
     setReason('');
     setDescription('');
     setFiles([]);
+    setSubmitError('');
   };
 
   const openModal = () => {
@@ -373,45 +414,30 @@ export default function DefectLiability({ onBack }) {
     setFiles(valid);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!reason || !description.trim()) return;
-    // TODO: yahan API call karein (selectedProject, reason, description, files)
-    setModalStep(null);
-    setShowSuccess(true);
+    if (!reason || !description.trim() || !selectedProject || submitting) return;
+    try {
+      setSubmitting(true);
+      setSubmitError('');
+      await createDlpRequest({
+        projectCode: selectedProject.projectCode,
+        projectId: selectedProject.projectId,
+        reason,
+        description: description.trim(),
+        files,
+      });
+      setModalStep(null);
+      setShowSuccess(true);
+      await loadDlpData();
+    } catch (err) {
+      setSubmitError(err.message || 'Failed to submit DLP service request');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleGoBack = () => {
-    if (selectedProject) {
-      const today = formatDate(new Date());
-      const newId = Date.now();
-      setRequests((prev) => [
-        {
-          id: newId,
-          title: selectedProject.title,
-          meta: selectedProject.meta,
-          status: 'raised',
-          dspId: `DSP- ${String(newId).slice(-5)}`,
-          filed: today,
-          projectName: selectedProject.title,
-          category: 'Rooftop Solar',
-          vendor: 'Greentech Solutions',
-          reason,
-          description,
-          evidence: files.map((f) => ({
-            name: f.name,
-            size: formatSize(f.size),
-            type: f.type.startsWith('image') ? 'image' : 'file',
-          })),
-          timeline: [
-            { title: 'Request Raised', note: today, state: 'done' },
-            { title: 'Under Review', note: 'Pending', state: 'pending' },
-            { title: 'Request Resolved', note: 'Will be updated soon', state: 'pending' },
-          ],
-        },
-        ...prev,
-      ]);
-    }
     setShowSuccess(false);
     setActiveTab('raised');
     resetForm();
@@ -423,6 +449,7 @@ export default function DefectLiability({ onBack }) {
       <RequestDetails
         request={selectedRequest}
         onBack={() => setSelectedRequest(null)}
+        onRefresh={loadDlpData}
       />
     );
   }
@@ -460,9 +487,31 @@ export default function DefectLiability({ onBack }) {
           </button>
         </div>
 
+        {/* Validity Summary Strip */}
+        {!loading && allDlpRecords.length > 0 && (
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
+            {allDlpRecords.map((rec) => (
+              <div
+                key={rec.id}
+                style={{
+                  padding: '8px 12px',
+                  borderRadius: '10px',
+                  background: rec.status === 'active' ? '#ecfdf5' : '#fef2f2',
+                  border: `1px solid ${rec.status === 'active' ? '#a7f3d0' : '#fecaca'}`,
+                  fontSize: '12px',
+                  color: rec.status === 'active' ? '#065f46' : '#991b1b',
+                }}
+              >
+                <strong>{rec.projectCode}</strong> · {rec.status === 'active' ? `${rec.daysLeft ?? rec.daysRemaining} days left (till ${formatDate(rec.endsOn)})` : rec.status === 'blocked' ? 'DLP Blocked' : 'DLP Expired'}
+              </div>
+            ))}
+          </div>
+        )}
+
         {/* List */}
         <div className="dlp-list">
-          {visible.map((r) => (
+          {loading && <p className="dlp-empty">Loading DLP requests...</p>}
+          {!loading && visible.map((r) => (
             <div
               key={r.id}
               className="dlp-card clickable"
@@ -478,7 +527,7 @@ export default function DefectLiability({ onBack }) {
               </div>
             </div>
           ))}
-          {visible.length === 0 && <p className="dlp-empty">No requests found</p>}
+          {!loading && visible.length === 0 && <p className="dlp-empty">No requests found</p>}
         </div>
       </div>
 
@@ -499,21 +548,27 @@ export default function DefectLiability({ onBack }) {
             {/* Step 1: project select */}
             {modalStep === 1 && (
               <div className="dlp-modal-body">
-                {eligibleProjects.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    className="dlp-project-option"
-                    onClick={() => handleSelectProject(p)}
-                  >
-                    <div className="dlp-card-icon"><SunIcon /></div>
-                    <div className="dlp-card-info">
-                      <h3 className="dlp-card-title">{p.title}</h3>
-                      <p className="dlp-card-meta">{p.meta}</p>
-                    </div>
-                    <span className="dlp-chevron"><ChevronRightIcon /></span>
-                  </button>
-                ))}
+                {eligibleProjects.length === 0 ? (
+                  <p className="dlp-empty">No completed projects with an active Defect Liability Period found.</p>
+                ) : (
+                  eligibleProjects.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className="dlp-project-option"
+                      onClick={() => handleSelectProject(p)}
+                    >
+                      <div className="dlp-card-icon"><SunIcon /></div>
+                      <div className="dlp-card-info">
+                        <h3 className="dlp-card-title">{p.title}</h3>
+                        <p className="dlp-card-meta">
+                          {p.meta} • Valid till {formatDate(p.endsOn)} ({p.daysLeft ?? p.daysRemaining} days left)
+                        </p>
+                      </div>
+                      <span className="dlp-chevron"><ChevronRightIcon /></span>
+                    </button>
+                  ))
+                )}
               </div>
             )}
 
@@ -565,12 +620,16 @@ export default function DefectLiability({ onBack }) {
                   />
                 </div>
 
+                {submitError && (
+                  <p style={{ color: '#DC2626', fontSize: '13px', margin: '4px 0 8px' }}>{submitError}</p>
+                )}
+
                 <button
                   type="submit"
                   className="dlp-submit-btn"
-                  disabled={!reason || !description.trim()}
+                  disabled={!reason || !description.trim() || submitting}
                 >
-                  Submit <ArrowRightIcon />
+                  {submitting ? 'Submitting...' : 'Submit'} <ArrowRightIcon />
                 </button>
               </form>
             )}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import '../styles/VendorLeftSidebar.css';
 import '../styles/VendorResponsive.css';
 import switchBg from '../images/leftSidebar/1.jpg';
@@ -50,97 +50,65 @@ const StarIcon = () => (
   </svg>
 );
 
-/* ---------- Data (API se aayega) ---------- */
-const vendor = {
-  initials: 'ST',
-  name: 'SolarTech Solutions',
-  rating: 4.8,
-  reviews: 126,
-  exp: 8,
-};
-
-const revenue = {
-  total: '₹12,45,000',
-  openBids: '07',
-  activeJobs: '05',
-  dlpRequests: '02',
-};
-
 const navItems = [
   { key: 'dashboard', label: 'Dashboard', Icon: HomeIcon },
-  { key: 'opportunities', label: 'All Opportunities', Icon: BriefcaseIcon },
+  { key: 'opportunities', label: 'All Opportunities', Icon: BriefcaseIcon, requiresApproval: true },
   { key: 'projects', label: 'My Projects', Icon: FileIcon },
   { key: 'account', label: 'My Account', Icon: UserIcon },
 ];
 
 /* ---------- Component ---------- */
-export default function VendorLeftSidebar({ activeKey = 'dashboard', onNavigate, onSwitch }) {
-  const [currentUser, setCurrentUser] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('user') || '{}'); } catch { return {}; }
-  });
-
-  useEffect(() => {
-    const handleUpdate = () => {
-      try { setCurrentUser(JSON.parse(localStorage.getItem('user') || '{}')); } catch {}
-    };
-    window.addEventListener('storage', handleUpdate);
-    window.addEventListener('userProfileUpdated', handleUpdate);
-    return () => {
-      window.removeEventListener('storage', handleUpdate);
-      window.removeEventListener('userProfileUpdated', handleUpdate);
-    };
-  }, []);
-
-  const vendorName = currentUser.company_name || currentUser.full_name || 'Solar Energy Partner';
-  const getInitials = (name) => {
-    if (!name) return 'SO';
-    const parts = name.trim().split(' ');
-    if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-    return name.slice(0, 2).toUpperCase();
-  };
+export default function VendorLeftSidebar({
+  activeKey = 'dashboard',
+  onNavigate,
+  onSwitch,
+  isApproved = true,
+  vendorProfile = null,
+  summary = null,
+}) {
+  const displayName = vendorProfile?.company_name || 'Vendor Account';
+  const displayInitials = vendorProfile?.initials || (displayName ? displayName.slice(0, 2).toUpperCase() : 'ZB');
+  const displayRating = vendorProfile?.rating_avg !== undefined ? Number(vendorProfile.rating_avg || 0).toFixed(1) : Number(summary?.rating || 0).toFixed(1);
+  const displayReviews = vendorProfile?.rating_count ?? summary?.ratingCount ?? 0;
+  const displayExp = vendorProfile?.experience_years ?? 0;
+  const displayRevenue = `₹${Number(summary?.totalEarnings || 0).toLocaleString('en-IN')}`;
+  const displayPending = Number(summary?.pendingPayments || 0);
+  const displayOpenBids = String(summary?.openBids ?? 0).padStart(2, '0');
+  const displayActiveJobs = String(summary?.activeProjects ?? 0).padStart(2, '0');
+  const displayDlp = String(summary?.dlpRequests ?? 0).padStart(2, '0');
 
   return (
     <>
       {/* Profile */}
-      <section 
-        className="vls-card vls-profile" 
-        style={{ cursor: 'pointer' }}
-        onClick={() => onNavigate && onNavigate('account')}
-      >
-        {currentUser.avatar_url ? (
-          <img 
-            src={currentUser.avatar_url} 
-            alt="Vendor" 
-            className="vls-avatar" 
-            style={{ width: '48px', height: '48px', borderRadius: '50%', objectFit: 'cover' }} 
-          />
-        ) : (
-          <span className="vls-avatar">{getInitials(vendorName)}</span>
-        )}
+      <section className="vls-card vls-profile">
+        <span className="vls-avatar">{displayInitials}</span>
         <div className="vls-profile-info">
-          <h2 className="vls-name" style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', maxWidth: '170px' }}>
-            {vendorName}
-          </h2>
+          <h2 className="vls-name">{displayName}</h2>
           <p className="vls-meta">
             <span className="vls-star"><StarIcon /></span>
-            {vendor.rating} ({vendor.reviews}) • {vendor.exp} yrs exp
+            {displayRating} ({displayReviews}) • {displayExp} yrs exp
           </p>
         </div>
       </section>
 
       {/* Nav */}
       <nav className="vls-card vls-nav">
-        {navItems.map(({ key, label, Icon }) => (
-          <button
-            key={key}
-            type="button"
-            className={`vls-nav-item ${activeKey === key ? 'active' : ''}`}
-            onClick={() => onNavigate && onNavigate(key)}
-          >
-            <span className="vls-nav-icon"><Icon /></span>
-            {label}
-          </button>
-        ))}
+        {navItems.map(({ key, label, Icon, requiresApproval }) => {
+          const locked = requiresApproval && !isApproved;
+          return (
+            <button
+              key={key}
+              type="button"
+              className={`vls-nav-item ${activeKey === key ? 'active' : ''}`}
+              style={locked ? { opacity: 0.55 } : undefined}
+              title={locked ? 'KYC approval required to view opportunities' : undefined}
+              onClick={() => onNavigate && onNavigate(locked ? 'account' : key)}
+            >
+              <span className="vls-nav-icon"><Icon /></span>
+              {label}{locked ? ' 🔒' : ''}
+            </button>
+          );
+        })}
       </nav>
 
       {/* Revenue */}
@@ -149,19 +117,24 @@ export default function VendorLeftSidebar({ activeKey = 'dashboard', onNavigate,
           <span className="vls-revenue-icon"><WalletIcon /></span>
           TOTAL REVENUE
         </p>
-        <h3 className="vls-revenue-amount">{revenue.total}</h3>
+        <h3 className="vls-revenue-amount">{displayRevenue}</h3>
+        {displayPending > 0 && (
+          <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#B45309', fontWeight: 600 }}>
+            Pending Release: ₹{displayPending.toLocaleString('en-IN')}
+          </p>
+        )}
         <div className="vls-revenue-divider" />
         <div className="vls-stats">
           <div className="vls-stat">
-            <b className="green">{revenue.openBids}</b>
+            <b className="green">{displayOpenBids}</b>
             <span>OPEN BIDS</span>
           </div>
           <div className="vls-stat">
-            <b className="green">{revenue.activeJobs}</b>
+            <b className="green">{displayActiveJobs}</b>
             <span>ACTIVE JOBS</span>
           </div>
           <div className="vls-stat">
-            <b className="amber">{revenue.dlpRequests}</b>
+            <b className="amber">{displayDlp}</b>
             <span>DLP REQUEST</span>
           </div>
         </div>
@@ -174,8 +147,15 @@ export default function VendorLeftSidebar({ activeKey = 'dashboard', onNavigate,
 >
         <div className="vls-switch-top">
           <span className="vls-switch-icon"><SwitchIcon /></span>
-          <button type="button" className="vls-switch-btn" onClick={onSwitch}>
-            Switch →
+          <button
+            type="button"
+            className="vls-switch-btn"
+            disabled={!isApproved}
+            style={!isApproved ? { opacity: 0.6, cursor: 'not-allowed' } : undefined}
+            title={!isApproved ? 'KYC approval required for B2B mode' : undefined}
+            onClick={onSwitch}
+          >
+            {isApproved ? 'Switch →' : 'KYC Locked'}
           </button>
         </div>
         <div className="vls-switch-text">

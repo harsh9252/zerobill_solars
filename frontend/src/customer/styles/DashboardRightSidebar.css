@@ -326,12 +326,13 @@
   font-size: 9px;
   font-weight: 600;
   letter-spacing: 0.2px;
-  width: 55px;
+  min-width: 55px;
   height: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
   opacity: 1;
+  white-space: nowrap;
 }
 
 .step-badge.pending {

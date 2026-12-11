@@ -1,188 +1,143 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useAuth } from '../../contexts/AuthContext.jsx';
 import '../styles/ProfileInformation.css';
 import '../styles/Responsive.css'; 
 import '../styles/CustomerTheme.css';   
-import { authApi, userApi } from '../../services/api';
+import { getProfile, updateProfile, uploadAvatar, changeEmail } from '../../api/customer.js';
+import { fetchAuthorizedFileUrl } from '../../api/client.js';
 
 export default function ProfileInformation({ onBack }) {
+  const { user } = useAuth();
+  const [profile, setProfile] = useState(null);
   const [formData, setFormData] = useState({
     fullName: '',
-    companyName: '',
-    contactPerson: '',
     email: '',
-    phone: '',
-    gstNumber: '',
-    address: '',
-    city: '',
-    state: '',
-    pincode: '',
-    avatarUrl: '',
-    profileType: 'individual'
+    phone: ''
   });
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
-  const [message, setMessage] = useState({ text: '', type: '' });
-  const fileInputRef = useRef(null);
+  const [avatarBlobUrl, setAvatarBlobUrl] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
 
-  // Fetch real profile from backend / localStorage
   useEffect(() => {
-    const loadProfile = async () => {
-      try {
-        // First check localStorage for immediate render
-        const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
-        const storedPhone = localStorage.getItem('phoneNumber') || '';
-        
-        setFormData({
-          fullName: storedUser.full_name || '',
-          companyName: storedUser.company_name || '',
-          contactPerson: storedUser.contact_person || '',
-          email: storedUser.email || '',
-          phone: storedUser.phone_number || (storedPhone ? `+91-${storedPhone}` : ''),
-          gstNumber: storedUser.gst_number || '',
-          address: storedUser.address || '',
-          city: storedUser.city || '',
-          state: storedUser.state || '',
-          pincode: storedUser.pincode || '',
-          avatarUrl: storedUser.avatar_url || '',
-          profileType: storedUser.profile_type || 'individual'
-        });
-
-        // Fetch fresh profile from backend API
-        const token = localStorage.getItem('auth_token');
-        if (token) {
-          const res = await authApi.getMe();
-          if (res?.data?.user) {
-            const u = res.data.user;
-            setFormData({
-              fullName: u.full_name || '',
-              companyName: u.company_name || '',
-              contactPerson: u.contact_person || '',
-              email: u.email || '',
-              phone: u.phone_number ? (u.phone_number.startsWith('+') ? u.phone_number : `+91-${u.phone_number}`) : '',
-              gstNumber: u.gst_number || '',
-              address: u.address || '',
-              city: u.city || '',
-              state: u.state || '',
-              pincode: u.pincode || '',
-              avatarUrl: u.avatar_url || '',
-              profileType: u.profile_type || 'individual'
-            });
-            localStorage.setItem('user', JSON.stringify(u));
-          }
-        }
-      } catch (err) {
-        console.warn('Could not fetch latest user profile from server:', err);
-      } finally {
-        setIsLoading(false);
+    loadProfile();
+    
+    // Cleanup blob URL on unmount
+    return () => {
+      if (avatarBlobUrl) {
+        URL.revokeObjectURL(avatarBlobUrl);
       }
     };
-
-    loadProfile();
   }, []);
 
+  const loadProfile = async () => {
+    try {
+      setLoading(true);
+      const data = await getProfile();
+      setProfile(data);
+      setFormData({
+        fullName: data.user.fullName || '',
+        email: data.user.email || '',
+        phone: data.user.phone || ''
+      });
+      
+      // Load avatar if exists
+      if (data.user.avatarPath) {
+        const avatarUrl = getAvatarUrl(data.user.avatarPath);
+        const blobUrl = await fetchAuthorizedFileUrl(avatarUrl);
+        setAvatarBlobUrl(blobUrl);
+      }
+    } catch (err) {
+      setError(err.message || 'Failed to load profile');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleChange = (e) => {
+    const { name, value } = e.target;
     setFormData({
       ...formData,
-      [e.target.name]: e.target.value
+      [name]: value
     });
+    setSuccess('');
   };
 
-  // Handle image upload from computer / phone
-  const handleImageClick = () => {
-    if (fileInputRef.current) {
-      fileInputRef.current.click();
-    }
-  };
-
-  const handleFileChange = (e) => {
-    const file = e.target.files[0];
+  const handleAvatarChange = async (e) => {
+    const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
-      setMessage({ text: 'Please select a valid image file (PNG, JPG, etc.)', type: 'error' });
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      setMessage({ text: 'Image size should be less than 5MB', type: 'error' });
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const base64Image = reader.result;
-      setFormData(prev => ({ ...prev, avatarUrl: base64Image }));
-
-      try {
-        await userApi.updateProfile({ avatar_url: base64Image });
-        const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
-        localStorage.setItem('user', JSON.stringify({ ...storedUser, avatar_url: base64Image }));
-        window.dispatchEvent(new Event('userProfileUpdated'));
-        setMessage({ text: 'Profile picture updated successfully!', type: 'success' });
-        setTimeout(() => setMessage({ text: '', type: '' }), 3000);
-      } catch (err) {
-        console.error('Error saving profile image:', err);
-        setMessage({ text: 'Photo updated locally. (DB save: ' + (err.message || 'error') + ')', type: 'error' });
+    try {
+      setSaving(true);
+      setError('');
+      await uploadAvatar(file);
+      setSuccess('Avatar uploaded successfully');
+      // Revoke old blob URL
+      if (avatarBlobUrl) {
+        URL.revokeObjectURL(avatarBlobUrl);
       }
-    };
-    reader.readAsDataURL(file);
+      // Reload profile to get new avatar path
+      await loadProfile();
+    } catch (err) {
+      setError(err.message || 'Avatar upload failed');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleSave = async () => {
     try {
-      setIsSaving(true);
-      setMessage({ text: '', type: '' });
-
-      await userApi.updateProfile({
-        full_name: formData.fullName,
-        company_name: formData.companyName,
-        contact_person: formData.contactPerson,
+      setSaving(true);
+      setError('');
+      
+      await updateProfile({
+        accountType: profile?.profile?.profileType || 'individual',
+        fullName: formData.fullName,
         email: formData.email,
-        gst_number: formData.gstNumber,
-        address: formData.address,
-        city: formData.city,
-        state: formData.state,
-        pincode: formData.pincode,
-        avatar_url: formData.avatarUrl || undefined
+        address: profile?.profile?.address || '',
+        city: profile?.profile?.city || '',
+        state: profile?.profile?.state || '',
+        pincode: profile?.profile?.pincode || '',
       });
-
-      // Update localStorage
-      const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
-      localStorage.setItem('user', JSON.stringify({
-        ...storedUser,
-        full_name: formData.fullName,
-        company_name: formData.companyName,
-        contact_person: formData.contactPerson,
-        email: formData.email,
-        gst_number: formData.gstNumber,
-        address: formData.address,
-        city: formData.city,
-        state: formData.state,
-        pincode: formData.pincode,
-        avatar_url: formData.avatarUrl || storedUser.avatar_url || ''
-      }));
-
-      window.dispatchEvent(new Event('userProfileUpdated'));
-      setMessage({ text: 'Profile updated successfully!', type: 'success' });
-      setTimeout(() => setMessage({ text: '', type: '' }), 3000);
+      
+      setSuccess('Profile updated successfully');
+      await loadProfile();
     } catch (err) {
-      console.error('Save profile error:', err);
-      setMessage({ text: err.message || 'Failed to update profile.', type: 'error' });
+      // Handle backend validation errors from Zod
+      if (err.errors && Array.isArray(err.errors)) {
+        const errorMessages = err.errors.map(e => e.message).join('; ');
+        setError(errorMessages);
+      } else {
+        setError(err.message || 'Failed to update profile');
+      }
     } finally {
-      setIsSaving(false);
+      setSaving(false);
     }
   };
 
   // Get initials for avatar
-  const getInitials = (name, companyName) => {
-    const displayName = name || companyName;
-    if (!displayName) return 'U';
-    const parts = displayName.trim().split(' ');
-    if (parts.length >= 2) {
-      return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-    }
-    return displayName.slice(0, 2).toUpperCase();
+  const getInitials = () => {
+    if (!formData.fullName) return '?';
+    const names = formData.fullName.trim().split(' ');
+    return names.map(n => n[0]).join('').toUpperCase().slice(0, 2);
   };
+
+  // Get avatar URL
+  const getAvatarUrl = (avatarPath) => {
+    if (!avatarPath) return null;
+    
+    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+    return `${API_URL}/files/${avatarPath}`;
+  };
+
+  if (loading) {
+    return (
+      <div className="profile-info-container">
+        <div style={{ padding: '2rem', textAlign: 'center' }}>Loading profile...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="profile-info-container">
@@ -196,110 +151,60 @@ export default function ProfileInformation({ onBack }) {
         <h1 className="profile-title">Profile Information</h1>
       </div>
 
+      {/* Status Messages */}
+      {error && <div className="error-message" style={{ color: '#d32f2f', margin: '1rem 0' }}>{error}</div>}
+      {success && <div className="success-message" style={{ color: '#388e3c', margin: '1rem 0' }}>{success}</div>}
+
       {/* Profile Picture */}
       <div className="profile-picture-section">
-        {/* Hidden file input */}
-        <input 
-          type="file" 
-          ref={fileInputRef} 
-          onChange={handleFileChange} 
-          accept="image/*" 
-          style={{ display: 'none' }} 
-        />
-
         <div className="profile-picture">
-          <div 
-            className="profile-avatar" 
-            onClick={handleImageClick}
-            style={formData.avatarUrl ? { background: 'none' } : {}}
-          >
-            {formData.avatarUrl ? (
+          <div className="profile-avatar">
+            {avatarBlobUrl ? (
               <img 
-                src={formData.avatarUrl} 
+                src={avatarBlobUrl} 
                 alt="Profile" 
+                style={{ 
+                  width: '100%', 
+                  height: '100%', 
+                  objectFit: 'cover', 
+                  borderRadius: '50%' 
+                }} 
               />
             ) : (
-              <span>{getInitials(formData.fullName, formData.companyName)}</span>
+              <span>{getInitials()}</span>
             )}
           </div>
-          <button className="profile-picture-edit" onClick={handleImageClick} type="button" title="Upload Photo">
+          <label className="profile-picture-edit" style={{ cursor: 'pointer' }}>
             <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
               <circle cx="12" cy="13" r="4" stroke="currentColor" strokeWidth="2"/>
             </svg>
-          </button>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleAvatarChange}
+              disabled={saving}
+              style={{ display: 'none' }}
+            />
+          </label>
         </div>
       </div>
 
-      {message.text && (
-        <div style={{
-          padding: '10px 15px',
-          borderRadius: '8px',
-          marginBottom: '15px',
-          fontSize: '14px',
-          textAlign: 'center',
-          backgroundColor: message.type === 'success' ? '#e6f7ed' : '#fee2e2',
-          color: message.type === 'success' ? '#047857' : '#b91c1c'
-        }}>
-          {message.text}
-        </div>
-      )}
-
       {/* Form Fields */}
       <div className="profile-form">
-        {/* If Company, show Company Name & GST */}
-        {formData.profileType === 'company' && (
-          <>
-            <div className="form-field">
-              <label className="form-label">Company / Business Name</label>
-              <div className="input-wrapper">
-                <svg className="input-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M3 21h18M3 7v14M21 7v14M6 7V3h12v4M9 11h2M13 11h2M9 15h2M13 15h2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
-                <input
-                  type="text"
-                  name="companyName"
-                  value={formData.companyName}
-                  onChange={handleChange}
-                  className="form-input"
-                  placeholder="Enter Company Name"
-                />
-              </div>
-            </div>
-
-            <div className="form-field">
-              <label className="form-label">GST Number</label>
-              <div className="input-wrapper">
-                <svg className="input-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M9 12h6M9 16h6M4 4h16v16H4z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
-                <input
-                  type="text"
-                  name="gstNumber"
-                  value={formData.gstNumber}
-                  onChange={handleChange}
-                  className="form-input"
-                  placeholder="GST Number"
-                />
-              </div>
-            </div>
-          </>
-        )}
-
-        {/* Full Name / Contact Person */}
+        {/* Full Name */}
         <div className="form-field">
-          <label className="form-label">{formData.profileType === 'company' ? 'Contact Person Name' : 'Full Name'}</label>
+          <label className="form-label">Full Name</label>
           <div className="input-wrapper">
             <svg className="input-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
             <input
               type="text"
-              name={formData.profileType === 'company' ? 'contactPerson' : 'fullName'}
-              value={formData.profileType === 'company' ? formData.contactPerson : formData.fullName}
+              name="fullName"
+              value={formData.fullName}
               onChange={handleChange}
               className="form-input"
-              placeholder={formData.profileType === 'company' ? 'Contact Person' : 'Full Name'}
             />
           </div>
         </div>
@@ -340,64 +245,9 @@ export default function ProfileInformation({ onBack }) {
           </div>
         </div>
 
-        {/* If Company, show Address, City, State, Pincode */}
-        {formData.profileType === 'company' && (
-          <>
-            <div className="form-field">
-              <label className="form-label">Business Address</label>
-              <div className="input-wrapper">
-                <input
-                  type="text"
-                  name="address"
-                  value={formData.address}
-                  onChange={handleChange}
-                  className="form-input"
-                  placeholder="Business Address"
-                />
-              </div>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
-              <div className="form-field">
-                <label className="form-label">City</label>
-                <input
-                  type="text"
-                  name="city"
-                  value={formData.city}
-                  onChange={handleChange}
-                  className="form-input"
-                  placeholder="City"
-                />
-              </div>
-              <div className="form-field">
-                <label className="form-label">State</label>
-                <input
-                  type="text"
-                  name="state"
-                  value={formData.state}
-                  onChange={handleChange}
-                  className="form-input"
-                  placeholder="State"
-                />
-              </div>
-              <div className="form-field">
-                <label className="form-label">Pincode</label>
-                <input
-                  type="text"
-                  name="pincode"
-                  value={formData.pincode}
-                  onChange={handleChange}
-                  className="form-input"
-                  placeholder="Pincode"
-                />
-              </div>
-            </div>
-          </>
-        )}
-
         {/* Save Button */}
-        <button className="save-changes-btn" onClick={handleSave} disabled={isSaving}>
-          {isSaving ? 'Saving...' : 'Save Changes'}
+        <button className="save-changes-btn" onClick={handleSave} disabled={saving}>
+          {saving ? 'Saving...' : 'Save Changes'}
           <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>

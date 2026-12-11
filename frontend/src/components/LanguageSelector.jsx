@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react'
-import { useLanguage } from '../hooks/useLanguage';
-import { languages } from '../contexts/languages'
+import { useLanguage, languages } from '../contexts/LanguageContext'
 import './LanguageSelector.css'
 
 export default function LanguageSelector() {

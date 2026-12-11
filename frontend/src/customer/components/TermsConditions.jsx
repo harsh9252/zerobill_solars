@@ -1,15 +1,41 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { getPage } from '../../api/public.js';
 import '../styles/TermsConditions.css';
 import '../styles/Responsive.css'; 
-import '../styles/CustomerTheme.css';   
-// Asli Terms & Conditions ka text yahan daalein (har item ek paragraph hai)
-const paragraphs = [
-  'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Fusce aliquam malesuada velit, sit amet ornare purus ullamcorper ac. Sed a ligula non purus fermentum feugiat. Proin posuere turpis quam, ac auctor est convallis et. Maecenas eleifend felis ligula, non suscipit arcu pellentesque cursus. Ut dignissim nisi dictum justo elementum blandit. Ut leo nunc, dictum at malesuada maximus, scelerisque eu ligula.',
-  'Duis risus sapien, placerat eu maximus sed, gravida in mi. Nullam suscipit leo non enim imperdiet aliquam. Sed cursus, dui auctor tempus sagittis, ipsum leo sagittis velit, at fermentum velit orci in risus. Praesent viverra egestas tempus. Vivamus placerat velit est, vel malesuada velit fringilla nec. Proin enim lacus, gravida ut mi a, laoreet accumsan nulla.',
-  'Aliquam erat volutpat. Nullam mollis pellentesque semper. Nullam ac ligula nunc. Suspendisse potenti. Sed mollis sem sit amet sapien varius porta. Aliquam in blandit quam. Cras eleifend turpis vel enim fermentum maximus. Quisque nisi mauris, mattis scelerisque viverra eu, sagittis eu ipsum. Aenean eget hendrerit justo.',
-];
+import '../styles/CustomerTheme.css';
 
-export default function TermsConditions({ onBack }) {
+export default function TermsConditions({ onBack, slug = 'terms' }) {
+  const [pageContent, setPageContent] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const loadPage = async () => {
+      try {
+        setLoading(true);
+        const data = await getPage(slug);
+        if (data) {
+          setPageContent(data);
+        } else {
+          setError('Failed to load page content');
+        }
+      } catch (err) {
+        setError('Error loading page');
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    loadPage();
+  }, [slug]);
+
+  const title = pageContent?.title || 'Terms & Conditions';
+  const body = pageContent?.body || '';
+  
+  // Split body by double newlines into paragraphs, or use as single paragraph
+  const paragraphs = body.split('\n\n').filter(p => p.trim());
+
   return (
     <div className="terms-container">
       {/* Header */}
@@ -19,14 +45,22 @@ export default function TermsConditions({ onBack }) {
             <path d="M19 12H5M12 19l-7-7 7-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
-        <h1 className="terms-title">Terms &amp; Conditions</h1>
+        <h1 className="terms-title">{title}</h1>
       </div>
 
       {/* Content */}
       <div className="terms-content">
-        {paragraphs.map((text, index) => (
-          <p key={index} className="terms-paragraph">{text}</p>
-        ))}
+        {loading && <p className="terms-loading">Loading...</p>}
+        {error && <p className="terms-error">{error}</p>}
+        {!loading && pageContent && (
+          paragraphs.length > 0 ? (
+            paragraphs.map((text, index) => (
+              <p key={index} className="terms-paragraph">{text}</p>
+            ))
+          ) : (
+            <p className="terms-paragraph">{body}</p>
+          )
+        )}
       </div>
     </div>
   );

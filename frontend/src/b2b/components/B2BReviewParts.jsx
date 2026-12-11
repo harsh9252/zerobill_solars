@@ -2,6 +2,9 @@ import React from 'react';
 import '../../vendor/styles/VendorMain.css';
 import '../styles/B2BDashboard.css';
 import '../styles/B2BMyMarketplace.css';
+import { AuthImage } from '../../components/AuthImage.jsx';
+import { downloadAuthorizedFile } from '../../api/client.js';
+import { getUploadUrl } from '../../api/vendor.js';
 import { BookmarkIcon, BoltIcon, PinIcon, DocIcon, TrophyIcon, StarIcon } from './B2BIcons';
 import { ItemChips } from './B2BParts';
 
@@ -15,17 +18,18 @@ export function Section({ label, children }) {
 }
 
 export function PostedBy({ posted, showSave = false, saved, onToggleSave }) {
+  const name = posted?.name || 'Vendor';
   return (
     <Section label="POSTED BY">
       <div className="b2b-row">
-        {posted.avatar ? (
-          <img className="b2b-person" src={posted.avatar} alt="" />
+        {posted?.avatar ? (
+          <AuthImage className="b2b-person" src={getUploadUrl(posted.avatar)} alt={name} />
         ) : (
-          <span className="b2b-person">{posted.name.charAt(0)}</span>
+          <span className="b2b-person">{name.charAt(0)}</span>
         )}
         <div className="b2b-row-text">
-          <b>{posted.name}</b>
-          <small>Member Since {posted.since}</small>
+          <b>{name}</b>
+          <small>Member Since {posted?.since || new Date().getFullYear()}</small>
         </div>
         {showSave && (
           <button
@@ -48,19 +52,19 @@ export function LocationCard({ location }) {
       <div className="b2b-row">
         <span className="b2b-icon-box"><PinIcon /></span>
         <div className="b2b-row-text">
-          <b>{location.title}</b>
-          <small>{location.region}</small>
+          <b>{location?.title || 'India'}</b>
+          <small>{location?.region || ''}</small>
         </div>
       </div>
     </Section>
   );
 }
 
-export function RequirementCard({ items }) {
+export function RequirementCard({ items = [] }) {
   return (
     <Section label="REQUIREMENT">
       {items.map((r, i) => (
-        <React.Fragment key={r.title}>
+        <React.Fragment key={`${r.title}-${i}`}>
           {i > 0 && <div className="b2b-sep" />}
           <div className="b2b-row">
             <span className="b2b-icon-box"><BoltIcon /></span>
@@ -81,23 +85,39 @@ function Notes({ text }) {
       <span className="b2b-icon-box sm"><DocIcon /></span>
       <div className="b2b-row-text">
         <b>Additional notes</b>
-        <small>{text}</small>
+        <small>{text || 'No additional notes provided'}</small>
       </div>
     </div>
   );
 }
 
-/* docs: image URL list ('' = placeholder). moreDocs: "+N More" tile */
-function DocTiles({ docs, moreDocs = 0 }) {
+function DocTiles({ docs = [], moreDocs = 0 }) {
+  if (!docs.length && !moreDocs) {
+    return <small className="b2b-pf-empty">No documents attached</small>;
+  }
   return (
     <div className="b2b-docs">
-      {docs.map((src, i) =>
-        src ? (
-          <img key={i} className="b2b-doc" src={src} alt="" />
+      {docs.slice(0, 3).map((src, i) => {
+        if (!src) return <span key={i} className="b2b-doc" />;
+        const url = getUploadUrl(src);
+        const isPdf = String(src).toLowerCase().includes('.pdf');
+        const docFallback = (
+          <button
+            type="button"
+            className="b2b-doc more"
+            title="Download document"
+            onClick={() => downloadAuthorizedFile(url, String(src).split('/').pop() || 'document')}
+          >
+            <span className="b2b-doc-more-icon"><DocIcon /></span>
+            Document {i + 1}
+          </button>
+        );
+        return isPdf ? (
+          <React.Fragment key={i}>{docFallback}</React.Fragment>
         ) : (
-          <span key={i} className="b2b-doc" />
-        )
-      )}
+          <AuthImage key={i} className="b2b-doc" src={url} alt={`Document ${i + 1}`} fallback={docFallback} />
+        );
+      })}
       {moreDocs > 0 && (
         <span className="b2b-doc more">
           <span className="b2b-doc-more-icon"><DocIcon /></span>
@@ -108,7 +128,7 @@ function DocTiles({ docs, moreDocs = 0 }) {
   );
 }
 
-export function DocumentsCard({ docs, moreDocs, notes }) {
+export function DocumentsCard({ docs = [], moreDocs = 0, notes = '' }) {
   return (
     <Section label="DOCUMENTS">
       <DocTiles docs={docs} moreDocs={moreDocs} />
@@ -118,7 +138,7 @@ export function DocumentsCard({ docs, moreDocs, notes }) {
   );
 }
 
-export function RequiredDocsCard({ docs, notes }) {
+export function RequiredDocsCard({ docs = [], notes = '' }) {
   return (
     <Section label="REQUIRED DOCUMENTS">
       <DocTiles docs={docs} />
@@ -129,7 +149,7 @@ export function RequiredDocsCard({ docs, notes }) {
 }
 
 /* Bid ka amount + status badge + level + chips */
-export function BiddingDetails({ amount, level, badge, badgeCls, chips }) {
+export function BiddingDetails({ amount, level, badge, badgeCls, chips, children }) {
   return (
     <Section>
       <div className="b2b-bid-top">
@@ -144,16 +164,17 @@ export function BiddingDetails({ amount, level, badge, badgeCls, chips }) {
           </span>
         )}
       </div>
-      {chips && <ItemChips items={chips} />}
+      {chips && chips.length > 0 && <ItemChips items={chips} />}
+      {children}
     </Section>
   );
 }
 
-export function BidRequirement({ lines }) {
+export function BidRequirement({ lines = [] }) {
   return (
     <Section label="REQUIREMENT">
       {lines.map((l, i) => (
-        <React.Fragment key={l.name}>
+        <React.Fragment key={`${l.name}-${i}`}>
           {i > 0 && <div className="b2b-sep" />}
           <div className="b2b-req">
             <div className="b2b-row top">
@@ -175,20 +196,20 @@ export function BidRequirement({ lines }) {
   );
 }
 
-export function VendorDetails({ vendor, withContact = true }) {
+export function VendorDetails({ vendor, withContact = true, label = 'VENDOR DETAILS' }) {
   return (
-    <Section label="VENDOR DETAILS">
+    <Section label={label}>
       <div className="b2b-row">
-        <span className="b2b-avatar-sq">{vendor.initials}</span>
+        <span className="b2b-avatar-sq">{vendor?.initials || 'ZB'}</span>
         <div className="b2b-row-text">
-          <b>{vendor.vendor}</b>
+          <b>{vendor?.vendor || 'Vendor'}</b>
           <small className="b2b-rating">
             <span className="b2b-star"><StarIcon /></span>
-            {vendor.rating} ({vendor.reviews}) • {vendor.city}
+            {Number(vendor?.rating || 0).toFixed(1)} ({vendor?.reviews || 0}) • {vendor?.city || 'India'}
           </small>
         </div>
       </div>
-      {withContact && (
+      {withContact && vendor?.contact && (
         <>
           <div className="b2b-sep" />
           <div className="b2b-row-text">

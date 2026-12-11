@@ -3,8 +3,18 @@ import { useNavigate } from 'react-router-dom';
 import '../styles/DashboardSidebar.css';
 import '../styles/Responsive.css'; 
 import '../styles/CustomerTheme.css';   
-export default function DashboardSidebar({ activeView, setActiveView }) {
+function formatInrCompact(val) {
+  const n = Number(val || 0);
+  if (n >= 10000000) return `₹${(n / 10000000).toFixed(2)} Cr`;
+  if (n >= 100000) return `₹${(n / 100000).toFixed(2)} L`;
+  return `₹${Math.round(n).toLocaleString('en-IN')}`;
+}
+
+export default function DashboardSidebar({ activeView, setActiveView, summary = null }) {
   const navigate = useNavigate();
+  const savedYear = formatInrCompact(summary?.savings?.savedThisYear ?? 0);
+  const co2Saved = `${Number(summary?.savings?.co2SavedTonnes ?? 0)} t`;
+  const saved25 = formatInrCompact(summary?.savings?.saved25Years ?? 0);
 
   return (
     <aside className="sidebar">
@@ -90,7 +100,7 @@ export default function DashboardSidebar({ activeView, setActiveView }) {
               <text x="24" y="31" textAnchor="middle" fontSize="20" fontWeight="700" fill="#B87400" fontFamily="Manrope, sans-serif">₹</text>
             </svg>
           </span>
-          <p className="stat-value">₹12,480</p>
+          <p className="stat-value">{savedYear}</p>
           <p className="stat-label">Saved this year</p>
         </div>
 
@@ -103,7 +113,7 @@ export default function DashboardSidebar({ activeView, setActiveView }) {
               <path d="M6 42L14 34" stroke="#2B7A36" strokeWidth="2.5" strokeLinecap="round" />
             </svg>
           </span>
-          <p className="stat-value">1.2 t</p>
+          <p className="stat-value">{co2Saved}</p>
           <p className="stat-label">CO₂ Saved</p>
         </div>
 
@@ -119,7 +129,7 @@ export default function DashboardSidebar({ activeView, setActiveView }) {
               <circle cx="34" cy="31" r="2" fill="#FFD36B" />
             </svg>
           </span>
-          <p className="stat-value">₹2.34 Cr</p>
+          <p className="stat-value">{saved25}</p>
           <p className="stat-label">Saved in 25 yrs</p>
         </div>
       </div>

@@ -1,17 +1,21 @@
 import React, { useState } from 'react';
 import '../styles/BusinessKycDocs.css';
 import leafLogo from '../assets/leaf.png';
-import { userApi } from '../services/api';
 
 export default function BusinessKycDocs({ onNext, onBack, phoneNumber }) {
   const [brandLogo, setBrandLogo] = useState(null);
+  const [brandLogoUploaded, setBrandLogoUploaded] = useState(null);
   const [gstFile, setGstFile] = useState(null);
+  const [gstUploaded, setGstUploaded] = useState(null);
   const [panFile, setPanFile] = useState(null);
+  const [panUploaded, setPanUploaded] = useState(null);
   const [workPhotos, setWorkPhotos] = useState([]);
+  const [uploadedWorkPhotos, setUploadedWorkPhotos] = useState([]);
   const [errors, setErrors] = useState({});
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleBrandLogoChange = (e) => {
+  const handleBrandLogoChange = async (e) => {
     const file = e.target.files[0];
     if (file) {
       // Validate file size (1MB max for logo)
@@ -31,15 +35,31 @@ export default function BusinessKycDocs({ onNext, onBack, phoneNumber }) {
         }));
         return;
       }
+      
       setBrandLogo(file);
       setErrors(prev => ({
         ...prev,
         brandLogo: ''
       }));
+      
+      // Auto-upload
+      try {
+        setUploading(true);
+        const { uploadKycDocument } = await import('../api/vendor.js');
+        const result = await uploadKycDocument(file, 'logo', 'Company Logo');
+        setBrandLogoUploaded(result);
+      } catch (err) {
+        setErrors(prev => ({
+          ...prev,
+          brandLogo: err.message || 'Failed to upload logo'
+        }));
+      } finally {
+        setUploading(false);
+      }
     }
   };
 
-  const handleGstFileChange = (e) => {
+  const handleGstFileChange = async (e) => {
     const file = e.target.files[0];
     if (file) {
       // Validate file size (10MB max)
@@ -59,15 +79,31 @@ export default function BusinessKycDocs({ onNext, onBack, phoneNumber }) {
         }));
         return;
       }
+      
       setGstFile(file);
       setErrors(prev => ({
         ...prev,
         gstFile: ''
       }));
+      
+      // Auto-upload
+      try {
+        setUploading(true);
+        const { uploadKycDocument } = await import('../api/vendor.js');
+        const result = await uploadKycDocument(file, 'gst', 'GST Certificate');
+        setGstUploaded(result);
+      } catch (err) {
+        setErrors(prev => ({
+          ...prev,
+          gstFile: err.message || 'Failed to upload GST document'
+        }));
+      } finally {
+        setUploading(false);
+      }
     }
   };
 
-  const handlePanFileChange = (e) => {
+  const handlePanFileChange = async (e) => {
     const file = e.target.files[0];
     if (file) {
       // Validate file size (10MB max)
@@ -87,12 +123,28 @@ export default function BusinessKycDocs({ onNext, onBack, phoneNumber }) {
         }));
         return;
       }
+      
       // Add to work photos array
       setWorkPhotos(prev => [...prev, file]);
       setErrors(prev => ({
         ...prev,
         panFile: ''
       }));
+      
+      // Auto-upload work photo
+      try {
+        setUploading(true);
+        const { uploadKycDocument } = await import('../api/vendor.js');
+        const result = await uploadKycDocument(file, 'project_image', 'Previous Work');
+        setUploadedWorkPhotos(prev => [...prev, result]);
+      } catch (err) {
+        setErrors(prev => ({
+          ...prev,
+          panFile: err.message || 'Failed to upload work photo'
+        }));
+      } finally {
+        setUploading(false);
+      }
     }
   };
 
@@ -100,7 +152,7 @@ export default function BusinessKycDocs({ onNext, onBack, phoneNumber }) {
     const newErrors = {};
 
     if (!gstFile) {
-      newErrors.gstFile = 'Industry Certifications are required';
+      newErrors.gstFile = 'GST/Industry Certifications are required';
     }
 
     if (workPhotos.length === 0) {
@@ -112,33 +164,51 @@ export default function BusinessKycDocs({ onNext, onBack, phoneNumber }) {
       return;
     }
 
+    // Submit KYC for review
     try {
-      setIsSubmitting(true);
-      await userApi.saveKyc({
-        certifications: [gstFile.name],
-        work_photos: workPhotos.map(p => p.name)
-      });
-      console.log('Documents submitted to backend:', { brandLogo, gstFile, workPhotos });
-    } catch (err) {
-      console.error('Failed to submit KYC details to backend:', err);
-    } finally {
-      setIsSubmitting(false);
+      setSubmitting(true);
+      const { submitKyc } = await import('../api/vendor.js');
+      const result = await submitKyc();
+      
+      console.log('KYC submitted successfully:', result);
       if (onNext) {
         onNext({ brandLogo, gstFile, workPhotos });
       }
+    } catch (err) {
+      setErrors({ general: err.message || 'Failed to submit KYC' });
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  const removeGstFile = () => {
+  const removeGstFile = async () => {
+    if (gstUploaded && gstUploaded.id) {
+      try {
+        const { deleteKycDocument } = await import('../api/vendor.js');
+        await deleteKycDocument(gstUploaded.id);
+      } catch (err) {
+        console.error('Failed to delete document:', err);
+      }
+    }
     setGstFile(null);
+    setGstUploaded(null);
     setErrors(prev => ({
       ...prev,
       gstFile: ''
     }));
   };
 
-  const removePanFile = () => {
+  const removePanFile = async () => {
+    if (panUploaded && panUploaded.id) {
+      try {
+        const { deleteKycDocument } = await import('../api/vendor.js');
+        await deleteKycDocument(panUploaded.id);
+      } catch (err) {
+        console.error('Failed to delete PAN document:', err);
+      }
+    }
     setPanFile(null);
+    setPanUploaded(null);
     setErrors(prev => ({
       ...prev,
       panFile: ''
@@ -210,7 +280,7 @@ export default function BusinessKycDocs({ onNext, onBack, phoneNumber }) {
 
             {/* Industry Certifications */}
             <div className="kyc-group">
-              <label className="kyc-label">Industry Certifications</label>
+              <label className="kyc-label">GST Certificate *</label>
 
               {gstFile ? (
                 <div className="kyc-file-preview">
@@ -243,10 +313,72 @@ export default function BusinessKycDocs({ onNext, onBack, phoneNumber }) {
                     onChange={handleGstFileChange}
                     accept=".pdf,.jpg,.jpeg,.png"
                     className="hidden-input"
+                    disabled={uploading}
                   />
                 </label>
               )}
               {errors.gstFile && <span className="error-message">{errors.gstFile}</span>}
+            </div>
+
+            {/* PAN Card Upload */}
+            <div className="kyc-group">
+              <label className="kyc-label">PAN Card (Optional)</label>
+
+              {panFile ? (
+                <div className="kyc-file-preview">
+                  <div className="file-info">
+                    <span className="file-icon">
+                      <i className="fa-solid fa-file-pdf"></i>
+                    </span>
+                    <div className="file-details">
+                      <p className="file-name">{panFile.name}</p>
+                      <p className="file-size">{(panFile.size / (1024 * 1024)).toFixed(2)} MB • Uploaded successfully</p>
+                    </div>
+                  </div>
+                  <button 
+                    type="button"
+                    className="delete-btn"
+                    onClick={removePanFile}
+                  >
+                    <i className="fa-solid fa-trash"></i>
+                  </button>
+                </div>
+              ) : (
+                <label className="kyc-upload-box">
+                  <div className="upload-icon">
+                    <i className="fa-solid fa-cloud-arrow-up"></i>
+                  </div>
+                  <p className="upload-text">Tap to upload</p>
+                  <p className="upload-hint">Supports PDF, JPG, PNG up to 10MB</p>
+                  <input 
+                    type="file"
+                    onChange={async (e) => {
+                      const file = e.target.files[0];
+                      if (file) {
+                        const validTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
+                        if (!validTypes.includes(file.type)) {
+                          setErrors(prev => ({ ...prev, panFile: 'Only PDF, JPG, PNG files are allowed' }));
+                          return;
+                        }
+                        setPanFile(file);
+                        try {
+                          setUploading(true);
+                          const { uploadKycDocument } = await import('../api/vendor.js');
+                          const result = await uploadKycDocument(file, 'pan', 'PAN Card');
+                          setPanUploaded(result);
+                        } catch (err) {
+                          setErrors(prev => ({ ...prev, panFile: err.message }));
+                        } finally {
+                          setUploading(false);
+                        }
+                      }
+                    }}
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    className="hidden-input"
+                    disabled={uploading}
+                  />
+                </label>
+              )}
             </div>
 
             {/* Previous Installations & Work */}
@@ -284,9 +416,12 @@ export default function BusinessKycDocs({ onNext, onBack, phoneNumber }) {
             <button 
               className="continue-button"
               onClick={handleContinue}
+              disabled={uploading || submitting}
             >
-              Continue <span className="arrow">→</span>
+              {submitting ? 'Submitting...' : uploading ? 'Uploading...' : 'Continue'} {!uploading && !submitting && <span className="arrow">→</span>}
             </button>
+            
+            {errors.general && <div className="error-message" style={{ color: '#d32f2f', marginTop: '1rem', textAlign: 'center' }}>{errors.general}</div>}
           </div>
         </div>
       </div>

@@ -1,7 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import '../styles/VendorMain.css';
 import '../styles/VendorOpportunities.css';
 import '../styles/VendorResponsive.css';
+import { listOpportunities, saveOpportunity, unsaveOpportunity } from '../../api/bids.js';
+import { listVendorAssignedDlp } from '../../api/dlp.js';
+
 /* ---------- Icons ---------- */
 const SunIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -58,39 +61,17 @@ const ChevronRightIcon = () => (
   </svg>
 );
 
-/* ---------- Data (API se aayega) ---------- */
-const bidders = [{ name: 'Amit', avatar: '' }, { name: 'Neha', avatar: '' }];
-
-const filters = [
-  { key: 'all', label: 'All' },
-  { key: 'jobs', label: 'New Jobs', count: 4 },
-  { key: 'amc', label: 'AMC', count: 4 },
-  { key: 'dlp', label: 'DLP', count: 4 },
-];
-
-const opportunities = [
-  { id: 1, title: 'Solar Array - 10 kW', specs: '5 kW • Residential • Chandigarh', bids: 4, bidders, time: 'Today' },
-  { id: 2, title: 'Solar Array - 10 kW', specs: '5 kW • Residential • Chandigarh', bids: 4, bidders, time: '2 Days Ago' },
-];
-
-const amcOpportunities = [
-  { id: 1, title: 'Solar Array - 10 kW', specs: '5 kW • Residential • Chandigarh', bids: 4, bidders, duration: '12 Months' },
-];
-
-const dlpRequests = [
-  { id: 1, title: 'Solar Array - 10 kW', refId: 'ZBE-99201', issue: 'Inverter Charging Issue', timeLeft: '12:32 Hr Left' },
-];
-
 /* ---------- Small pieces ---------- */
-function BidsInfo({ bidders: list, bids }) {
+function BidsInfo({ bidders: list = [], bids = 0 }) {
+  const display = list.length ? list : [{ name: 'Z', avatar: '' }, { name: 'B', avatar: '' }];
   return (
     <div className="vm-bids">
       <span className="vm-avatars">
-        {list.slice(0, 2).map((b) =>
+        {display.slice(0, 2).map((b, idx) =>
           b.avatar ? (
-            <img key={b.name} className="vm-avatar" src={b.avatar} alt={b.name} />
+            <img key={`${b.name}-${idx}`} className="vm-avatar" src={b.avatar} alt={b.name} />
           ) : (
-            <span key={b.name} className="vm-avatar">{b.name.charAt(0)}</span>
+            <span key={`${b.name}-${idx}`} className="vm-avatar">{(b.name || 'V').charAt(0)}</span>
           )
         )}
       </span>
@@ -110,27 +91,95 @@ function SectionHeader({ title, onViewAll }) {
   );
 }
 
+function mapOppCard(r) {
+  return {
+    id: r.id,
+    requirementId: r.id,
+    kind: r.type === 'om' ? 'amc' : 'jobs',
+    title: r.title,
+    specs: [
+      r.capacityKw ? `${r.capacityKw} kW` : null,
+      r.propertyType ? r.propertyType.charAt(0).toUpperCase() + r.propertyType.slice(1) : null,
+      r.city || r.state,
+    ]
+      .filter(Boolean)
+      .join(' • '),
+    bids: Number(r.bidsCount || 0),
+    bidders: [],
+    time: r.timeLabel || 'Recent',
+    duration: r.duration || (r.amcDurationMonths ? `${r.amcDurationMonths} Months` : '12 Months'),
+    isSaved: Boolean(r.isSaved),
+    raw: r,
+  };
+}
+
 /* ---------- Component ---------- */
-export default function VendorMain() {
+export default function VendorMain({ onViewAll, onOpenOpportunity, onOpenDlp }) {
   const [activeFilter, setActiveFilter] = useState('all');
-  const [saved, setSaved] = useState([]); // bookmark keys
+  const [opportunities, setOpportunities] = useState([]);
+  const [amcOpportunities, setAmcOpportunities] = useState([]);
+  const [dlpRequests, setDlpRequests] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const loadFeed = useCallback(async () => {
+    try {
+      setLoading(true);
+      const [jobsRes, amcRes, dlpRes] = await Promise.all([
+        listOpportunities({ type: 'new', limit: 6 }).catch(() => ({ items: [] })),
+        listOpportunities({ type: 'om', limit: 6 }).catch(() => ({ items: [] })),
+        listVendorAssignedDlp({ limit: 6 }).catch(() => ({ items: [] })),
+      ]);
+      setOpportunities((jobsRes?.items || []).map(mapOppCard));
+      setAmcOpportunities((amcRes?.items || []).map(mapOppCard));
+      const openDlp = (dlpRes?.items || []).filter((d) => !d.isClosed);
+      setDlpRequests(openDlp);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadFeed();
+  }, [loadFeed]);
+
+  const filters = [
+    { key: 'all', label: 'All' },
+    { key: 'jobs', label: 'New Jobs', count: opportunities.length },
+    { key: 'amc', label: 'AMC', count: amcOpportunities.length },
+    { key: 'dlp', label: 'DLP', count: dlpRequests.length },
+  ];
 
   const show = (key) => activeFilter === 'all' || activeFilter === key;
 
-  const toggleSave = (key) =>
-    setSaved((list) => (list.includes(key) ? list.filter((k) => k !== key) : [...list, key]));
+  const toggleSave = async (item) => {
+    const reqId = item.requirementId || item.id;
+    try {
+      if (item.isSaved) {
+        await unsaveOpportunity(reqId);
+      } else {
+        await saveOpportunity(reqId);
+      }
+      await loadFeed();
+    } catch {
+      // ignore error
+    }
+  };
 
   const handleViewAll = (section) => {
-    // TODO: section (jobs / amc / dlp) ki poori list kholein
+    onViewAll?.(section);
   };
   const handleViewDocuments = (item) => {
-    // TODO: opportunity ke documents kholein
+    onOpenOpportunity?.(item, false);
   };
-  const handleSubmitBid = (section, item) => {
-    // TODO: bid submit flow (section, item.id)
+  const handleSubmitBid = (_section, item) => {
+    onOpenOpportunity?.(item, true);
   };
   const handleViewDetails = (section, item) => {
-    // TODO: details page kholein (section, item.id)
+    if (section === 'dlp') {
+      onOpenDlp?.(item);
+      return;
+    }
+    onOpenOpportunity?.(item, false);
   };
 
   return (
@@ -149,15 +198,17 @@ export default function VendorMain() {
         ))}
       </div>
 
+      {loading && <p className="vp-empty">Loading opportunities...</p>}
+
       {/* New Opportunities */}
-      {show('jobs') && (
+      {!loading && show('jobs') && (
         <section className="vm-section">
           <SectionHeader title="NEW OPPORTUNITIES" onViewAll={() => handleViewAll('jobs')} />
+          {opportunities.length === 0 && <p className="vp-empty">No new solar opportunities right now.</p>}
           {opportunities.map((o) => {
             const key = `jobs-${o.id}`;
             return (
               <article key={key} className="vm-card">
-                {/* NEW REQUEST badge + time */}
                 <div className="vo-top">
                   <span className="vo-status new">NEW REQUEST</span>
                   <span className="vo-time">
@@ -174,11 +225,11 @@ export default function VendorMain() {
                   </div>
                   <button
                     type="button"
-                    className={`vm-bookmark ${saved.includes(key) ? 'saved' : ''}`}
-                    onClick={() => toggleSave(key)}
+                    className={`vm-bookmark ${o.isSaved ? 'saved' : ''}`}
+                    onClick={() => toggleSave(o)}
                     aria-label="Save"
                   >
-                    <BookmarkIcon filled={saved.includes(key)} />
+                    <BookmarkIcon filled={o.isSaved} />
                   </button>
                 </div>
 
@@ -205,9 +256,10 @@ export default function VendorMain() {
       )}
 
       {/* New AMC Opportunity */}
-      {show('amc') && (
+      {!loading && show('amc') && (
         <section className="vm-section">
           <SectionHeader title="NEW AMC OPPORTUNITY" onViewAll={() => handleViewAll('amc')} />
+          {amcOpportunities.length === 0 && <p className="vp-empty">No open AMC opportunities right now.</p>}
           {amcOpportunities.map((o) => {
             const key = `amc-${o.id}`;
             return (
@@ -217,11 +269,11 @@ export default function VendorMain() {
                   <span className="vm-spacer" />
                   <button
                     type="button"
-                    className={`vm-bookmark ${saved.includes(key) ? 'saved' : ''}`}
-                    onClick={() => toggleSave(key)}
+                    className={`vm-bookmark ${o.isSaved ? 'saved' : ''}`}
+                    onClick={() => toggleSave(o)}
                     aria-label="Save"
                   >
-                    <BookmarkIcon filled={saved.includes(key)} />
+                    <BookmarkIcon filled={o.isSaved} />
                   </button>
                 </div>
 
@@ -253,22 +305,25 @@ export default function VendorMain() {
       )}
 
       {/* DLP Requests */}
-      {show('dlp') && (
+      {!loading && show('dlp') && (
         <section className="vm-section">
           <SectionHeader title="DLP REQUESTS" onViewAll={() => handleViewAll('dlp')} />
+          {dlpRequests.length === 0 && <p className="vp-empty">No open DLP requests.</p>}
           {dlpRequests.map((d) => (
             <article key={d.id} className="vm-card">
               <div className="vm-dlp-top">
-                <span className="vm-new-pill">NEW REQUEST</span>
-                <span className="vm-time-pill">
-                  <span className="vm-time-icon"><ClockIcon /></span>
-                  {d.timeLeft}
-                </span>
+                <span className="vm-new-pill">{String(d.status || 'raised').replace(/_/g, ' ').toUpperCase()}</span>
+                {d.timeLeft && (
+                  <span className="vm-time-pill">
+                    <span className="vm-time-icon"><ClockIcon /></span>
+                    {d.timeLeft}
+                  </span>
+                )}
               </div>
 
               <div className="vm-card-info stacked">
-                <h3 className="vm-card-title big">{d.title}</h3>
-                <p className="vm-card-meta">ID: {d.refId} • {d.issue}</p>
+                <h3 className="vm-card-title big">{d.projectName || d.title}</h3>
+                <p className="vm-card-meta">ID: {d.projectCode} • {d.reason}</p>
               </div>
 
               <div className="vm-divider" />

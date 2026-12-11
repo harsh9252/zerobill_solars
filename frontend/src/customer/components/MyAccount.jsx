@@ -1,9 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import '../styles/MyAccount.css';
 import '../styles/Responsive.css'; 
 import '../styles/CustomerTheme.css';   
-import { authApi } from '../../services/api';
 import ProfileInformation from './ProfileInformation';
 import LanguageSettings from './LanguageSettings';
 import HelpSupport from './HelpSupport';
@@ -12,48 +10,206 @@ import TermsConditions from './TermsConditions';
 import Disputes from './Disputes';
 import DefectLiability from './DefectLiability';
 import AnnualMaintenance from './AnnualMaintenance';
+import { listMyPayments, listMyInvoices, downloadInvoicePdf } from '../../api/payments';
+
+function CustomerPaymentsView({ onBack }) {
+  const [tab, setTab] = useState('payments');
+  const [payments, setPayments] = useState([]);
+  const [invoices, setInvoices] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      listMyPayments({ limit: 50 }).catch(() => ({ items: [] })),
+      listMyInvoices({ limit: 50 }).catch(() => ({ items: [] })),
+    ])
+      .then(([pRes, iRes]) => {
+        if (!active) return;
+        setPayments(pRes?.items || []);
+        setInvoices(iRes?.items || []);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
+  }, []);
+
+  return (
+    <div className="my-account-container">
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
+        <button
+          type="button"
+          onClick={onBack}
+          style={{
+            border: '1px solid #e5e7eb',
+            background: '#fff',
+            borderRadius: '10px',
+            padding: '8px 12px',
+            cursor: 'pointer',
+            fontWeight: 600,
+          }}
+        >
+          ← Back
+        </button>
+        <h1 className="account-title" style={{ margin: 0 }}>Payments &amp; Invoices</h1>
+      </div>
+
+      <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
+        <button
+          type="button"
+          onClick={() => setTab('payments')}
+          style={{
+            padding: '8px 16px',
+            borderRadius: '20px',
+            border: tab === 'payments' ? '1.5px solid #007E3E' : '1px solid #e5e7eb',
+            background: tab === 'payments' ? '#F0FDF4' : '#fff',
+            color: tab === 'payments' ? '#007E3E' : '#374151',
+            fontWeight: 600,
+            cursor: 'pointer',
+          }}
+        >
+          Payment History ({payments.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('invoices')}
+          style={{
+            padding: '8px 16px',
+            borderRadius: '20px',
+            border: tab === 'invoices' ? '1.5px solid #007E3E' : '1px solid #e5e7eb',
+            background: tab === 'invoices' ? '#F0FDF4' : '#fff',
+            color: tab === 'invoices' ? '#007E3E' : '#374151',
+            fontWeight: 600,
+            cursor: 'pointer',
+          }}
+        >
+          Invoices ({invoices.length})
+        </button>
+      </div>
+
+      {loading ? (
+        <p style={{ color: '#6b7280' }}>Loading payment records...</p>
+      ) : tab === 'payments' ? (
+        payments.length === 0 ? (
+          <p style={{ color: '#6b7280' }}>No payments recorded yet.</p>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {payments.map((p) => (
+              <div
+                key={p.id}
+                style={{
+                  background: '#fff',
+                  border: '1px solid #e5e7eb',
+                  borderRadius: '12px',
+                  padding: '14px 16px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '12px',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <div style={{ textAlign: 'left' }}>
+                  <div style={{ fontWeight: 700, fontSize: '14px', color: '#111827' }}>
+                    {p.projectCode ? `${p.projectCode} — ${p.projectTitle || 'Project Payment'}` : String(p.feeType || '').replace(/_/g, ' ').toUpperCase()}
+                  </div>
+                  <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '2px' }}>
+                    {new Date(p.createdAt).toLocaleString()} • {String(p.method || 'online').toUpperCase()} • {p.status.replace(/_/g, ' ')}
+                    {p.utrReference ? ` • UTR: ${p.utrReference}` : ''}
+                  </div>
+                  {p.rejectReason && (
+                    <div style={{ fontSize: '12px', color: '#dc2626', marginTop: '4px' }}>
+                      Reason: {p.rejectReason}
+                    </div>
+                  )}
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <strong style={{ fontSize: '15px', color: '#007E3E' }}>
+                    ₹{Number(p.amount || 0).toLocaleString('en-IN')}
+                  </strong>
+                  {p.invoiceId && (
+                    <button
+                      type="button"
+                      onClick={() => downloadInvoicePdf(p.invoiceId, `${p.invoiceNo || `invoice-${p.invoiceId}`}.pdf`)}
+                      style={{
+                        padding: '6px 12px',
+                        borderRadius: '20px',
+                        border: '1px solid #007E3E',
+                        background: '#F0FDF4',
+                        color: '#007E3E',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      PDF
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      ) : invoices.length === 0 ? (
+        <p style={{ color: '#6b7280' }}>No invoices generated yet.</p>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          {invoices.map((inv) => (
+            <div
+              key={inv.id}
+              style={{
+                background: '#fff',
+                border: '1px solid #e5e7eb',
+                borderRadius: '12px',
+                padding: '14px 16px',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '12px',
+                flexWrap: 'wrap',
+              }}
+            >
+              <div style={{ textAlign: 'left' }}>
+                <div style={{ fontWeight: 700, fontSize: '14px', color: '#111827' }}>
+                  {inv.invoiceNo} {inv.projectCode ? `• ${inv.projectCode}` : ''}
+                </div>
+                <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '2px' }}>
+                  {inv.note || inv.invoiceType.replace(/_/g, ' ')} • Issued {new Date(inv.issuedAt).toLocaleDateString('en-IN')}
+                  {inv.gstAmount > 0 ? ` • GST ₹${Number(inv.gstAmount).toLocaleString('en-IN')}` : ''}
+                </div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <strong style={{ fontSize: '15px', color: '#111827' }}>
+                  ₹{Number(inv.total || 0).toLocaleString('en-IN')}
+                </strong>
+                <button
+                  type="button"
+                  onClick={() => downloadInvoicePdf(inv.id, `${inv.invoiceNo}.pdf`)}
+                  style={{
+                    padding: '6px 12px',
+                    borderRadius: '20px',
+                    border: '1px solid #007E3E',
+                    background: '#F0FDF4',
+                    color: '#007E3E',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Download PDF
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function MyAccount() {
   const [activeSection, setActiveSection] = useState(null);
-  const navigate = useNavigate();
-
-  // Load user from localStorage and listen for updates
-  const [storedUser, setStoredUser] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('user') || '{}'); } catch { return {}; }
-  });
-
-  useEffect(() => {
-    const syncUser = () => {
-      try {
-        setStoredUser(JSON.parse(localStorage.getItem('user') || '{}'));
-      } catch { }
-    };
-    window.addEventListener('storage', syncUser);
-    window.addEventListener('userProfileUpdated', syncUser);
-    return () => {
-      window.removeEventListener('storage', syncUser);
-      window.removeEventListener('userProfileUpdated', syncUser);
-    };
-  }, []);
-
-  const getInitials = () => {
-    const name = storedUser.full_name || storedUser.company_name || '';
-    if (!name) return 'U';
-    const parts = name.trim().split(' ');
-    if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-    return name.slice(0, 2).toUpperCase();
-  };
-
-  const handleLogout = async () => {
-    try {
-      await authApi.logout();
-    } catch (e) {
-      console.error('Logout error:', e);
-    } finally {
-      localStorage.clear();
-      navigate('/');
-    }
-  };
 
   // If a section is active, render that section
   if (activeSection === 'profile') {
@@ -80,55 +236,14 @@ if (activeSection === 'dlp') {
   return <DefectLiability onBack={() => setActiveSection(null)} />;
 }
 if (activeSection === 'amc') {
-  return <AnnualMaintenance onBack={() => setActiveSection(null)} />;
+  return <AnnualMaintenance onBack={() => setActiveSection(null)} onNeedHelp={() => setActiveSection('help')} />;
+}
+if (activeSection === 'payments') {
+  return <CustomerPaymentsView onBack={() => setActiveSection(null)} />;
 }
   return (
     <div className="my-account-container">
       <h1 className="account-title">My Account</h1>
-
-      {/* User Profile Summary Card */}
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: '14px',
-        padding: '16px',
-        background: 'var(--primary-50, #f0fdf4)',
-        borderRadius: '12px',
-        marginBottom: '20px',
-        cursor: 'pointer'
-      }} onClick={() => setActiveSection('profile')}>
-        <div style={{
-          width: '52px',
-          height: '52px',
-          borderRadius: '50%',
-          background: 'var(--primary-600, #16a34a)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          overflow: 'hidden',
-          flexShrink: 0,
-          fontSize: '18px',
-          fontWeight: '700',
-          color: '#fff'
-        }}>
-          {storedUser.avatar_url ? (
-            <img src={storedUser.avatar_url} alt="Profile" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} />
-          ) : (
-            <span>{getInitials()}</span>
-          )}
-        </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontWeight: '600', fontSize: '15px', color: 'var(--gray-900, #111)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {storedUser.full_name || storedUser.company_name || 'Your Name'}
-          </div>
-          <div style={{ fontSize: '13px', color: 'var(--gray-500, #6b7280)', marginTop: '2px' }}>
-            {storedUser.phone_number || storedUser.email || 'View Profile →'}
-          </div>
-        </div>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-          <path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
-      </div>
 
       {/* Account & Preferences Section */}
       <section className="account-section">
@@ -153,6 +268,19 @@ if (activeSection === 'amc') {
               <path d="M12 6v6l4 2" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
             </svg>
             <span>Language</span>
+          </div>
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </button>
+
+       <button className="account-menu-item" onClick={() => setActiveSection('payments')}>
+          <div className="menu-item-content">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="2" y="5" width="20" height="14" rx="2" stroke="currentColor" strokeWidth="2"/>
+              <line x1="2" y1="10" x2="22" y2="10" stroke="currentColor" strokeWidth="2"/>
+            </svg>
+            <span>Payments &amp; Invoices</span>
           </div>
           <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
@@ -274,12 +402,12 @@ if (activeSection === 'amc') {
           </svg>
         </button>
 
-        <button className="account-menu-item" onClick={handleLogout}>
+        <button className="account-menu-item">
           <div className="menu-item-content">
             <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M17 8l-1.41 1.41L17.17 11H9v2h8.17l-1.58 1.58L17 16l4-4-4-4zM5 5h7V3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h7v-2H5V5z" fill="currentColor"/>
             </svg>
-            <span style={{ color: '#ef4444' }}>Log Out</span>
+            <span>Log Out</span>
           </div>
           <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>

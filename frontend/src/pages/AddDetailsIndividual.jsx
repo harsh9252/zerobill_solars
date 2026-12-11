@@ -1,15 +1,23 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import '../styles/AddDetailsIndividual.css';
 import leafLogo from '../assets/leaf.png';
-import { userApi } from '../services/api';
+import { updateProfile } from '../api/customer.js';
+import { INDIA_STATES, getCitiesForState } from '../data/indiaLocations.js';
 
 export default function AddDetailsIndividual({ onNext, onBack, phoneNumber }) {
   const [formData, setFormData] = useState({
+    accountType: 'individual',
     fullName: '',
     email: '',
+    address: '',
+    city: '',
+    state: '',
+    pincode: '',
   });
   const [errors, setErrors] = useState({});
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
 
   // Format phone number with country code
   const formattedPhoneNumber = `+91-${phoneNumber}`;
@@ -29,58 +37,30 @@ export default function AddDetailsIndividual({ onNext, onBack, phoneNumber }) {
     }
   };
 
-  const validateForm = () => {
-    const newErrors = {};
-
-    if (!formData.fullName.trim()) {
-      newErrors.fullName = 'Full name is required';
-    }
-
-    if (formData.email.trim()) {
-      // Only validate email format if it's provided (optional field)
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(formData.email)) {
-        newErrors.email = 'Please enter a valid email address';
-      }
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
   const handleContinue = async () => {
-    if (!validateForm()) return;
-
     try {
-      setIsSubmitting(true);
-      // Save to backend database
-      await userApi.updateProfile({
-        full_name: formData.fullName,
-        email: formData.email || undefined,
-        profile_type: 'individual'
-      });
-
-      // Update local storage user object
-      const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
-      const updatedUser = {
-        ...storedUser,
-        full_name: formData.fullName,
-        email: formData.email || storedUser.email,
-        profile_type: 'individual'
-      };
-      localStorage.setItem('user', JSON.stringify(updatedUser));
-
-      if (onNext) {
-        onNext(formData);
-      }
+      setLoading(true);
+      setErrors({});
+      
+      const response = await updateProfile(formData);
+      
+      // Redirect to dashboard on success
+      navigate('/customer-dashboard');
     } catch (err) {
-      console.error('Failed to update profile:', err);
-      // Even if network fails, proceed gracefully
-      if (onNext) {
-        onNext(formData);
+      // Handle backend validation errors from Zod
+      if (err.errors && Array.isArray(err.errors)) {
+        const newErrors = {};
+        err.errors.forEach(e => {
+          // Zod errors have path array like ['fullName'] or nested paths
+          const fieldName = Array.isArray(e.path) ? e.path[0] : e.code;
+          newErrors[fieldName] = e.message;
+        });
+        setErrors(newErrors);
+      } else {
+        setErrors({ general: err.message || 'Failed to update profile' });
       }
     } finally {
-      setIsSubmitting(false);
+      setLoading(false);
     }
   };
 
@@ -121,9 +101,11 @@ export default function AddDetailsIndividual({ onNext, onBack, phoneNumber }) {
             <h2 className="individual-title">Add Details As Individual</h2>
             <p className="individual-subtitle">Enter your details with name and email address.</p>
 
+            {errors.general && <div className="error-message" style={{ color: '#d32f2f', marginBottom: '1rem' }}>{errors.general}</div>}
+
             {/* Full Name Field */}
             <div className="form-group">
-              <label className="form-label">Full Name</label>
+              <label className="form-label">Full Name *</label>
               <div className={`input-wrapper ${errors.fullName ? 'error' : ''}`}>
                 <span className="input-icon">
                   <i className="fa-solid fa-user"></i>
@@ -180,17 +162,100 @@ export default function AddDetailsIndividual({ onNext, onBack, phoneNumber }) {
               </div>
             </div>
 
+            {/* Address Field */}
+            <div className="form-group">
+              <label className="form-label">Address *</label>
+              <div className={`input-wrapper ${errors.address ? 'error' : ''}`}>
+                <span className="input-icon">
+                  <i className="fa-solid fa-location-dot"></i>
+                </span>
+                <input
+                  type="text"
+                  name="address"
+                  value={formData.address}
+                  onChange={handleInputChange}
+                  placeholder="Enter address"
+                  className="form-input"
+                />
+              </div>
+              {errors.address && <span className="error-message">{errors.address}</span>}
+            </div>
+
+            {/* City and State - Two Columns */}
+            <div className="form-row">
+              {/* State Field */}
+              <div className="form-group form-group-half">
+                <label className="form-label">State *</label>
+                <div className={`input-wrapper ${errors.state ? 'error' : ''}`}>
+                  <span className="input-icon">
+                    <i className="fa-solid fa-map"></i>
+                  </span>
+                  <select
+                    name="state"
+                    value={formData.state}
+                    onChange={handleInputChange}
+                    className="form-input"
+                  >
+                    <option value="">Select State</option>
+                    {INDIA_STATES.map(state => (
+                      <option key={state} value={state}>{state}</option>
+                    ))}
+                  </select>
+                </div>
+                {errors.state && <span className="error-message">{errors.state}</span>}
+              </div>
+
+              {/* City Field */}
+              <div className="form-group form-group-half">
+                <label className="form-label">City *</label>
+                <div className={`input-wrapper ${errors.city ? 'error' : ''}`}>
+                  <span className="input-icon">
+                    <i className="fa-solid fa-city"></i>
+                  </span>
+                  <select
+                    name="city"
+                    value={formData.city}
+                    onChange={handleInputChange}
+                    className="form-input"
+                    disabled={!formData.state}
+                  >
+                    <option value="">Select City</option>
+                    {formData.state && getCitiesForState(formData.state).map(city => (
+                      <option key={city} value={city}>{city}</option>
+                    ))}
+                  </select>
+                </div>
+                {errors.city && <span className="error-message">{errors.city}</span>}
+              </div>
+            </div>
+
+            {/* Pincode Field */}
+            <div className="form-group">
+              <label className="form-label">Pincode *</label>
+              <div className={`input-wrapper ${errors.pincode ? 'error' : ''}`}>
+                <span className="input-icon">
+                  <i className="fa-solid fa-envelope"></i>
+                </span>
+                <input
+                  type="text"
+                  name="pincode"
+                  value={formData.pincode}
+                  onChange={handleInputChange}
+                  placeholder="e.g. 160001"
+                  className="form-input"
+                  maxLength="6"
+                />
+              </div>
+              {errors.pincode && <span className="error-message">{errors.pincode}</span>}
+            </div>
+
             {/* Continue Button */}
             <button 
               className="continue-button"
               onClick={handleContinue}
-              disabled={isSubmitting}
+              disabled={loading}
             >
-              {isSubmitting ? 'Saving...' : (
-                <>
-                  Continue <span className="arrow">→</span>
-                </>
-              )}
+              {loading ? 'Saving...' : `Continue ${!loading ? '→' : ''}`}
             </button>
           </div>
         </div>

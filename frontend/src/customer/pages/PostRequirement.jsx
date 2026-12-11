@@ -1,8 +1,24 @@
 import React, { useState, useEffect } from 'react';
 import '../styles/PostRequirement.css';
-import { requirementApi } from '../../services/api';
+import { INDIA_STATES, getCitiesForState } from '../../data/indiaLocations';
+import { useSettings } from '../../hooks/useSettings';
+import {
+  createRequirement,
+  getMyRequirement,
+  updateMyRequirement,
+  deleteRequirementFile,
+} from '../../api/customer';
 
 export default function PostRequirement({ onClose, onContinue }) {
+  const { settings } = useSettings();
+  const capacityEstimationFee = Number(settings?.capacity_estimation_fee ?? 0);
+
+  const [editId] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get('edit');
+    return id ? Number(id) : null;
+  });
+
   const [formData, setFormData] = useState({
     projectTitle: '',
     propertyType: 'residential',
@@ -25,11 +41,50 @@ export default function PostRequirement({ onClose, onContinue }) {
   const [capacity, setCapacity] = useState('');
   const [capacityKnown, setCapacityKnown] = useState('yes');
   const [location, setLocation] = useState('');
-  const [selectedLocation, setSelectedLocation] = useState(null);
+  const [state, setState] = useState('');
+  const [city, setCity] = useState('');
+  const [coords, setCoords] = useState({ lat: null, lng: null });
   const [errors, setErrors] = useState({});
   const [uploadedFiles, setUploadedFiles] = useState([]);
+  const [billFiles, setBillFiles] = useState([]);
+  const [existingPhotos, setExistingPhotos] = useState([]);
+  const [existingBills, setExistingBills] = useState([]);
   const [additionalNotes, setAdditionalNotes] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [loadingEdit, setLoadingEdit] = useState(Boolean(editId));
   const [isPosted, setIsPosted] = useState(false);
+
+  // Load existing requirement when editing (?edit=<id>)
+  useEffect(() => {
+    if (!editId) return;
+    let active = true;
+    setLoadingEdit(true);
+    getMyRequirement(editId)
+      .then((req) => {
+        if (!active || !req) return;
+        setFormData({
+          projectTitle: req.title || '',
+          propertyType: req.propertyType || 'residential',
+          solutionType: Array.isArray(req.solutionTypes) ? req.solutionTypes : [],
+        });
+        setCapacityKnown(req.capacityKnown ? 'yes' : 'no');
+        setCapacity(req.capacityKw != null ? String(req.capacityKw) : '');
+        setState(req.state || '');
+        setCity(req.city || '');
+        setLocation(req.locationText || '');
+        setCoords({ lat: req.latitude ?? null, lng: req.longitude ?? null });
+        setAdditionalNotes(req.notes || '');
+        setExistingPhotos(req.photos || []);
+        setExistingBills(req.electricityBills || []);
+      })
+      .catch((err) => {
+        if (active) setErrors({ submit: err.message || 'Failed to load requirement for editing' });
+      })
+      .finally(() => {
+        if (active) setLoadingEdit(false);
+      });
+    return () => { active = false; };
+  }, [editId]);
 
   // Update URL when step changes
   useEffect(() => {
@@ -184,17 +239,27 @@ export default function PostRequirement({ onClose, onContinue }) {
       }
     } else if (currentStep === 3) {
       // Step 3 validation
-      if (!location) {
-        setErrors({ location: 'Please enter a location' });
+      const locErrors = {};
+      if (!state) locErrors.state = 'Please select a state';
+      if (!city) locErrors.city = 'Please select a city';
+      if (Object.keys(locErrors).length > 0) {
+        setErrors(locErrors);
         return;
       }
       // Continue to Step 4
       setCurrentStep(4);
       setErrors({});
     } else if (currentStep === 4) {
-      // Step 4 validation - require at least one file uploaded
-      if (uploadedFiles.length === 0) {
-        setErrors({ uploadedFiles: 'Please upload at least one photograph' });
+      // Step 4 validation - require at least one photograph (and bills for Path B)
+      const step4Errors = {};
+      if (uploadedFiles.length + existingPhotos.length === 0) {
+        step4Errors.uploadedFiles = 'Please upload at least one photograph';
+      }
+      if (capacityKnown === 'no' && billFiles.length + existingBills.length === 0) {
+        step4Errors.billFiles = 'Please upload 3-6 months of electricity bills for capacity estimation';
+      }
+      if (Object.keys(step4Errors).length > 0) {
+        setErrors(step4Errors);
         return;
       }
       // Continue to Step 5 (Review)
@@ -212,12 +277,10 @@ export default function PostRequirement({ onClose, onContinue }) {
     }
   };
 
-  const handleFileUpload = (e) => {
-    const files = Array.from(e.target.files);
+  const filterValidFiles = (files) => {
     const maxSize = 10 * 1024 * 1024; // 10MB
     const allowedTypes = ['image/jpeg', 'image/png', 'application/pdf'];
-    
-    const validFiles = files.filter(file => {
+    return files.filter(file => {
       if (file.size > maxSize) {
         alert(`File ${file.name} is too large. Max size is 10MB`);
         return false;
@@ -228,16 +291,155 @@ export default function PostRequirement({ onClose, onContinue }) {
       }
       return true;
     });
-    
-    setUploadedFiles([...uploadedFiles, ...validFiles]);
-    // Clear error when files are uploaded
+  };
+
+  const handleFileUpload = (e) => {
+    const validFiles = filterValidFiles(Array.from(e.target.files || []));
+    setUploadedFiles(prev => [...prev, ...validFiles]);
     if (validFiles.length > 0) {
-      setErrors({});
+      setErrors(prev => ({ ...prev, uploadedFiles: undefined }));
+    }
+  };
+
+  const handleBillUpload = (e) => {
+    const validFiles = filterValidFiles(Array.from(e.target.files || []));
+    setBillFiles(prev => [...prev, ...validFiles]);
+    if (validFiles.length > 0) {
+      setErrors(prev => ({ ...prev, billFiles: undefined }));
     }
   };
 
   const handleRemoveFile = (index) => {
     setUploadedFiles(uploadedFiles.filter((_, i) => i !== index));
+  };
+
+  const handleRemoveBillFile = (index) => {
+    setBillFiles(billFiles.filter((_, i) => i !== index));
+  };
+
+  const handleDeleteExistingFile = async (fileId, kind) => {
+    if (!editId) return;
+    try {
+      await deleteRequirementFile(editId, fileId);
+      if (kind === 'electricity_bill') {
+        setExistingBills(prev => prev.filter(f => f.id !== fileId));
+      } else {
+        setExistingPhotos(prev => prev.filter(f => f.id !== fileId));
+      }
+    } catch (err) {
+      setErrors(prev => ({ ...prev, uploadedFiles: err.message || 'Unable to delete file' }));
+    }
+  };
+
+  const handleUseCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      setErrors(prev => ({ ...prev, state: 'Geolocation is not supported by your browser' }));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setCoords({
+          lat: Number(pos.coords.latitude.toFixed(6)),
+          lng: Number(pos.coords.longitude.toFixed(6)),
+        });
+      },
+      () => {
+        setErrors(prev => ({ ...prev, state: 'Unable to fetch GPS location. Please select state and city manually.' }));
+      }
+    );
+  };
+
+  const mapServerErrorsToStep = (err) => {
+    const fieldToStep = {
+      title: { step: 1, key: 'projectTitle' },
+      projectTitle: { step: 1, key: 'projectTitle' },
+      propertyType: { step: 1, key: 'propertyType' },
+      solutionTypes: { step: 1, key: 'solutionType' },
+      solutionType: { step: 1, key: 'solutionType' },
+      capacityKnown: { step: 2, key: 'capacity' },
+      capacityKw: { step: 2, key: 'capacity' },
+      capacity: { step: 2, key: 'capacity' },
+      state: { step: 3, key: 'state' },
+      city: { step: 3, key: 'city' },
+      locationText: { step: 3, key: 'city' },
+      pincode: { step: 3, key: 'city' },
+      photos: { step: 4, key: 'uploadedFiles' },
+      uploadedFiles: { step: 4, key: 'uploadedFiles' },
+      electricityBills: { step: 4, key: 'billFiles' },
+      billFiles: { step: 4, key: 'billFiles' },
+      notes: { step: 4, key: 'notes' },
+    };
+
+    const nextErrors = {};
+    let earliestStep = null;
+
+    if (Array.isArray(err?.errors) && err.errors.length > 0) {
+      for (const item of err.errors) {
+        const mapped = fieldToStep[item.field] || { step: 5, key: 'submit' };
+        nextErrors[mapped.key] = item.message;
+        if (earliestStep === null || mapped.step < earliestStep) {
+          earliestStep = mapped.step;
+        }
+      }
+    } else {
+      nextErrors.submit = err?.message || 'Failed to submit requirement';
+    }
+
+    setErrors(nextErrors);
+    if (earliestStep && earliestStep >= 1 && earliestStep <= 4) {
+      setCurrentStep(earliestStep);
+    }
+  };
+
+  const handleSubmitRequirement = async () => {
+    try {
+      setSubmitting(true);
+      setErrors({});
+
+      const fd = new FormData();
+      fd.append('title', formData.projectTitle);
+      fd.append('propertyType', formData.propertyType);
+      fd.append('solutionTypes', JSON.stringify(formData.solutionType));
+      fd.append('capacityKnown', capacityKnown === 'yes' ? 'true' : 'false');
+      if (capacityKnown === 'yes' && capacity) {
+        fd.append('capacityKw', capacity);
+      }
+      fd.append('state', state);
+      fd.append('city', city);
+      if (location) fd.append('locationText', location);
+      if (coords.lat != null) fd.append('lat', String(coords.lat));
+      if (coords.lng != null) fd.append('lng', String(coords.lng));
+      if (additionalNotes) fd.append('notes', additionalNotes);
+
+      uploadedFiles.forEach((file) => fd.append('photos', file));
+      if (capacityKnown === 'no') {
+        billFiles.forEach((file) => fd.append('electricityBills', file));
+      }
+
+      const saved = editId
+        ? await updateMyRequirement(editId, fd)
+        : await createRequirement(fd);
+
+      onContinue?.({
+        state,
+        city,
+        location,
+        projectTitle: formData.projectTitle,
+        propertyType: formData.propertyType,
+        solutionType: formData.solutionType,
+        capacityKnown,
+        capacity,
+        additionalNotes,
+        uploadedFiles,
+        billFiles,
+        requirement: saved,
+      });
+      setIsPosted(true);
+    } catch (err) {
+      mapServerErrorsToStep(err);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const renderStep = () => {
@@ -328,8 +530,12 @@ export default function PostRequirement({ onClose, onContinue }) {
             >
               <span className="capacity-radio"></span>
               <span className="capacity-text">I don't know</span>
-              <span className="capacity-badge">NEE APPLIES</span>
-              <span className="capacity-subtext">Upload 3-6 months bills</span>
+              <span className="capacity-badge">
+                {capacityEstimationFee > 0 ? `₹${capacityEstimationFee} FEE APPLIES` : 'FREE ESTIMATE'}
+              </span>
+              <span className="capacity-subtext">
+                Upload 3-6 months bills{capacityEstimationFee > 0 ? ` • Estimation fee: ₹${capacityEstimationFee}` : ''}
+              </span>
             </button>
           </div>
 
@@ -378,6 +584,45 @@ export default function PostRequirement({ onClose, onContinue }) {
           <h2 className="form-question">Where is your project located?</h2>
 
           <div className="form-group">
+            <label className="form-label">STATE</label>
+            <select
+              className="location-select"
+              value={state}
+              onChange={(e) => {
+                setState(e.target.value);
+                setCity('');
+                setErrors({});
+              }}
+            >
+              <option value="">Select state</option>
+              {INDIA_STATES.map((st) => (
+                <option key={st} value={st}>{st}</option>
+              ))}
+            </select>
+            {errors.state && <p className="form-error">{errors.state}</p>}
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">CITY</label>
+            <select
+              className="location-select"
+              value={city}
+              disabled={!state}
+              onChange={(e) => {
+                setCity(e.target.value);
+                setErrors({});
+              }}
+            >
+              <option value="">{state ? 'Select city' : 'Select state first'}</option>
+              {getCitiesForState(state).map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+            {errors.city && <p className="form-error">{errors.city}</p>}
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">AREA / STREET (OPTIONAL)</label>
             <div className="location-search">
               <svg className="location-icon" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
                 <path d="M12 2C7.58 2 4 5.58 4 10c0 5.25 8 13 8 13s8-7.75 8-13c0-4.42-3.58-8-8-8zm0 11c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3z"/>
@@ -385,20 +630,20 @@ export default function PostRequirement({ onClose, onContinue }) {
               <input
                 type="text"
                 className="location-input"
-                placeholder="Search for your area, street or city..."
+                placeholder="Area, street or landmark"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
               />
             </div>
-            {errors.location && (
-              <p className="form-error">{errors.location}</p>
-            )}
           </div>
 
           <div className="location-map">
             <div className="map-placeholder">
               <div className="map-marker"></div>
-              <span>Barcelona</span>
+              <span>
+                {[city, state].filter(Boolean).join(', ') || 'Select state and city'}
+                {coords.lat != null && coords.lng != null ? ` (${coords.lat}, ${coords.lng})` : ''}
+              </span>
             </div>
           </div>
 
@@ -408,9 +653,9 @@ export default function PostRequirement({ onClose, onContinue }) {
             <div className="location-divider-line"></div>
           </div>
 
-          <button className="location-current-btn">
+          <button type="button" className="location-current-btn" onClick={handleUseCurrentLocation}>
             <i className="fa-solid fa-crosshairs"></i>
-            <span>Use current location</span>
+            <span>{coords.lat != null ? `GPS captured (${coords.lat}, ${coords.lng})` : 'Use current location'}</span>
             <svg className="chevron-icon" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
               <path d="M8.59 16.34l4.58-4.59-4.58-4.59L10 5.75l6 6-6 6z"/>
             </svg>
@@ -448,8 +693,22 @@ export default function PostRequirement({ onClose, onContinue }) {
             {errors.uploadedFiles && (
               <p className="form-error">{errors.uploadedFiles}</p>
             )}
-            {uploadedFiles.length > 0 && (
+            {(existingPhotos.length > 0 || uploadedFiles.length > 0) && (
               <div className="uploaded-files-list">
+                {existingPhotos.map((file) => (
+                  <div key={`existing-photo-${file.id}`} className="uploaded-file-item">
+                    <i className="fa-solid fa-file"></i>
+                    <span>{file.originalName || file.filePath}</span>
+                    <button
+                      type="button"
+                      className="file-delete-btn"
+                      onClick={() => handleDeleteExistingFile(file.id, 'photo')}
+                      title="Remove file"
+                    >
+                      <i className="fa-solid fa-trash"></i>
+                    </button>
+                  </div>
+                ))}
                 {uploadedFiles.map((file, index) => (
                   <div key={index} className="uploaded-file-item">
                     <i className="fa-solid fa-file"></i>
@@ -467,6 +726,63 @@ export default function PostRequirement({ onClose, onContinue }) {
               </div>
             )}
           </div>
+
+          {capacityKnown === 'no' && (
+            <div className="form-group">
+              <label className="form-label">UPLOAD ELECTRICITY BILLS (3-6 MONTHS) — REQUIRED</label>
+              <label className="upload-area">
+                <div className="upload-icon">
+                  <i className="fa-solid fa-file-invoice"></i>
+                </div>
+                <p className="upload-text">Tap to upload electricity bills</p>
+                <p className="upload-subtext">
+                  Supports PDF, JPG, PNG up to 10MB • Estimation fee: ₹{capacityEstimationFee}
+                </p>
+                <input
+                  type="file"
+                  multiple
+                  accept=".pdf,.jpg,.jpeg,.png"
+                  onChange={handleBillUpload}
+                  style={{ display: 'none' }}
+                />
+              </label>
+              {errors.billFiles && (
+                <p className="form-error">{errors.billFiles}</p>
+              )}
+              {(existingBills.length > 0 || billFiles.length > 0) && (
+                <div className="uploaded-files-list">
+                  {existingBills.map((file) => (
+                    <div key={`existing-bill-${file.id}`} className="uploaded-file-item">
+                      <i className="fa-solid fa-file-invoice"></i>
+                      <span>{file.originalName || file.filePath}</span>
+                      <button
+                        type="button"
+                        className="file-delete-btn"
+                        onClick={() => handleDeleteExistingFile(file.id, 'electricity_bill')}
+                        title="Remove bill"
+                      >
+                        <i className="fa-solid fa-trash"></i>
+                      </button>
+                    </div>
+                  ))}
+                  {billFiles.map((file, index) => (
+                    <div key={index} className="uploaded-file-item">
+                      <i className="fa-solid fa-file-invoice"></i>
+                      <span>{file.name}</span>
+                      <button
+                        type="button"
+                        className="file-delete-btn"
+                        onClick={() => handleRemoveBillFile(index)}
+                        title="Remove bill"
+                      >
+                        <i className="fa-solid fa-trash"></i>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="form-group">
             <label className="form-label">ADDITIONAL NOTES</label>
@@ -507,8 +823,8 @@ export default function PostRequirement({ onClose, onContinue }) {
                 <i className="fa-solid fa-location-dot"></i>
               </div>
               <div className="review-item-content">
-                <p className="review-item-title">{location || 'Barcelona'}</p>
-                <p className="review-item-subtitle">Atlantic Seacoast Region</p>
+                <p className="review-item-title">{[location, city].filter(Boolean).join(', ')}</p>
+                <p className="review-item-subtitle">{state}</p>
               </div>
             </div>
           </div>
@@ -530,8 +846,14 @@ export default function PostRequirement({ onClose, onContinue }) {
                 <i className="fa-solid fa-bolt"></i>
               </div>
               <div className="review-item-content">
-                <p className="review-item-title">{capacity || '0'} kWp System Capacity</p>
-                <p className="review-item-subtitle">Suitable for medium sized homes</p>
+                <p className="review-item-title">
+                  {capacityKnown === 'yes' ? `${capacity || '0'} kWp System Capacity` : 'Capacity to be estimated by ZBE'}
+                </p>
+                <p className="review-item-subtitle">
+                  {capacityKnown === 'yes'
+                    ? 'Customer-specified capacity'
+                    : `Path B estimation from bills (Fee: ₹${capacityEstimationFee})`}
+                </p>
               </div>
             </div>
           </div>
@@ -582,7 +904,7 @@ export default function PostRequirement({ onClose, onContinue }) {
           </div>
 
           {/* DOCUMENTS */}
-          {uploadedFiles.length > 0 && (
+          {(uploadedFiles.length > 0 || existingPhotos.length > 0 || billFiles.length > 0 || existingBills.length > 0 || additionalNotes) && (
             <div className="review-section">
               <div className="review-section-header">
                 <label className="review-label">DOCUMENTS</label>
@@ -594,12 +916,39 @@ export default function PostRequirement({ onClose, onContinue }) {
                   Edit
                 </button>
               </div>
+              {existingPhotos.map((file) => (
+                <div key={`rev-ep-${file.id}`} className="review-document-item">
+                  <i className="fa-solid fa-file"></i>
+                  <div className="review-document-content">
+                    <p className="review-document-name">{file.originalName || file.filePath}</p>
+                    <p className="review-document-size">Site photo · Uploaded</p>
+                  </div>
+                </div>
+              ))}
               {uploadedFiles.map((file, index) => (
-                <div key={index} className="review-document-item">
+                <div key={`rev-np-${index}`} className="review-document-item">
                   <i className="fa-solid fa-file"></i>
                   <div className="review-document-content">
                     <p className="review-document-name">{file.name}</p>
-                    <p className="review-document-size">{(file.size / 1024 / 1024).toFixed(2)} MB · Uploaded successfully</p>
+                    <p className="review-document-size">{(file.size / 1024 / 1024).toFixed(2)} MB · Site photo</p>
+                  </div>
+                </div>
+              ))}
+              {existingBills.map((file) => (
+                <div key={`rev-eb-${file.id}`} className="review-document-item">
+                  <i className="fa-solid fa-file-invoice"></i>
+                  <div className="review-document-content">
+                    <p className="review-document-name">{file.originalName || file.filePath}</p>
+                    <p className="review-document-size">Electricity bill · Uploaded</p>
+                  </div>
+                </div>
+              ))}
+              {billFiles.map((file, index) => (
+                <div key={`rev-nb-${index}`} className="review-document-item">
+                  <i className="fa-solid fa-file-invoice"></i>
+                  <div className="review-document-content">
+                    <p className="review-document-name">{file.name}</p>
+                    <p className="review-document-size">{(file.size / 1024 / 1024).toFixed(2)} MB · Electricity bill</p>
                   </div>
                 </div>
               ))}
@@ -615,93 +964,14 @@ export default function PostRequirement({ onClose, onContinue }) {
             </div>
           )}
 
-          <button className="form-submit-btn" onClick={async () => {
-            const reqPayload = {
-              projectTitle: formData.projectTitle || 'Rooftop Solar',
-              propertyType: formData.propertyType || 'residential',
-              solutionType: formData.solutionType || [],
-              capacity: capacityKnown === 'yes' ? `${capacity || '5'} kW` : 'Under Calculation',
-              capacityKnown,
-              location: location || 'Chandigarh',
-              additionalNotes,
-              sitePhotos: uploadedFiles.map(f => f.name)
-            };
+          {errors.submit && <p className="form-error">{errors.submit}</p>}
 
-            let savedReq = null;
-            try {
-              const res = await requirementApi.createRequirement(reqPayload);
-              if (res?.data?.requirement) {
-                const r = res.data.requirement;
-                savedReq = {
-                  id: r.project_code,
-                  name: r.project_title,
-                  propertyType: r.property_type,
-                  solutionType: r.solution_type,
-                  capacity: r.capacity || 'Under Calculation',
-                  capacityValue: r.capacity || '5',
-                  capacityKnown: r.capacity_known,
-                  location: r.location,
-                  additionalNotes: r.additional_notes,
-                  status: r.status || 'Under Review',
-                  createdAt: r.created_at,
-                  timeline: [
-                    { icon: '✓', title: 'Requirement Submitted', desc: 'Your system installation requirement was captured successfully.', time: 'Just now', status: 'completed' },
-                    { icon: '✓', title: 'Admin Review', desc: 'Average energy bill calculations in progress by specialists.', time: 'In review', status: 'current' }
-                  ],
-                  checks: [
-                    { icon: 'consumption', title: 'Monthly Consumption', desc: 'Analyzing average kWh usage across 6-month statements.' },
-                    { icon: 'property', title: 'Property Assessment', desc: `Shadow-free rooftop space analysis for ${r.property_type}.` },
-                    { icon: 'location', title: 'Location Analysis', desc: `Calculating average peak sun hours for ${r.location || 'local'} grid.` },
-                    { icon: 'solar', title: 'Solar Potential', desc: 'Estimating total system offset to guarantee maximum net-metering benefit.' }
-                  ]
-                };
-              }
-            } catch (err) {
-              console.warn('Backend requirement API call failed, fallback to local:', err);
-            }
-
-            // Fallback requirement if offline / local
-            if (!savedReq) {
-              savedReq = {
-                id: 'ZBE-' + Math.floor(10000 + Math.random() * 90000),
-                name: formData.projectTitle || 'Rooftop Solar',
-                propertyType: formData.propertyType || 'residential',
-                solutionType: formData.solutionType || [],
-                capacity: capacityKnown === 'yes' ? `${capacity || '5'} kW` : 'Capacity Under Calculation',
-                capacityValue: capacity || '5',
-                capacityKnown,
-                location: location || 'Chandigarh',
-                additionalNotes,
-                status: 'Under Review',
-                createdAt: new Date().toISOString(),
-                timeline: [
-                  { icon: '✓', title: 'Requirement Submitted', desc: 'Your system installation requirement was captured successfully.', time: 'Just now', status: 'completed' },
-                  { icon: '✓', title: 'Admin Review', desc: 'Average energy bill calculations in progress by specialists.', time: 'In review', status: 'current' }
-                ],
-                checks: [
-                  { icon: 'consumption', title: 'Monthly Consumption', desc: 'Analyzing average kWh usage across 6-month statements.' },
-                  { icon: 'property', title: 'Property Assessment', desc: `Shadow-free rooftop space analysis for ${formData.propertyType}.` },
-                  { icon: 'location', title: 'Location Analysis', desc: `Calculating average peak sun hours for ${location || 'local'} grid.` },
-                  { icon: 'solar', title: 'Solar Potential', desc: 'Estimating total system offset to guarantee maximum net-metering benefit.' }
-                ]
-              };
-            }
-
-            try {
-              const existing = JSON.parse(localStorage.getItem('customer_requirements') || '[]');
-              // Avoid duplicates
-              const filtered = existing.filter(x => x.id !== savedReq.id);
-              filtered.unshift(savedReq);
-              localStorage.setItem('customer_requirements', JSON.stringify(filtered));
-              window.dispatchEvent(new Event('customerRequirementAdded'));
-            } catch (err) {
-              console.error('Failed to update local storage:', err);
-            }
-
-            setIsPosted(true);
-            if (onContinue) onContinue(savedReq);
-          }}>
-            Post Project
+          <button
+            className="form-submit-btn"
+            disabled={submitting || loadingEdit}
+            onClick={handleSubmitRequirement}
+          >
+            {submitting ? 'Submitting...' : editId ? 'Save Changes' : 'Post Project'}
           </button>
         </div>
       );

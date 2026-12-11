@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import '../../vendor/styles/VendorMain.css';
 import '../styles/B2BDashboard.css';
 import '../../vendor/styles/VendorResponsive.css';
@@ -6,33 +6,53 @@ import { BackIcon, DotsIcon } from './B2BIcons';
 import B2BMarketCard from './B2BMarketCard';
 import B2BReportModal from './B2BReportModal';
 import B2BDeleteModal from './B2BDeleteModal';
-import { marketPosts, TOTAL_ALL, TOTAL_MINE } from './b2bMarketData';
+import { listB2bListings, deleteB2bListing } from '../../api/b2b.js';
 
 /* Explore Marketplace page: All | My Post */
 export default function B2BMarketplace({ onBack, onOpenPost, onEditPost }) {
   const [tab, setTab] = useState('all');
-  const [posts, setPosts] = useState(marketPosts);
-  const [deletedCount, setDeletedCount] = useState(0);
-  const [reporting, setReporting] = useState(null); // post jise report karna hai
-  const [deleting, setDeleting] = useState(null);   // post jise delete karna hai
+  const [posts, setPosts] = useState([]);
+  const [totals, setTotals] = useState({ all: 0, mine: 0 });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [reporting, setReporting] = useState(null);
+  const [deleting, setDeleting] = useState(null);
 
-  // Counts API se aayenge; abhi total se delete hui posts ghata rahe hain
+  const loadListings = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError('');
+      const res = await listB2bListings({ tab });
+      setPosts(res?.items || []);
+      setTotals({
+        all: Number(res?.totalAll || 0),
+        mine: Number(res?.totalMine || 0),
+      });
+    } catch (err) {
+      setError(err.message || 'Failed to load marketplace posts');
+    } finally {
+      setLoading(false);
+    }
+  }, [tab]);
+
+  useEffect(() => {
+    loadListings();
+  }, [loadListings]);
+
   const filters = [
-    { key: 'all', label: `All (${TOTAL_ALL - deletedCount})` },
-    { key: 'mine', label: `My Post (${TOTAL_MINE - deletedCount})` },
+    { key: 'all', label: `All (${totals.all})` },
+    { key: 'mine', label: `My Post (${totals.mine})` },
   ];
 
-  const visible = tab === 'mine' ? posts.filter((p) => p.mine) : posts;
-
-  const handleDelete = (post) => {
-    // TODO: API - post delete karein (post.id)
-    setPosts((list) => list.filter((p) => p.id !== post.id));
-    setDeletedCount((n) => n + 1);
-    setDeleting(null);
-  };
-
-  const handlePageMenu = () => {
-    // TODO: page ke 3-dot menu ke options
+  const handleDelete = async (post) => {
+    try {
+      await deleteB2bListing(post.id);
+      setDeleting(null);
+      await loadListings();
+    } catch (err) {
+      setError(err.message || 'Failed to delete post');
+      setDeleting(null);
+    }
   };
 
   return (
@@ -42,7 +62,7 @@ export default function B2BMarketplace({ onBack, onOpenPost, onEditPost }) {
           <BackIcon />
         </button>
         <h2 className="b2b-page-title">Explore Marketplace</h2>
-        <button type="button" className="b2b-page-dots" aria-label="More options" onClick={handlePageMenu}>
+        <button type="button" className="b2b-page-dots" aria-label="Refresh" onClick={loadListings}>
           <DotsIcon />
         </button>
       </div>
@@ -61,13 +81,15 @@ export default function B2BMarketplace({ onBack, onOpenPost, onEditPost }) {
           ))}
         </div>
 
-        {visible.length === 0 && <p className="b2b-empty">No posts found</p>}
+        {loading && <p className="b2b-empty">Loading marketplace posts...</p>}
+        {!loading && error && <p className="b2b-empty" style={{ color: '#dc2626' }}>{error}</p>}
+        {!loading && !error && posts.length === 0 && <p className="b2b-empty">No posts found</p>}
 
-        {visible.map((p) => (
+        {!loading && !error && posts.map((p) => (
           <B2BMarketCard
             key={p.id}
             post={p}
-            mine={tab === 'mine'}
+            mine={tab === 'mine' || p.mine}
             onOpen={onOpenPost}
             onReport={setReporting}
             onEdit={onEditPost}
@@ -76,7 +98,7 @@ export default function B2BMarketplace({ onBack, onOpenPost, onEditPost }) {
         ))}
       </div>
 
-      {reporting && <B2BReportModal post={reporting} onClose={() => setReporting(null)} />}
+      {reporting && <B2BReportModal targetType="listing" post={reporting} onClose={() => setReporting(null)} />}
       {deleting && (
         <B2BDeleteModal post={deleting} onClose={() => setDeleting(null)} onConfirm={handleDelete} />
       )}

@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import '../../vendor/styles/VendorMain.css';
 import '../styles/B2BDashboard.css';
+import { AuthImage } from '../../components/AuthImage.jsx';
+import { getUploadUrl } from '../../api/vendor.js';
 import {
   BoxIcon, SunIcon, DotsIcon, WantedIcon, AvailableIcon,
   ShieldIcon, EditIcon, TrashIcon,
@@ -58,8 +60,9 @@ const mineMenu = [
 
 /* mine = true: apni post (Edit / Delete), warna Report */
 export default function B2BMarketCard({ post, mine = false, onOpen, onReport, onEdit, onDelete }) {
-  const meta = typeMeta[post.type];
+  const meta = typeMeta[post.type] || typeMeta.available;
   const TypeIcon = meta.Icon;
+  const isMine = mine || post.mine;
 
   const handleSelect = (key) => {
     if (key === 'report' && onReport) onReport(post);
@@ -75,13 +78,13 @@ export default function B2BMarketCard({ post, mine = false, onOpen, onReport, on
           {meta.label}
         </span>
         <span className="vm-spacer" />
-        <MoreMenu items={mine ? mineMenu : otherMenu} onSelect={handleSelect} />
+        <MoreMenu items={isMine ? mineMenu : otherMenu} onSelect={handleSelect} />
       </div>
 
       {/* Poster */}
       <div className="b2b-poster">
         {post.avatar ? (
-          <img className="b2b-poster-avatar" src={post.avatar} alt="" />
+          <AuthImage className="b2b-poster-avatar" src={getUploadUrl(post.avatar)} alt={post.posterName || ''} />
         ) : (
           <span className="b2b-poster-avatar"><SunIcon /></span>
         )}
@@ -95,8 +98,8 @@ export default function B2BMarketCard({ post, mine = false, onOpen, onReport, on
 
       {/* Grey chips */}
       <div className="b2b-chips">
-        {post.chips.map((label, i) => (
-          <span key={label} className="b2b-chip grey">
+        {(post.chips || []).map((label, i) => (
+          <span key={`${label}-${i}`} className="b2b-chip grey">
             <span className="b2b-chip-icon">{i === 0 ? <BoxIcon /> : <SunIcon />}</span>
             <span className="b2b-chip-label">{label}</span>
           </span>
@@ -106,7 +109,7 @@ export default function B2BMarketCard({ post, mine = false, onOpen, onReport, on
       <p className="b2b-desc">{post.desc}</p>
 
       {post.image ? (
-        <img className="b2b-photo" src={post.image} alt={post.title} />
+        <AuthImage className="b2b-photo" src={getUploadUrl(post.image)} alt={post.title} />
       ) : (
         <div className="b2b-photo placeholder" />
       )}

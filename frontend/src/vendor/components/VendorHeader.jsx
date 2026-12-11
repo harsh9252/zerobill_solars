@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import LanguageSelector from '../../components/LanguageSelector';
+import { AuthImage } from '../../components/AuthImage.jsx';
 import '../styles/VendorHeader.css';
 import '../styles/VendorResponsive.css';
 import logo from '../../assets/logo-2.png';
@@ -22,9 +23,8 @@ const ChevronDownIcon = () => (
 export default function VendorHeader({
   mode = 'B2C',
   onSwitchMode,
-  notificationCount = 1,
+  notificationCount = 0,
   avatar = '',
-  avatarInitials = '',
   onChatClick,
   onNotificationClick,
   onProfileClick,
@@ -99,15 +99,16 @@ export default function VendorHeader({
         </button>
 
         <button className="header-icon-btn profile-btn" type="button" onClick={onProfileClick}>
-          {avatar ? (
-            <img className="profile-img" src={avatar} alt="Profile" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} />
-          ) : avatarInitials ? (
-            <span style={{ fontSize: '12px', fontWeight: '700', color: 'inherit', letterSpacing: '0.5px' }}>{avatarInitials}</span>
-          ) : (
-            <svg viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
-            </svg>
-          )}
+          <AuthImage
+            className="profile-img"
+            src={avatar}
+            alt="Profile"
+            fallback={(
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+              </svg>
+            )}
+          />
         </button>
       </div>
     </header>

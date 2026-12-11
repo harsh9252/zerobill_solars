@@ -1,20 +1,48 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import '../styles/SelectRole.css';
 import leafLogo from '../assets/leaf.png';
-import { userApi } from '../services/api';
+import { selectRole } from '../api/auth.js';
+import { useAuth } from '../contexts/AuthContext.jsx';
 
-export default function SelectRole({ onNext, onBack, phoneNumber }) {
+export default function SelectRole() {
+  const navigate = useNavigate();
+  const { setAuthUser } = useAuth();
   const [selectedRole, setSelectedRole] = useState('customer');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
 
   const handleContinue = async () => {
+    setIsLoading(true);
+    setError('');
+
     try {
-      await userApi.updateRole(selectedRole);
-    } catch (err) {
-      console.error('Role update error:', err);
-    } finally {
-      if (onNext) {
-        onNext(selectedRole);
+      const data = await selectRole(selectedRole);
+      
+      // Set auth context
+      setAuthUser(data.user, data.activeRole);
+      
+      // Keep localStorage in sync for other pages
+      localStorage.setItem('selectedRole', selectedRole);
+      localStorage.setItem('userType', selectedRole);
+      localStorage.setItem('phoneNumber', data.user.phone);
+      
+      // Navigate based on nextStep
+      if (data.nextStep === 'create_profile') {
+        navigate('/profile');
+      } else if (data.nextStep === 'vendor_onboarding') {
+        navigate('/vendor-role');
+      } else if (data.nextStep === 'dashboard') {
+        if (selectedRole === 'customer') {
+          navigate('/customer-dashboard');
+        } else {
+          navigate('/vendor-dashboard');
+        }
       }
+    } catch (err) {
+      setError(err.message || 'Failed to select role');
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -96,12 +124,29 @@ export default function SelectRole({ onNext, onBack, phoneNumber }) {
               </div>
             </div>
 
+            {/* Error Message */}
+            {error && (
+              <div className="error-message" style={{
+                color: '#e74c3c',
+                backgroundColor: '#fdecea',
+                padding: '12px 16px',
+                borderRadius: '8px',
+                marginBottom: '16px',
+                fontSize: '14px',
+                border: '1px solid #f5c6cb'
+              }}>
+                <i className="fa-solid fa-exclamation-circle" style={{marginRight: '8px'}}></i>
+                {error}
+              </div>
+            )}
+
             {/* Continue Button */}
             <button 
               className="continue-button"
               onClick={handleContinue}
+              disabled={isLoading}
             >
-              Continue <span className="arrow">→</span>
+              {isLoading ? 'Setting up...' : `Continue ${!isLoading ? '→' : ''}`}
             </button>
           </div>
         </div>

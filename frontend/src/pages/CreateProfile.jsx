@@ -1,20 +1,27 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import '../styles/CreateProfile.css';
 import leafLogo from '../assets/leaf.png';
-import { userApi } from '../services/api';
+import { setProfileType } from '../api/customer.js';
 
 export default function CreateProfile({ onNext, onBack, phoneNumber }) {
   const [selectedProfile, setSelectedProfile] = useState('individual');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const navigate = useNavigate();
 
   const handleContinue = async () => {
     try {
-      await userApi.updateProfileType(selectedProfile);
-    } catch (err) {
-      console.error('Profile type update error:', err);
-    } finally {
+      setLoading(true);
+      setError('');
+      await setProfileType(selectedProfile);
       if (onNext) {
         onNext(selectedProfile);
       }
+    } catch (err) {
+      setError(err.message || 'Failed to set profile type');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -84,9 +91,11 @@ export default function CreateProfile({ onNext, onBack, phoneNumber }) {
             <button 
               className="continue-button"
               onClick={handleContinue}
+              disabled={loading}
             >
-              Continue <span className="arrow">→</span>
+              {loading ? 'Loading...' : `Continue ${!loading ? '→' : ''}`}
             </button>
+            {error && <div className="error-message" style={{ marginTop: '1rem', color: '#d32f2f' }}>{error}</div>}
           </div>
         </div>
       </div>

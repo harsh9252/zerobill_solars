@@ -1,81 +1,48 @@
 import React, { useState, useRef, useEffect } from 'react';
 import '../styles/Disputes.css';
 import '../styles/Responsive.css'; 
-import '../styles/CustomerTheme.css';   
-const disputesData = [
-  {
-    id: 1,
-    title: 'Solar Roof',
-    issue: 'Delayed Installation',
-    filed: '14 Oct 2026',
-    ref: 'ZBE-98201',
-    dspId: 'DSP- 09397',
-    status: 'open',
-    icon: 'panel',
-    projectName: 'Solar Roof - 5kW',
-    category: 'Rooftop Solar',
-    vendor: 'Greentech Solutions',
-    description:
-      'The installation was scheduled for 28 Sep but has not been completed. Vendor has not responded to follow-up messages.',
-    evidence: [
-      { name: 'invoice.pdf', size: '2.4 MB', type: 'file' },
-      { name: 'site-photo.jpg', size: '1.8 MB', type: 'image' },
-    ],
-    timeline: [
-      { title: 'Dispute Filled', note: '14 Oct 2026', state: 'done' },
-      { title: 'Under Review', note: '16 Oct 2026', state: 'active' },
-      { title: 'Dispute Resolved', note: 'Expected to be resolved by 22 Oct 2026', state: 'pending' },
-    ],
-  },
-  {
-    id: 2,
-    title: 'Solar Wind Turbine',
-    issue: 'Quality Issue',
-    filed: '08 Oct 2026',
-    ref: 'ZBE-98201',
-    dspId: 'DSP- 09312',
-    status: 'open',
-    icon: 'sun',
-    projectName: 'Solar Wind Turbine - 3kW',
-    category: 'Wind Energy',
-    vendor: 'Greentech Solutions',
-    description:
-      'The turbine blades show visible damage within a week of installation and the output is lower than promised.',
-    evidence: [{ name: 'turbine-photo.jpg', size: '2.1 MB', type: 'image' }],
-    timeline: [
-      { title: 'Dispute Filled', note: '08 Oct 2026', state: 'done' },
-      { title: 'Under Review', note: '10 Oct 2026', state: 'active' },
-      { title: 'Dispute Resolved', note: 'Expected to be resolved by 18 Oct 2026', state: 'pending' },
-    ],
-  },
-  {
-    id: 3,
-    title: 'Solar Roof',
-    issue: 'Delayed Installation',
-    filed: '14 Oct 2026',
-    ref: 'ZBE-98201',
-    dspId: 'DSP- 09397',
-    status: 'closed',
-    icon: 'panel',
-    projectName: 'Solar Roof - 5kW',
-    category: 'Rooftop Solar',
-    vendor: 'Greentech Solutions',
-    description:
-      'The installation was scheduled for 28 Sep but has not been completed. Vendor has not responded to follow-up messages.',
-    resolvedOn: '22 Oct 2026',
-    resolution:
-      'The installation was scheduled for 28 Sep but has not been completed. Vendor has not responded to follow-up messages.',
-    evidence: [
-      { name: 'invoice.pdf', size: '2.4 MB', type: 'file' },
-      { name: 'site-photo.jpg', size: '1.8 MB', type: 'image' },
-    ],
-    timeline: [
-      { title: 'Dispute Filled', note: '14 Oct 2026', state: 'done' },
-      { title: 'Under Review', note: '16 Oct 2026', state: 'done' },
-      { title: 'Dispute Resolved', note: '22 Oct 2026', state: 'done' },
-    ],
-  },
+import '../styles/CustomerTheme.css';
+import {
+  listMyIssues,
+  getIssueDetail,
+  createIssue,
+  addIssueComment,
+  reopenIssue,
+  resolveIssue,
+  getIssueFileUrl,
+} from '../../api/issues';
+import { listMyProjects } from '../../api/projects';
+import { fetchAuthorizedFileUrl } from '../../api/client';
+
+const DISPUTE_CATEGORIES = [
+  'Delayed Installation',
+  'Quality Issue',
+  'Payment Issue',
+  'Communication Issue',
+  'Workmanship',
+  'Other',
 ];
+
+function mapIssueForUi(d) {
+  const isClosed = d.uiStatus === 'closed' || ['resolved', 'closed'].includes(d.status);
+  return {
+    ...d,
+    title: d.title || d.projectName || d.category || 'Dispute',
+    issue: d.issue || d.category,
+    filed: d.filed || (d.createdAt ? new Date(d.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : ''),
+    ref: d.projectCode || d.issueCode || `#${d.id}`,
+    dspId: d.dspId || d.issueCode || `DSP-${String(d.id).padStart(5, '0')}`,
+    status: isClosed ? 'closed' : 'open',
+    rawStatus: d.status,
+    icon: d.propertyType === 'industrial' || d.propertyType === 'commercial' ? 'sun' : 'panel',
+    projectName: d.projectName || 'General Issue',
+    category: d.category || 'General',
+    vendor: d.vendorName || d.vendor?.companyName || '—',
+    evidence: d.evidence || d.attachments || [],
+    comments: d.comments || [],
+    timeline: d.timeline || [],
+  };
+}
 
 /* ---------- Icons ---------- */
 const PanelIcon = () => (
@@ -142,10 +109,25 @@ const HelpIcon = () => (
 );
 
 /* ---------- Dispute Details ---------- */
-function DisputeDetails({ dispute, onBack }) {
+function DisputeDetails({ dispute: initialDispute, onBack, onUpdated }) {
+  const [dispute, setDispute] = useState(initialDispute);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [commentBody, setCommentBody] = useState('');
+  const [sendingComment, setSendingComment] = useState(false);
+  const [actionBusy, setActionBusy] = useState(false);
+  const [actionError, setActionError] = useState('');
   const menuRef = useRef(null);
   const isClosed = dispute.status === 'closed';
+
+  useEffect(() => {
+    setDispute(initialDispute);
+    if (!initialDispute?.id) return;
+    getIssueDetail(initialDispute.id)
+      .then((fresh) => {
+        if (fresh) setDispute(mapIssueForUi(fresh));
+      })
+      .catch(() => {});
+  }, [initialDispute?.id]);
 
   // Bahar click karne par dropdown band
   useEffect(() => {
@@ -158,14 +140,73 @@ function DisputeDetails({ dispute, onBack }) {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleResolve = () => {
+  const handleResolve = async () => {
     setMenuOpen(false);
-    // TODO: dispute resolve karne ki API call
+    if (actionBusy) return;
+    try {
+      setActionBusy(true);
+      setActionError('');
+      const updated = await resolveIssue(dispute.id, 'Marked resolved by customer');
+      const mapped = mapIssueForUi(updated);
+      setDispute(mapped);
+      onUpdated?.(mapped);
+    } catch (err) {
+      setActionError(err.message || 'Failed to resolve dispute');
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const handleReopen = async () => {
+    setMenuOpen(false);
+    if (actionBusy) return;
+    try {
+      setActionBusy(true);
+      setActionError('');
+      const updated = await reopenIssue(dispute.id, 'Customer reopened issue');
+      const mapped = mapIssueForUi(updated);
+      setDispute(mapped);
+      onUpdated?.(mapped);
+    } catch (err) {
+      setActionError(err.message || 'Failed to reopen issue');
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const handleAddComment = async (e) => {
+    e.preventDefault();
+    if (!commentBody.trim() || sendingComment) return;
+    try {
+      setSendingComment(true);
+      setActionError('');
+      await addIssueComment(dispute.id, commentBody.trim());
+      setCommentBody('');
+      const fresh = await getIssueDetail(dispute.id);
+      if (fresh) {
+        const mapped = mapIssueForUi(fresh);
+        setDispute(mapped);
+        onUpdated?.(mapped);
+      }
+    } catch (err) {
+      setActionError(err.message || 'Failed to post comment');
+    } finally {
+      setSendingComment(false);
+    }
   };
 
   const handleNeedHelp = () => {
     setMenuOpen(false);
-    // TODO: Help & Support page kholein
+  };
+
+  const openEvidence = async (file) => {
+    if (!file?.filePath) return;
+    try {
+      const url = await fetchAuthorizedFileUrl(getIssueFileUrl(file.filePath));
+      window.open(url, '_blank', 'noopener');
+    } catch {
+      // Ignore unauthorized file open error
+    }
   };
 
   return (
@@ -178,7 +219,7 @@ function DisputeDetails({ dispute, onBack }) {
         <div className="disputes-header-text">
           <h1 className="disputes-title details">Dispute Details</h1>
           <p className="disputes-subtitle">
-            ID: {dispute.dspId} • Filled: {dispute.filed}
+            ID: {dispute.dspId} • Filed: {dispute.filed}
           </p>
         </div>
 
@@ -194,12 +235,19 @@ function DisputeDetails({ dispute, onBack }) {
 
           {menuOpen && (
             <div className="disputes-menu">
-              {/* Resolve sirf open dispute mein */}
-              {!isClosed && (
+              {!isClosed ? (
                 <>
-                  <button type="button" className="disputes-menu-item" onClick={handleResolve}>
+                  <button type="button" className="disputes-menu-item" onClick={handleResolve} disabled={actionBusy}>
                     <span className="disputes-menu-icon"><ResolveIcon /></span>
                     Resolve Dispute
+                  </button>
+                  <div className="disputes-menu-divider" />
+                </>
+              ) : (
+                <>
+                  <button type="button" className="disputes-menu-item" onClick={handleReopen} disabled={actionBusy}>
+                    <span className="disputes-menu-icon"><ResolveIcon /></span>
+                    Reopen Issue
                   </button>
                   <div className="disputes-menu-divider" />
                 </>
@@ -212,6 +260,12 @@ function DisputeDetails({ dispute, onBack }) {
           )}
         </div>
       </div>
+
+      {actionError && (
+        <div style={{ margin: '10px 20px', padding: '10px 12px', borderRadius: '8px', background: '#FEE2E2', color: '#B91C1C', fontSize: '13px' }}>
+          {actionError}
+        </div>
+      )}
 
       <div className="details-body">
         {/* Project Information */}
@@ -230,6 +284,10 @@ function DisputeDetails({ dispute, onBack }) {
             <span className="details-key">Vendor</span>
             <span className="details-value vendor">{dispute.vendor}</span>
           </div>
+          <div className="details-row">
+            <span className="details-key">Status</span>
+            <span className="details-value">{String(dispute.rawStatus || dispute.status || 'open').replace(/_/g, ' ').toUpperCase()}</span>
+          </div>
         </section>
 
         {/* Dispute Resolved (sirf closed) */}
@@ -238,9 +296,27 @@ function DisputeDetails({ dispute, onBack }) {
             <h2 className="details-card-title upper">DISPUTE RESOLVED</h2>
             <div className="resolved-box">
               <span className="resolved-label">Resolved on</span>
-              <span className="resolved-date">{dispute.resolvedOn}</span>
+              <span className="resolved-date">{dispute.resolvedOn || '—'}</span>
             </div>
-            <p className="resolved-text">{dispute.resolution}</p>
+            {dispute.resolution && <p className="resolved-text">{dispute.resolution}</p>}
+            <button
+              type="button"
+              disabled={actionBusy}
+              onClick={handleReopen}
+              style={{
+                marginTop: '10px',
+                padding: '8px 14px',
+                borderRadius: '8px',
+                border: '1px solid #007E3E',
+                background: '#fff',
+                color: '#007E3E',
+                fontWeight: '600',
+                fontSize: '13px',
+                cursor: 'pointer',
+              }}
+            >
+              {actionBusy ? 'Reopening...' : 'Reopen Issue'}
+            </button>
           </section>
         )}
 
@@ -258,25 +334,88 @@ function DisputeDetails({ dispute, onBack }) {
           <h2 className="details-card-title upper">EVIDENCE ATTACHED</h2>
           <div className="details-card-divider" />
           <div className="evidence-list">
-            {dispute.evidence.map((file) => (
-              <div key={file.name} className="evidence-item">
-                <span className="evidence-icon">
-                  {file.type === 'image' ? <ImageIcon /> : <ClipIcon />}
-                </span>
-                <div className="evidence-info">
-                  <span className="evidence-name">{file.name}</span>
-                  <span className="evidence-size">{file.size}</span>
+            {(dispute.evidence || []).length === 0 ? (
+              <p style={{ color: '#6b7280', fontSize: '13px', margin: '4px 0' }}>No attachments added.</p>
+            ) : (
+              dispute.evidence.map((file, idx) => (
+                <div
+                  key={file.id || file.name || idx}
+                  className="evidence-item"
+                  onClick={() => openEvidence(file)}
+                  style={{ cursor: file.filePath ? 'pointer' : 'default' }}
+                >
+                  <span className="evidence-icon">
+                    {file.type === 'image' ? <ImageIcon /> : <ClipIcon />}
+                  </span>
+                  <div className="evidence-info">
+                    <span className="evidence-name">{file.name}</span>
+                    <span className="evidence-size">{file.size}</span>
+                  </div>
                 </div>
+              ))
+            )}
+          </div>
+        </section>
+
+        {/* Comments & Mediation Thread */}
+        <section className="details-card">
+          <h2 className="details-card-title upper">DISCUSSION &amp; UPDATES</h2>
+          <div className="details-card-divider" />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '12px' }}>
+            {(dispute.comments || []).map((c) => (
+              <div
+                key={c.id}
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: '8px',
+                  background: c.isMediation ? '#ECFDF5' : c.kind === 'status_change' ? '#F3F4F6' : '#FAFAFA',
+                  border: c.isMediation ? '1px solid #A7F3D0' : '1px solid #E5E7EB',
+                  fontSize: '13px',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px', fontSize: '12px', color: '#4B5563' }}>
+                  <strong>
+                    {c.authorName || 'System'}
+                    {c.isMediation ? ' • ZBE Mediation' : c.authorRole ? ` (${c.authorRole})` : ''}
+                  </strong>
+                  <span>{c.createdAt ? new Date(c.createdAt).toLocaleString() : ''}</span>
+                </div>
+                <div style={{ color: '#111827' }}>{c.body}</div>
               </div>
             ))}
           </div>
+          <form onSubmit={handleAddComment} style={{ display: 'flex', gap: '8px' }}>
+            <input
+              type="text"
+              placeholder="Write a reply or update..."
+              value={commentBody}
+              onChange={(e) => setCommentBody(e.target.value)}
+              style={{ flex: 1, padding: '8px 12px', borderRadius: '8px', border: '1px solid #d1d5db', fontSize: '13px' }}
+            />
+            <button
+              type="submit"
+              disabled={!commentBody.trim() || sendingComment}
+              style={{
+                padding: '8px 14px',
+                borderRadius: '8px',
+                border: 'none',
+                background: '#007E3E',
+                color: '#fff',
+                fontWeight: '600',
+                fontSize: '13px',
+                cursor: 'pointer',
+              }}
+            >
+              {sendingComment ? 'Sending...' : 'Send'}
+            </button>
+          </form>
         </section>
 
         {/* Timeline */}
         <section className="details-card">
           <h2 className="details-card-title upper">RESOLUTION TIMELINE</h2>
           <div className="timeline">
-            {dispute.timeline.map((step) => (
+            {(dispute.timeline || []).map((step) => (
               <div key={step.title} className="timeline-step">
                 <span className={`timeline-dot ${step.state}`}>
                   {step.state === 'done' && <CheckIcon />}
@@ -298,15 +437,85 @@ function DisputeDetails({ dispute, onBack }) {
 /* ---------- Disputes List ---------- */
 export default function Disputes({ onBack }) {
   const [activeTab, setActiveTab] = useState('open');
+  const [issues, setIssues] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState(null);
+  const [raiseModalOpen, setRaiseModalOpen] = useState(false);
+  const [projectsList, setProjectsList] = useState([]);
+  const [projectCode, setProjectCode] = useState('');
+  const [category, setCategory] = useState('');
+  const [description, setDescription] = useState('');
+  const [attachments, setAttachments] = useState([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
+
+  const loadIssues = async () => {
+    try {
+      setLoading(true);
+      const res = await listMyIssues({ limit: 50 });
+      setIssues((res?.items || []).map(mapIssueForUi));
+    } catch {
+      setIssues([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadIssues();
+    listMyProjects()
+      .then((res) => setProjectsList(res?.projects || res?.items || []))
+      .catch(() => {});
+  }, []);
+
+  const handleRaiseSubmit = async (e) => {
+    e.preventDefault();
+    if (!category || !description.trim() || submitting) {
+      setFormError('Please select a category and enter a description.');
+      return;
+    }
+    try {
+      setSubmitting(true);
+      setFormError('');
+      await createIssue({
+        projectCode: projectCode || undefined,
+        category,
+        description: description.trim(),
+        attachments,
+      });
+      setRaiseModalOpen(false);
+      setProjectCode('');
+      setCategory('');
+      setDescription('');
+      setAttachments([]);
+      await loadIssues();
+      setActiveTab('open');
+    } catch (err) {
+      setFormError(err.message || 'Failed to raise issue');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   if (selected) {
-    return <DisputeDetails dispute={selected} onBack={() => setSelected(null)} />;
+    return (
+      <DisputeDetails
+        dispute={selected}
+        onBack={() => {
+          setSelected(null);
+          loadIssues();
+        }}
+        onUpdated={(updated) => {
+          setSelected(updated);
+          setIssues((prev) => prev.map((it) => (it.id === updated.id ? updated : it)));
+        }}
+      />
+    );
   }
 
-  const openCount = disputesData.filter((d) => d.status === 'open').length;
-  const closedCount = disputesData.filter((d) => d.status === 'closed').length;
-  const visible = disputesData.filter((d) => d.status === activeTab);
+  const openCount = issues.filter((d) => d.status === 'open').length;
+  const closedCount = issues.filter((d) => d.status === 'closed').length;
+  const visible = issues.filter((d) => d.status === activeTab);
 
   return (
     <div className="disputes-container">
@@ -316,8 +525,25 @@ export default function Disputes({ onBack }) {
           <BackIcon />
         </button>
         <h1 className="disputes-title">All Disputes</h1>
-        <button className="disputes-more-btn" type="button">
-          <MoreIcon />
+        <button
+          type="button"
+          onClick={() => {
+            setFormError('');
+            setRaiseModalOpen(true);
+          }}
+          style={{
+            padding: '6px 12px',
+            borderRadius: '8px',
+            border: 'none',
+            background: '#007E3E',
+            color: '#fff',
+            fontSize: '12px',
+            fontWeight: '600',
+            cursor: 'pointer',
+            marginLeft: 'auto',
+          }}
+        >
+          + Raise Issue
         </button>
       </div>
 
@@ -341,7 +567,8 @@ export default function Disputes({ onBack }) {
 
       {/* List */}
       <div className="disputes-list">
-        {visible.map((d) => (
+        {loading && <p className="disputes-empty">Loading disputes...</p>}
+        {!loading && visible.map((d) => (
           <div
             key={d.id}
             className={`dispute-card ${d.status}`}
@@ -362,8 +589,99 @@ export default function Disputes({ onBack }) {
           </div>
         ))}
 
-        {visible.length === 0 && <p className="disputes-empty">No disputes found</p>}
+        {!loading && visible.length === 0 && <p className="disputes-empty">No disputes found</p>}
       </div>
+
+      {/* Raise Issue Modal */}
+      {raiseModalOpen && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.45)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '16px',
+          }}
+          onClick={() => setRaiseModalOpen(false)}
+        >
+          <div
+            style={{
+              background: '#fff',
+              borderRadius: '14px',
+              maxWidth: '460px',
+              width: '100%',
+              padding: '20px',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+              <h2 style={{ margin: 0, fontSize: '18px' }}>Raise Issue / Dispute</h2>
+              <button type="button" onClick={() => setRaiseModalOpen(false)} style={{ border: 'none', background: 'none', fontSize: '20px', cursor: 'pointer' }}>×</button>
+            </div>
+            <form onSubmit={handleRaiseSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '4px' }}>Project (Optional)</label>
+                <select
+                  value={projectCode}
+                  onChange={(e) => setProjectCode(e.target.value)}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #d1d5db' }}
+                >
+                  <option value="">General / Not linked to a project</option>
+                  {projectsList.map((p) => (
+                    <option key={p.id || p.projectCode} value={p.projectCode}>
+                      {p.title} ({p.projectCode})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '4px' }}>Category</label>
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  required
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #d1d5db' }}
+                >
+                  <option value="">Select category</option>
+                  {DISPUTE_CATEGORIES.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '4px' }}>Description</label>
+                <textarea
+                  rows={4}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Describe your issue in detail..."
+                  required
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #d1d5db', boxSizing: 'border-box' }}
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '4px' }}>Attachments (up to 5)</label>
+                <input
+                  type="file"
+                  accept=".pdf,.jpg,.jpeg,.png"
+                  multiple
+                  onChange={(e) => setAttachments(Array.from(e.target.files || []).slice(0, 5))}
+                />
+              </div>
+              {formError && <div style={{ color: '#DC2626', fontSize: '13px' }}>{formError}</div>}
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '4px' }}>
+                <button type="button" onClick={() => setRaiseModalOpen(false)} style={{ padding: '8px 14px', borderRadius: '8px', border: '1px solid #d1d5db', background: '#fff', cursor: 'pointer' }}>Cancel</button>
+                <button type="submit" disabled={submitting} style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', background: '#007E3E', color: '#fff', fontWeight: '600', cursor: 'pointer' }}>
+                  {submitting ? 'Submitting...' : 'Submit Issue'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

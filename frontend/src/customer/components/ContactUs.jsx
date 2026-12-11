@@ -2,28 +2,42 @@ import React, { useState } from 'react';
 import '../styles/ContactUs.css';
 import '../styles/Responsive.css'; 
 import '../styles/CustomerTheme.css';
-import CustomDropdown from '../../components/CustomDropdown';
+import { createSupportTicket } from '../../api/issues';
 
 const subjects = [
-  { value: 'General Inquiry', label: 'General Inquiry' },
-  { value: 'Order Issue', label: 'Order Issue' },
-  { value: 'Payment Issue', label: 'Payment Issue' },
-  { value: 'Installation Support', label: 'Installation Support' },
-  { value: 'Technical Support', label: 'Technical Support' },
-  { value: 'Other', label: 'Other' },
+  'General Inquiry',
+  'Order Issue',
+  'Payment Issue',
+  'Installation Support',
+  'Technical Support',
+  'Other',
 ];
 
 export default function ContactUs({ onBack }) {
   const [subject, setSubject] = useState('');
   const [description, setDescription] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [submittedTicket, setSubmittedTicket] = useState(null);
+  const [error, setError] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!subject || !description.trim()) return;
-    console.log({ subject, description });
-    // TODO: yahan API call karein
-    setSubject('');
-    setDescription('');
+    if (!subject || !description.trim() || submitting) return;
+    try {
+      setSubmitting(true);
+      setError('');
+      const res = await createSupportTicket({
+        subject,
+        message: description.trim(),
+      });
+      setSubmittedTicket(res?.id || true);
+      setSubject('');
+      setDescription('');
+    } catch (err) {
+      setError(err.message || 'Failed to submit inquiry');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -40,15 +54,29 @@ export default function ContactUs({ onBack }) {
 
       {/* Form */}
       <form className="contact-form" onSubmit={handleSubmit}>
+        {submittedTicket && (
+          <div style={{ padding: '12px', borderRadius: '8px', background: '#E6F4EC', color: '#007E3E', fontSize: '13px', marginBottom: '12px' }}>
+            Your support request {typeof submittedTicket === 'number' ? `(#${submittedTicket}) ` : ''}has been submitted. Our team will get back to you soon.
+          </div>
+        )}
+        {error && (
+          <div style={{ padding: '12px', borderRadius: '8px', background: '#FEE2E2', color: '#B91C1C', fontSize: '13px', marginBottom: '12px' }}>
+            {error}
+          </div>
+        )}
         <div className="contact-field">
-          <label className="contact-label">Subject</label>
-          <CustomDropdown
-            options={subjects}
-            placeholder="Select Subject"
+          <label className="contact-label" htmlFor="contact-subject">Subject</label>
+          <select
+            id="contact-subject"
+            className={`contact-select ${subject ? 'has-value' : ''}`}
             value={subject}
-            onChange={(val) => setSubject(val)}
-            variant="light"
-          />
+            onChange={(e) => setSubject(e.target.value)}
+          >
+            <option value="" disabled>Select Subject</option>
+            {subjects.map((s) => (
+              <option key={s} value={s}>{s}</option>
+            ))}
+          </select>
         </div>
 
         <div className="contact-field">
@@ -65,9 +93,9 @@ export default function ContactUs({ onBack }) {
         <button
           type="submit"
           className="contact-submit-btn"
-          disabled={!subject || !description.trim()}
+          disabled={!subject || !description.trim() || submitting}
         >
-          Submit
+          {submitting ? 'Submitting...' : 'Submit'}
         </button>
       </form>
     </div>
