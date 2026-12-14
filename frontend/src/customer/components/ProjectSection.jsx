@@ -838,7 +838,7 @@ export default function ProjectSection({
   return (
     <>
       {/* Show main dashboard tabs only when no detail view is open AND not in My Projects view */}
-      {!isMyProjectsView && !selectedBidDetail && !selectedAwaitingBid && !selectedOngoingProject && !selectedVendor && !showFinalizeView && !selectedPendingCard && !showProjectDetailsView && (
+      {!isMyProjectsView && !selectedBidDetail && !selectedAwaitingBid && !selectedOngoingProject && !selectedVendor && !showFinalizeView && !selectedPendingCard && !showProjectDetailsView && !selectedCompletedProject && !selectedCancelledProject && (
         <>
           {/* Top Tabs + Sub Tabs (sticky) */}
           <div className="dash-sticky">

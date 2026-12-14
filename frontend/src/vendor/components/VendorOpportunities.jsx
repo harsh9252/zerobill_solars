@@ -391,10 +391,13 @@ export default function VendorOpportunities({ onGoDashboard, initialSelected = n
           onChange={(e) => setCityFilter(e.target.value)}
           style={{
             flex: '1 1 120px',
-            padding: '8px 12px',
+            height: '38px',
+            boxSizing: 'border-box',
+            padding: '0 12px',
             borderRadius: '8px',
             border: '1px solid #E5E7EB',
             fontSize: '13px',
+            fontFamily: 'Manrope, sans-serif',
             background: '#fff',
           }}
         />
@@ -430,7 +433,7 @@ export default function VendorOpportunities({ onGoDashboard, initialSelected = n
           type="button"
           className={`vm-filter ${savedOnly ? 'active' : ''}`}
           onClick={() => setSavedOnly((s) => !s)}
-          style={{ padding: '8px 14px', fontSize: '13px' }}
+          style={{ height: '38px', boxSizing: 'border-box', padding: '0 14px', fontSize: '13px', display: 'inline-flex', alignItems: 'center' }}
         >
           Saved
         </button>

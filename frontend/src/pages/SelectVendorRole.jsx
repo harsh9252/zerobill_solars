@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import '../styles/SelectVendorRole.css';
-import leafLogo from '../assets/leaf.png';
+import BrandLogo from '../components/BrandLogo';
 
 export default function SelectVendorRole({ onNext, onBack, phoneNumber }) {
   const [selectedRole, setSelectedRole] = useState('');
@@ -73,22 +73,7 @@ export default function SelectVendorRole({ onNext, onBack, phoneNumber }) {
       <div className="vendor-role-right">
         <div className="vendor-role-form-wrapper">
           {/* Logo Section */}
-          <div className="vendor-role-logo-section">
-            <div className="logo-rings">
-              <div className="ring ring-1"></div>
-              <div className="ring ring-2"></div>
-              <div className="ring ring-3"></div>
-              <img 
-                src={leafLogo} 
-                alt="ZeroBills Leaf" 
-                className="vendor-role-logo"
-              />
-            </div>
-            <h1 className="vendor-role-brand-name">
-              ZERO <span className="brand-bills">BILLS</span>
-            </h1>
-            <p className="vendor-role-brand-tagline">Save Your Cash For a Better Future</p>
-          </div>
+          <BrandLogo prefix="vendor-role" />
 
           {/* Form Section */}
           <div className="vendor-role-form-content">

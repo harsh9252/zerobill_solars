@@ -84,7 +84,7 @@ html, body {
 /* Logo Section */
 .login-logo-section {
   text-align: center;
-  margin-bottom: 12px;
+  margin-bottom: 30px;
   display: flex;
   flex-direction: column;
   align-items: center;

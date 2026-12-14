@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import '../styles/SelectRole.css';
-import leafLogo from '../assets/leaf.png';
+import BrandLogo from '../components/BrandLogo';
 import { selectRole } from '../api/auth.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
 
@@ -61,22 +61,7 @@ export default function SelectRole() {
       <div className="role-right">
         <div className="role-form-wrapper">
           {/* Logo Section */}
-          <div className="role-logo-section">
-            <div className="logo-rings">
-              <div className="ring ring-1"></div>
-              <div className="ring ring-2"></div>
-              <div className="ring ring-3"></div>
-              <img 
-                src={leafLogo} 
-                alt="ZeroBills Leaf" 
-                className="login-logo"
-              />
-            </div>
-            <h1 className="role-brand-name">
-              ZERO <span className="brand-bills">BILLS</span>
-            </h1>
-            <p className="role-brand-tagline">Save Your Cash For a Better Future</p>
-          </div>
+          <BrandLogo prefix="role" />
 
           {/* Form Section */}
           <div className="role-form-content">

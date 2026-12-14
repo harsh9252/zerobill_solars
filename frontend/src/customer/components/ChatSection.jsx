@@ -32,7 +32,7 @@ const formatInrShort = (amount) => {
   return `₹${n.toLocaleString('en-IN')}`;
 };
 
-export default function ChatSection({ messagesTab = 'all', setMessagesTab, onBack, initialProjectCode }) {
+export default function ChatSection({ messagesTab = 'all', setMessagesTab, onBack, initialProjectCode, initialThreadId }) {
   const [isMobileView, setIsMobileView] = useState(window.innerWidth <= 800);
   const [threads, setThreads] = useState([]);
   const [threadsLoading, setThreadsLoading] = useState(true);
@@ -57,6 +57,10 @@ export default function ChatSection({ messagesTab = 'all', setMessagesTab, onBac
       const list = res?.threads || [];
       setThreads(list);
       setActiveThreadId((prev) => {
+        if (initialThreadId) {
+          const matchedById = list.find((t) => Number(t.id) === Number(initialThreadId));
+          if (matchedById) return matchedById.id;
+        }
         if (initialProjectCode) {
           const matched = list.find(
             (t) =>
@@ -73,7 +77,7 @@ export default function ChatSection({ messagesTab = 'all', setMessagesTab, onBac
     } finally {
       setThreadsLoading(false);
     }
-  }, [initialProjectCode]);
+  }, [initialProjectCode, initialThreadId]);
 
   useEffect(() => {
     loadThreads();

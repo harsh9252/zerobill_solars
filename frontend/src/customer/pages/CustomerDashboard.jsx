@@ -77,6 +77,7 @@ export default function CustomerDashboard({ phoneNumber }) {
   const [myProjectsSubTab, setMyProjectsSubTab] = useState(searchParams.get('subtab') || 'requests');
   const [messagesTab, setMessagesTab] = useState('all');
   const [activeView, setActiveView] = useState(searchParams.get('view') || 'dashboard');
+  const [pendingChatTarget, setPendingChatTarget] = useState(null);
   const [languageDropdownOpen, setLanguageDropdownOpen] = useState(false);
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
@@ -374,11 +375,29 @@ export default function CustomerDashboard({ phoneNumber }) {
     <div className="dashboard-container">
       {/* Header */}
       <DashboardHeader
-        onChatClick={() => setActiveView('messages')}
+        onChatClick={() => {
+          setPendingChatTarget(null);
+          setActiveView('messages');
+        }}
         onMyAccountClick={() => setActiveView('my-account')}
+        onNotificationClick={(n) => {
+          let data = n?.data;
+          if (typeof data === 'string') {
+            try { data = JSON.parse(data); } catch { data = {}; }
+          }
+          data = data || {};
+          if (n?.template_key === 'chat.new_message' || data?.threadId) {
+            setPendingChatTarget({
+              threadId: data.threadId || null,
+              projectCode: data.projectCode || data.projectId || null,
+            });
+            setActiveView('messages');
+          }
+        }}
       />
 
       {/* Main Content */}
+      {activeView !== 'messages' && (
       <div className="dashboard-content">
         {/* Left Sidebar */}
         <DashboardSidebar activeView={activeView} setActiveView={setActiveView} summary={dashboardSummary} />
@@ -509,16 +528,22 @@ export default function CustomerDashboard({ phoneNumber }) {
           }}
         />
       </div>
+      )}
 
       {/* Messages View - Full Screen */}
       {activeView === 'messages' && (
         <ChatSection 
           messagesTab={messagesTab} 
           setMessagesTab={setMessagesTab}
-          onBack={() => setActiveView('dashboard')}
+          initialThreadId={pendingChatTarget?.threadId || null}
+          initialProjectCode={pendingChatTarget?.projectCode || null}
+          onBack={() => {
+            setPendingChatTarget(null);
+            setActiveView('dashboard');
+          }}
         />
       )}
-      {dashboardSummary?.nextDueMilestone && (
+      {activeView !== 'messages' && dashboardSummary?.nextDueMilestone && (
         <section className="mobile-milestone-section">
           <div className="section-header">
             <h3 className="section-title">PENDING MILESTONE</h3>

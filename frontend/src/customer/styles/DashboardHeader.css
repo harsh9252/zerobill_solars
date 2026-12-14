@@ -12,7 +12,7 @@
   position: sticky;
   top: 0;
   z-index: 100;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.06), 0 2px 8px rgba(16, 24, 40, 0.04);
   gap: 16px;
 }
 
@@ -66,6 +66,25 @@
   gap: 16px;
 }
 
+/* ========================================
+   Shared Dropdown Animation
+   ======================================== */
+
+@keyframes dropdown-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ========================================
+   Language Selector
+   ======================================== */
+
 .language-selector-wrapper {
   position: relative;
 }
@@ -79,7 +98,7 @@
   font-size: 11px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
   font-family: var(--font-primary);
   display: flex;
   align-items: center;
@@ -91,6 +110,12 @@
   border-color: var(--color-primary);
 }
 
+.btn-language:focus-visible {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(36, 186, 79, 0.2);
+}
+
 .language-icon {
   width: 16px;
   height: 16px;
@@ -100,7 +125,7 @@
 .dropdown-arrow {
   width: 14px;
   height: 14px;
-  transition: transform 0.3s ease;
+  transition: transform 0.25s ease;
 }
 
 .btn-language:hover .dropdown-arrow {
@@ -113,15 +138,18 @@
   top: 100%;
   right: 0;
   background: var(--color-bg-white);
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-  min-width: 180px;
+  border: 1px solid rgba(16, 24, 40, 0.06);
+  border-radius: 14px;
+  box-shadow: 0 16px 36px -8px rgba(16, 24, 40, 0.18), 0 2px 8px rgba(16, 24, 40, 0.06);
+  min-width: 190px;
   max-height: 280px;
   overflow-y: auto;
   z-index: 200;
   margin-top: 8px;
+  padding: 6px;
   scrollbar-width: none;
+  transform-origin: top right;
+  animation: dropdown-in 0.18s ease-out;
 }
 
 .language-dropdown::-webkit-scrollbar {
@@ -130,11 +158,12 @@
 
 .language-option {
   width: 100%;
-  padding: 10px 14px;
+  padding: 9px 12px;
   border: none;
   background: none;
+  border-radius: 8px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.15s ease;
   text-align: left;
   font-family: var(--font-primary);
   display: flex;
@@ -142,24 +171,31 @@
   gap: 2px;
 }
 
-.language-option:hover {
+.language-option:hover,
+.language-option:focus-visible {
   background-color: var(--color-bg-light);
+  outline: none;
 }
 
 .language-option.active {
   background-color: #f0fdf4;
+  box-shadow: inset 3px 0 0 var(--color-primary);
 }
 
 .language-native {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--color-text-primary);
 }
 
 .language-english {
-  font-size: 9px;
+  font-size: 10px;
   color: var(--color-text-secondary);
 }
+
+/* ========================================
+   Header Buttons
+   ======================================== */
 
 .header-btn {
   background: none;
@@ -168,7 +204,7 @@
   font-size: 16px;
   padding: 8px 12px;
   border-radius: 6px;
-  transition: all 0.3s ease;
+  transition: background-color 0.2s ease, color 0.2s ease;
   color: var(--color-text-secondary);
   font-family: var(--font-primary);
 }
@@ -178,7 +214,8 @@
   color: var(--color-text-primary);
 }
 
-.chat-btn, .notification-btn {
+.chat-btn,
+.notification-btn {
   font-size: 18px;
 }
 
@@ -187,6 +224,7 @@
   height: 36px;
   border-radius: 50%;
   background-color: var(--color-bg-light);
+  color: var(--color-primary);
   padding: 0;
   font-size: 18px;
   display: flex;
@@ -205,7 +243,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.3s ease;
+  transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
   position: relative;
 }
 
@@ -217,6 +255,17 @@
 
 .header-icon-btn:hover {
   background-color: #c8e6e1;
+  transform: translateY(-1px);
+}
+
+.header-icon-btn:active {
+  transform: translateY(0);
+}
+
+.header-icon-btn:focus-visible,
+.header-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(36, 186, 79, 0.25);
 }
 
 .notification-dot {
@@ -225,24 +274,34 @@
   right: -4px;
   background-color: #ef4444;
   color: var(--color-bg-white);
-  width: 20px;
+  min-width: 20px;
   height: 20px;
-  border-radius: 50%;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 11px;
   font-weight: 700;
+  line-height: 1;
   border: 2px solid var(--color-bg-white);
 }
 
-.chat-btn, .notification-btn, .profile-btn {
+.chat-btn,
+.notification-btn,
+.profile-btn {
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-/* Profile Menu */
+/* ========================================
+   Profile Menu
+   (.profile-menu is also reused by the notifications panel,
+   so item styles below are scoped to buttons after the divider)
+   ======================================== */
+
 .profile-menu-wrapper {
   position: relative;
 }
@@ -252,38 +311,218 @@
   top: 100%;
   right: 0;
   background: var(--color-bg-white);
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  min-width: 140px;
+  border: 1px solid rgba(16, 24, 40, 0.06);
+  border-radius: 16px;
+  box-shadow:
+    0 24px 48px -12px rgba(16, 24, 40, 0.22),
+    0 4px 12px rgba(16, 24, 40, 0.06);
+  min-width: 250px;
   z-index: 200;
-  margin-top: 8px;
+  margin-top: 10px;
   overflow: hidden;
+  transform-origin: top right;
+  animation: dropdown-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.profile-menu button {
+/* Header: avatar + name/email */
+.profile-menu-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 100%);
+}
+
+.profile-menu-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #4ade80 0%, #24BA4F 100%);
+  box-shadow: 0 0 0 2px #ffffff, 0 3px 10px rgba(36, 186, 79, 0.35);
+  flex-shrink: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.profile-menu-avatar img {
   width: 100%;
-  padding: 10px 14px;
-  border: none;
-  background: none;
-  cursor: pointer;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-menu-initials {
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 0.02em;
+}
+
+.profile-menu-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+}
+
+.profile-menu-name {
+  align-self: stretch;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--color-text-primary);
+  font-family: var(--font-heading);
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-menu-email {
+  align-self: stretch;
   text-align: left;
   font-size: 12px;
+  line-height: 1.3;
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-menu-divider {
+  height: 1px;
+  background-color: #eef2f0;
+  margin: 0;
+}
+
+/* Menu items: inset rounded rows with icons */
+.profile-menu-divider ~ button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% - 12px);
+  margin: 0 6px;
+  padding: 9px 12px;
+  border: none;
+  background: none;
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: left;
+  font-size: 13px;
   font-weight: 500;
+  line-height: 1.4;
   color: var(--color-text-primary);
   font-family: var(--font-primary);
-  transition: all 0.2s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.profile-menu button:hover {
-  background-color: var(--color-bg-light);
+.profile-menu-divider + button {
+  margin-top: 6px;
 }
 
+.profile-menu-divider ~ button:last-child {
+  margin-bottom: 6px;
+}
+
+.profile-menu-divider ~ button:hover {
+  background-color: #f3f4f6;
+}
+
+.profile-menu-divider ~ button:focus-visible {
+  outline: none;
+  background-color: #f3f4f6;
+  box-shadow: 0 0 0 2px rgba(36, 186, 79, 0.35);
+}
+
+/* Icons (CSS masks, no markup change needed) */
+.profile-menu-divider ~ button::before {
+  content: '';
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  background-color: currentColor;
+  opacity: 0.7;
+  transition: opacity 0.15s ease;
+  -webkit-mask: var(--menu-icon) center / contain no-repeat;
+  mask: var(--menu-icon) center / contain no-repeat;
+}
+
+.profile-menu-divider ~ button:hover::before {
+  opacity: 1;
+}
+
+/* My Account */
+.profile-menu-divider ~ button:not(.logout-btn) {
+  --menu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E");
+}
+
+.profile-menu-divider ~ button:not(.logout-btn):hover {
+  color: var(--color-primary);
+}
+
+/* Logout */
 .profile-menu .logout-btn {
+  --menu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4'/%3E%3Cpolyline points='16 17 21 12 16 7'/%3E%3Cline x1='21' y1='12' x2='9' y2='12'/%3E%3C/svg%3E");
+  margin-top: 8px;
   color: #ef4444;
-  border-top: 1px solid var(--color-border-light);
+  border-top: none;
 }
 
-.profile-menu .logout-btn:hover {
-  background-color: #fee2e2;
+/* Divider above logout */
+.profile-menu .logout-btn::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: -6px;
+  right: -6px;
+  height: 1px;
+  background-color: #eef2f0;
+}
+
+.profile-menu .logout-btn:hover,
+.profile-menu .logout-btn:focus-visible {
+  background-color: #fef2f2;
+  color: #dc2626;
+}
+
+.profile-menu .logout-btn:focus-visible {
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.3);
+}
+
+/* ========================================
+   Responsive & Accessibility
+   ======================================== */
+
+@media (max-width: 640px) {
+  .dashboard-header {
+    padding: 8px 16px;
+    gap: 8px;
+  }
+
+  .header-right {
+    gap: 10px;
+  }
+
+  .profile-menu {
+    min-width: 230px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .language-dropdown,
+  .profile-menu {
+    animation: none;
+  }
+
+  .header-icon-btn,
+  .profile-menu-divider ~ button,
+  .dropdown-arrow {
+    transition: none;
+  }
 }

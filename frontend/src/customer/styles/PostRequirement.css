@@ -41,6 +41,7 @@ html, body {
 .post-requirement-container {
   display: flex;
   height: 100vh;
+  height: 100dvh;
   background-color: var(--color-bg-white);
   overflow: hidden;
   position: fixed;
@@ -53,6 +54,8 @@ html, body {
 .post-requirement-left {
   width: 50%;
   height: 100vh;
+  height: 100dvh;
+  flex-shrink: 0;
   display: flex;
   overflow: hidden;
   box-shadow: inset -2px 0 8px rgba(0, 0, 0, 0.05);
@@ -62,13 +65,14 @@ html, body {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center bottom;
+  object-position: center 72%;
 }
 
 /* ========== RIGHT SECTION - FORM (50%) ========== */
 .post-requirement-right {
   width: 50%;
   height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   padding: 0;
@@ -83,7 +87,7 @@ html, body {
   max-width: 100%;
   display: flex;
   flex-direction: column;
-  padding: 0 40px 20px 40px;
+  padding: 0 40px 14px 40px;
 }
 
 /* Back Button */
@@ -125,7 +129,7 @@ html, body {
   position: sticky;
   top: 0;
   background: linear-gradient(135deg, #ffffff 0%, #fafafa 100%);
-  padding: 12px 40px;
+  padding: 10px 40px;
   z-index: 10;
   margin-bottom: 0;
 }
@@ -188,7 +192,7 @@ html, body {
   line-height: 140%;
   letter-spacing: 0%;
   color: var(--color-text-secondary);
-  margin-bottom: 16px;
+  margin-bottom: 10px;
   text-align: left;
 }
 
@@ -381,8 +385,8 @@ html, body {
 /* Continue Button */
 .form-continue-btn {
   width: 100%;
-  padding: 14px 20px;
-  margin-top: 16px;
+  padding: 12px 20px;
+  margin-top: 10px;
   background-color: #007E3E;
   color: var(--color-bg-white);
   border: none;
@@ -891,10 +895,10 @@ html, body {
 /* ========== FORM CONSISTENCY ========== */
 .form-question {
   font-family: 'Bricolage Grotesque', sans-serif;
-  font-size: 28px;
+  font-size: clamp(22px, 3vh, 26px);
   font-weight: 700;
   color: var(--color-text-primary);
-  margin: 0 0 20px 0;
+  margin: 0 0 12px 0;
   line-height: 1.2;
 }
 
@@ -926,17 +930,27 @@ html, body {
 }
 
 /* ========== LOCATION SECTION (STEP 3) ========== */
+.location-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.location-row .form-group {
+  min-width: 0;
+}
+
 .location-search {
   position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 8px;
+  margin-bottom: 0;
 }
 
 .location-icon {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   color: #007E3E;
   flex-shrink: 0;
   position: absolute;
@@ -947,7 +961,7 @@ html, body {
 
 .location-input {
   width: 100%;
-  padding: 12px 14px 12px 46px;
+  padding: 10px 14px 10px 42px;
   border: 1.5px solid #e5e7eb;
   border-radius: 10px;
   font-family: 'Manrope', sans-serif;
@@ -975,12 +989,12 @@ html, body {
 
 .location-map {
   width: 100%;
-  height: 200px;
+  height: clamp(82px, 12vh, 110px);
   border: 1.5px solid #e5e7eb;
-  border-radius: 16px;
+  border-radius: 14px;
   background-color: #f5f5f5;
   overflow: hidden;
-  margin-bottom: 16px;
+  margin-bottom: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -993,7 +1007,7 @@ html, body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 6px;
   background: linear-gradient(135deg, #fafafa 0%, #f5f5f5 100%);
   position: relative;
 }
@@ -1029,9 +1043,9 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
-  padding: 14px 20px;
+  padding: 11px 18px;
   border: 1.5px solid #e5e7eb;
   border-radius: 26px;
   background-color: var(--color-bg-white);
@@ -1041,17 +1055,31 @@ html, body {
   font-size: 14px;
   font-weight: 500;
   color: var(--color-text-primary);
-  margin-bottom: 16px;
+  margin-bottom: 10px;
 }
 
-.location-current-btn:hover {
+.location-current-btn:hover:not(:disabled) {
   border-color: #007E3E;
   background-color: #f0fdf4;
   color: #007E3E;
 }
 
-.location-current-btn:active {
+.location-current-btn:active:not(:disabled) {
   transform: scale(0.98);
+}
+
+.location-current-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.location-current-btn .fa-spinner {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
 }
 
 .location-current-btn svg {
@@ -1187,7 +1215,7 @@ html, body {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  margin: 14px 0;
+  margin: 8px 0;
 }
 
 .location-divider-line {
@@ -1650,24 +1678,56 @@ html, body {
   }
 }
 
-/* State / City selects (Step 3) */
-.location-select {
+/* State / City CustomDropdowns (Step 3) */
+.post-requirement-form .custom-dropdown.light .custom-dropdown-trigger {
   width: 100%;
-  padding: 12px 14px;
+  height: auto;
+  min-height: 41px;
+  padding: 9px 14px;
   border: 1.5px solid #e5e7eb;
   border-radius: 10px;
   font-family: 'Manrope', sans-serif;
   font-size: 14px;
   background-color: var(--color-bg-lighter);
   color: var(--color-text-primary);
-  outline: none;
   transition: all 0.3s ease;
-  cursor: pointer;
 }
-.location-select:hover { border-color: #d0d0d0; background-color: var(--color-bg-white); }
-.location-select:focus {
+
+.post-requirement-form .custom-dropdown.light .custom-dropdown-trigger:hover:not(:disabled) {
+  border-color: #d0d0d0;
+  background-color: var(--color-bg-white);
+}
+
+.post-requirement-form .custom-dropdown.light .custom-dropdown-trigger:focus,
+.post-requirement-form .custom-dropdown.light .custom-dropdown-trigger[aria-expanded="true"] {
   border-color: #007E3E;
   background-color: var(--color-bg-white);
   box-shadow: 0 0 0 3px rgba(0, 126, 62, 0.08);
 }
-.location-select:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.post-requirement-form .custom-dropdown-text {
+  font-family: 'Manrope', sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.post-requirement-form .custom-dropdown-text.placeholder {
+  color: var(--color-text-tertiary);
+}
+
+.post-requirement-form .custom-dropdown-menu {
+  border-radius: 10px;
+  border-color: #e5e7eb;
+  max-height: 220px;
+}
+
+@media (max-width: 480px) {
+  .location-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}

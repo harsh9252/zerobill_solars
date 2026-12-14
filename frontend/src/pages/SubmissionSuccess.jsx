@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import '../styles/SubmissionSuccess.css';
-import leafLogo from '../assets/leaf.png';
+import BrandLogo from '../components/BrandLogo';
 
 export default function SubmissionSuccess({ phoneNumber, onNext }) {
   useEffect(() => {
@@ -34,22 +34,7 @@ export default function SubmissionSuccess({ phoneNumber, onNext }) {
       <div className="success-right">
         <div className="success-wrapper">
           {/* Logo Section */}
-          <div className="success-logo-section">
-            <div className="logo-rings">
-              <div className="ring ring-1"></div>
-              <div className="ring ring-2"></div>
-              <div className="ring ring-3"></div>
-              <img 
-                src={leafLogo} 
-                alt="ZeroBills Leaf" 
-                className="success-logo"
-              />
-            </div>
-            <h1 className="success-brand-name">
-              ZERO <span className="brand-bills">BILLS</span>
-            </h1>
-            <p className="success-brand-tagline">Save Your Cash For a Better Future</p>
-          </div>
+          <BrandLogo prefix="success" />
 
           {/* Success Content */}
           <div className="success-content">

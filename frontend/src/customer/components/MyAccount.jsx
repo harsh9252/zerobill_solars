@@ -38,112 +38,65 @@ function CustomerPaymentsView({ onBack }) {
   }, []);
 
   return (
-    <div className="my-account-container">
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
-        <button
-          type="button"
-          onClick={onBack}
-          style={{
-            border: '1px solid #e5e7eb',
-            background: '#fff',
-            borderRadius: '10px',
-            padding: '8px 12px',
-            cursor: 'pointer',
-            fontWeight: 600,
-          }}
-        >
-          ← Back
+    <div className="my-account-container pi-container">
+      <div className="pi-header">
+        <button type="button" className="pi-back-btn" onClick={onBack} aria-label="Back">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M19 12H5M12 19l-7-7 7-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
         </button>
-        <h1 className="account-title" style={{ margin: 0 }}>Payments &amp; Invoices</h1>
+        <h1 className="pi-title">Payments &amp; Invoices</h1>
       </div>
 
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
+      <div className="pi-tabs">
         <button
           type="button"
+          className={`pi-tab ${tab === 'payments' ? 'active' : ''}`}
           onClick={() => setTab('payments')}
-          style={{
-            padding: '8px 16px',
-            borderRadius: '20px',
-            border: tab === 'payments' ? '1.5px solid #007E3E' : '1px solid #e5e7eb',
-            background: tab === 'payments' ? '#F0FDF4' : '#fff',
-            color: tab === 'payments' ? '#007E3E' : '#374151',
-            fontWeight: 600,
-            cursor: 'pointer',
-          }}
         >
           Payment History ({payments.length})
         </button>
         <button
           type="button"
+          className={`pi-tab ${tab === 'invoices' ? 'active' : ''}`}
           onClick={() => setTab('invoices')}
-          style={{
-            padding: '8px 16px',
-            borderRadius: '20px',
-            border: tab === 'invoices' ? '1.5px solid #007E3E' : '1px solid #e5e7eb',
-            background: tab === 'invoices' ? '#F0FDF4' : '#fff',
-            color: tab === 'invoices' ? '#007E3E' : '#374151',
-            fontWeight: 600,
-            cursor: 'pointer',
-          }}
         >
           Invoices ({invoices.length})
         </button>
       </div>
 
       {loading ? (
-        <p style={{ color: '#6b7280' }}>Loading payment records...</p>
+        <p className="pi-empty">Loading payment records...</p>
       ) : tab === 'payments' ? (
         payments.length === 0 ? (
-          <p style={{ color: '#6b7280' }}>No payments recorded yet.</p>
+          <p className="pi-empty">No payments recorded yet.</p>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <div className="pi-list">
             {payments.map((p) => (
-              <div
-                key={p.id}
-                style={{
-                  background: '#fff',
-                  border: '1px solid #e5e7eb',
-                  borderRadius: '12px',
-                  padding: '14px 16px',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: '12px',
-                  flexWrap: 'wrap',
-                }}
-              >
-                <div style={{ textAlign: 'left' }}>
-                  <div style={{ fontWeight: 700, fontSize: '14px', color: '#111827' }}>
+              <div key={p.id} className="pi-card">
+                <div className="pi-card-info">
+                  <div className="pi-card-title">
                     {p.projectCode ? `${p.projectCode} — ${p.projectTitle || 'Project Payment'}` : String(p.feeType || '').replace(/_/g, ' ').toUpperCase()}
                   </div>
-                  <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '2px' }}>
+                  <div className="pi-card-meta">
                     {new Date(p.createdAt).toLocaleString()} • {String(p.method || 'online').toUpperCase()} • {p.status.replace(/_/g, ' ')}
                     {p.utrReference ? ` • UTR: ${p.utrReference}` : ''}
                   </div>
                   {p.rejectReason && (
-                    <div style={{ fontSize: '12px', color: '#dc2626', marginTop: '4px' }}>
+                    <div className="pi-card-error">
                       Reason: {p.rejectReason}
                     </div>
                   )}
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <strong style={{ fontSize: '15px', color: '#007E3E' }}>
+                <div className="pi-card-actions">
+                  <strong className="pi-amount">
                     ₹{Number(p.amount || 0).toLocaleString('en-IN')}
                   </strong>
                   {p.invoiceId && (
                     <button
                       type="button"
+                      className="pi-pdf-btn"
                       onClick={() => downloadInvoicePdf(p.invoiceId, `${p.invoiceNo || `invoice-${p.invoiceId}`}.pdf`)}
-                      style={{
-                        padding: '6px 12px',
-                        borderRadius: '20px',
-                        border: '1px solid #007E3E',
-                        background: '#F0FDF4',
-                        color: '#007E3E',
-                        fontSize: '12px',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                      }}
                     >
                       PDF
                     </button>
@@ -154,50 +107,28 @@ function CustomerPaymentsView({ onBack }) {
           </div>
         )
       ) : invoices.length === 0 ? (
-        <p style={{ color: '#6b7280' }}>No invoices generated yet.</p>
+        <p className="pi-empty">No invoices generated yet.</p>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        <div className="pi-list">
           {invoices.map((inv) => (
-            <div
-              key={inv.id}
-              style={{
-                background: '#fff',
-                border: '1px solid #e5e7eb',
-                borderRadius: '12px',
-                padding: '14px 16px',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: '12px',
-                flexWrap: 'wrap',
-              }}
-            >
-              <div style={{ textAlign: 'left' }}>
-                <div style={{ fontWeight: 700, fontSize: '14px', color: '#111827' }}>
+            <div key={inv.id} className="pi-card">
+              <div className="pi-card-info">
+                <div className="pi-card-title">
                   {inv.invoiceNo} {inv.projectCode ? `• ${inv.projectCode}` : ''}
                 </div>
-                <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '2px' }}>
+                <div className="pi-card-meta">
                   {inv.note || inv.invoiceType.replace(/_/g, ' ')} • Issued {new Date(inv.issuedAt).toLocaleDateString('en-IN')}
                   {inv.gstAmount > 0 ? ` • GST ₹${Number(inv.gstAmount).toLocaleString('en-IN')}` : ''}
                 </div>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <strong style={{ fontSize: '15px', color: '#111827' }}>
+              <div className="pi-card-actions">
+                <strong className="pi-amount">
                   ₹{Number(inv.total || 0).toLocaleString('en-IN')}
                 </strong>
                 <button
                   type="button"
+                  className="pi-pdf-btn"
                   onClick={() => downloadInvoicePdf(inv.id, `${inv.invoiceNo}.pdf`)}
-                  style={{
-                    padding: '6px 12px',
-                    borderRadius: '20px',
-                    border: '1px solid #007E3E',
-                    background: '#F0FDF4',
-                    color: '#007E3E',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
                 >
                   Download PDF
                 </button>
@@ -250,7 +181,7 @@ if (activeSection === 'dlp') {
   return <DefectLiability onBack={() => setActiveSection(null)} />;
 }
 if (activeSection === 'amc') {
-  return <AnnualMaintenance onBack={() => setActiveSection(null)} onNeedHelp={() => setActiveSection('help')} />;
+  return <AnnualMaintenance onBack={() => setActiveSection(null)} onNeedHelp={() => setActiveSection('help')} onNavigate={navigate} />;
 }
 if (activeSection === 'payments') {
   return <CustomerPaymentsView onBack={() => setActiveSection(null)} />;

@@ -118,9 +118,15 @@ export default function VendorMessages({ onBack, initialChatId, initialProjectCo
               String(t.projectCode || '').toLowerCase() === String(initialProjectCode).toLowerCase() ||
               String(t.projectId || '') === String(initialProjectCode)
           );
-          if (matched) return matched.id;
+          if (matched) {
+            setMobileChat(true);
+            return matched.id;
+          }
         }
-        if (initialChatId && list.some((t) => t.id === initialChatId)) return initialChatId;
+        if (initialChatId && list.some((t) => Number(t.id) === Number(initialChatId))) {
+          setMobileChat(true);
+          return Number(initialChatId);
+        }
         if (prev && list.some((t) => t.id === prev)) return prev;
         return list[0]?.id || null;
       });

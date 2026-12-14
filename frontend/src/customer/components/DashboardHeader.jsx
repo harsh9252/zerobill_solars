@@ -11,7 +11,7 @@ import '../styles/Responsive.css';
 import '../styles/CustomerTheme.css';
 import logo from '../../assets/logo-2.png';
 
-export default function DashboardHeader({ onChatClick, onMyAccountClick }) {
+export default function DashboardHeader({ onChatClick, onMyAccountClick, onNotificationClick }) {
   const navigate = useNavigate();
   const { logout } = useAuth();
   const [showProfileMenu, setShowProfileMenu] = useState(false);
@@ -21,6 +21,7 @@ export default function DashboardHeader({ onChatClick, onMyAccountClick }) {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const notifRef = useRef(null);
+  const profileMenuRef = useRef(null);
 
   useEffect(() => {
     let activeBlob = null;
@@ -59,9 +60,22 @@ export default function DashboardHeader({ onChatClick, onMyAccountClick }) {
       if (notifRef.current && !notifRef.current.contains(e.target)) {
         setShowNotifMenu(false);
       }
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target)) {
+        setShowProfileMenu(false);
+      }
+    };
+    const closeEsc = (e) => {
+      if (e.key === 'Escape') {
+        setShowNotifMenu(false);
+        setShowProfileMenu(false);
+      }
     };
     document.addEventListener('mousedown', closeOutside);
-    return () => document.removeEventListener('mousedown', closeOutside);
+    document.addEventListener('keydown', closeEsc);
+    return () => {
+      document.removeEventListener('mousedown', closeOutside);
+      document.removeEventListener('keydown', closeEsc);
+    };
   }, []);
 
   const getInitials = () => {
@@ -85,6 +99,14 @@ export default function DashboardHeader({ onChatClick, onMyAccountClick }) {
       setUnreadCount((c) => Math.max(0, c - 1));
     } catch {
       // ignore
+    }
+  };
+
+  const handleNotificationItemClick = (n) => {
+    handleMarkRead(n);
+    setShowNotifMenu(false);
+    if (onNotificationClick) {
+      onNotificationClick(n);
     }
   };
 
@@ -129,7 +151,7 @@ export default function DashboardHeader({ onChatClick, onMyAccountClick }) {
           aria-label="Messages"
         >
           <svg viewBox="0 0 24 24" fill="currentColor">
-            <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/>
+            <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z" />
           </svg>
         </button>
 
@@ -142,14 +164,14 @@ export default function DashboardHeader({ onChatClick, onMyAccountClick }) {
           >
             {unreadCount > 0 && <span className="notification-dot">{unreadCount}</span>}
             <svg viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>
+              <path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z" />
             </svg>
           </button>
 
           {showNotifMenu && (
             <div
               className="profile-menu"
-              style={{ width: '310px', maxHeight: '360px', overflowY: 'auto', padding: '10px', right: 0 }}
+              style={{ width: 'min(310px, calc(100vw - 24px))', maxHeight: 'min(360px, 65dvh)', overflowY: 'auto', padding: '10px', right: 0 }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', paddingBottom: '6px', borderBottom: '1px solid #e5e7eb' }}>
                 <strong style={{ fontSize: '13px', color: '#111827' }}>Notifications</strong>
@@ -170,7 +192,7 @@ export default function DashboardHeader({ onChatClick, onMyAccountClick }) {
                   <button
                     key={n.id}
                     type="button"
-                    onClick={() => handleMarkRead(n)}
+                    onClick={() => handleNotificationItemClick(n)}
                     style={{
                       display: 'block',
                       width: '100%',
@@ -195,7 +217,7 @@ export default function DashboardHeader({ onChatClick, onMyAccountClick }) {
           )}
         </div>
 
-        <div className="profile-menu-wrapper">
+        <div className="profile-menu-wrapper" ref={profileMenuRef}>
           <button
             type="button"
             className="header-icon-btn profile-btn"
@@ -228,6 +250,20 @@ export default function DashboardHeader({ onChatClick, onMyAccountClick }) {
           </button>
           {showProfileMenu && (
             <div className="profile-menu">
+              <div className="profile-menu-header">
+                <div className="profile-menu-avatar">
+                  {avatarBlobUrl ? (
+                    <img src={avatarBlobUrl} alt="Profile" />
+                  ) : (
+                    <div className="profile-menu-initials">{getInitials()}</div>
+                  )}
+                </div>
+                <div className="profile-menu-info">
+                  <div className="profile-menu-name">{profile?.user?.fullName || 'User'}</div>
+                  <div className="profile-menu-email">{profile?.user?.email || profile?.user?.phone || ''}</div>
+                </div>
+              </div>
+              <div className="profile-menu-divider"></div>
               <button type="button" onClick={() => { setShowProfileMenu(false); if (onMyAccountClick) onMyAccountClick(); }}>My Account</button>
               <button type="button" onClick={handleLogout} className="logout-btn">Logout</button>
             </div>

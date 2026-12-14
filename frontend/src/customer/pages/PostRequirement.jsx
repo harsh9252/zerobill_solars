@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import '../styles/PostRequirement.css';
 import { INDIA_STATES, getCitiesForState } from '../../data/indiaLocations';
+import CustomDropdown from '../../components/CustomDropdown';
 import { useSettings } from '../../hooks/useSettings';
 import {
   createRequirement,
@@ -53,6 +54,7 @@ export default function PostRequirement({ onClose, onContinue }) {
   const [submitting, setSubmitting] = useState(false);
   const [loadingEdit, setLoadingEdit] = useState(Boolean(editId));
   const [isPosted, setIsPosted] = useState(false);
+  const [fetchingLocation, setFetchingLocation] = useState(false);
 
   // Load existing requirement when editing (?edit=<id>)
   useEffect(() => {
@@ -92,6 +94,15 @@ export default function PostRequirement({ onClose, onContinue }) {
     params.set('step', currentStep);
     window.history.replaceState({}, '', `${window.location.pathname}?${params.toString()}`);
   }, [currentStep]);
+
+  const stateOptions = useMemo(
+    () => INDIA_STATES.map((st) => ({ value: st, label: st })),
+    []
+  );
+  const cityOptions = useMemo(
+    () => getCitiesForState(state).map((c) => ({ value: c, label: c })),
+    [state]
+  );
 
   const propertyTypes = [
     { id: 'residential', label: 'Residential', icon: 'home' },
@@ -336,15 +347,109 @@ export default function PostRequirement({ onClose, onContinue }) {
       setErrors(prev => ({ ...prev, state: 'Geolocation is not supported by your browser' }));
       return;
     }
+    
+    // Show loading state
+    setFetchingLocation(true);
+    setErrors(prev => {
+      const { state, city, ...rest } = prev;
+      return rest;
+    });
+    
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setCoords({
-          lat: Number(pos.coords.latitude.toFixed(6)),
-          lng: Number(pos.coords.longitude.toFixed(6)),
-        });
+      async (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lng = Number(pos.coords.longitude.toFixed(6));
+        
+        setCoords({ lat, lng });
+        
+        // Reverse geocode using Nominatim (OpenStreetMap)
+        try {
+          const response = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&addressdetails=1`,
+            {
+              headers: {
+                'User-Agent': 'ZeroBillSolars/1.0'
+              }
+            }
+          );
+          
+          if (!response.ok) {
+            throw new Error('Unable to fetch location details');
+          }
+          
+          const data = await response.json();
+          const address = data.address || {};
+          
+          // Extract state and city from response
+          const detectedState = address.state;
+          const detectedCity = address.city || address.town || address.village || address.county;
+          
+          // Find matching state from our INDIA_STATES
+          const matchedState = INDIA_STATES.find(
+            s => s.toLowerCase() === detectedState?.toLowerCase()
+          );
+          
+          if (matchedState) {
+            setState(matchedState);
+            
+            // Find matching city for the state
+            const citiesForState = getCitiesForState(matchedState);
+            const matchedCity = citiesForState.find(
+              c => c.toLowerCase() === detectedCity?.toLowerCase()
+            );
+            
+            if (matchedCity) {
+              setCity(matchedCity);
+              setErrors(prev => {
+                const { state, city, ...rest } = prev;
+                return rest;
+              });
+            } else if (detectedCity) {
+              // City not in our list, but set it anyway
+              setCity(detectedCity);
+              setErrors(prev => {
+                const { state, city, ...rest } = prev;
+                return rest;
+              });
+            } else {
+              setErrors(prev => ({ 
+                ...prev, 
+                state: `Location detected: ${matchedState}. Please select city manually.` 
+              }));
+            }
+          } else {
+            setErrors(prev => ({ 
+              ...prev, 
+              state: 'Unable to match location to our database. Please select state and city manually.' 
+            }));
+          }
+          
+          // Set the location text if available
+          if (address.suburb || address.neighbourhood) {
+            setLocation(address.suburb || address.neighbourhood);
+          }
+        } catch (error) {
+          console.error('Reverse geocoding error:', error);
+          setErrors(prev => ({ 
+            ...prev, 
+            state: 'GPS location captured but unable to detect state/city. Please select manually.' 
+          }));
+        } finally {
+          setFetchingLocation(false);
+        }
       },
-      () => {
-        setErrors(prev => ({ ...prev, state: 'Unable to fetch GPS location. Please select state and city manually.' }));
+      (error) => {
+        console.error('Geolocation error:', error);
+        setErrors(prev => ({ 
+          ...prev, 
+          state: 'Unable to fetch GPS location. Please select state and city manually.' 
+        }));
+        setFetchingLocation(false);
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 0
       }
     );
   };
@@ -583,42 +688,36 @@ export default function PostRequirement({ onClose, onContinue }) {
 
           <h2 className="form-question">Where is your project located?</h2>
 
-          <div className="form-group">
-            <label className="form-label">STATE</label>
-            <select
-              className="location-select"
-              value={state}
-              onChange={(e) => {
-                setState(e.target.value);
-                setCity('');
-                setErrors({});
-              }}
-            >
-              <option value="">Select state</option>
-              {INDIA_STATES.map((st) => (
-                <option key={st} value={st}>{st}</option>
-              ))}
-            </select>
-            {errors.state && <p className="form-error">{errors.state}</p>}
-          </div>
+          <div className="location-row">
+            <div className="form-group">
+              <label className="form-label">STATE</label>
+              <CustomDropdown
+                placeholder="Select state"
+                options={stateOptions}
+                value={state}
+                onChange={(val) => {
+                  setState(val);
+                  setCity('');
+                  setErrors({});
+                }}
+              />
+              {errors.state && <p className="form-error">{errors.state}</p>}
+            </div>
 
-          <div className="form-group">
-            <label className="form-label">CITY</label>
-            <select
-              className="location-select"
-              value={city}
-              disabled={!state}
-              onChange={(e) => {
-                setCity(e.target.value);
-                setErrors({});
-              }}
-            >
-              <option value="">{state ? 'Select city' : 'Select state first'}</option>
-              {getCitiesForState(state).map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
-            {errors.city && <p className="form-error">{errors.city}</p>}
+            <div className="form-group">
+              <label className="form-label">CITY</label>
+              <CustomDropdown
+                placeholder={state ? 'Select city' : 'Select state first'}
+                options={cityOptions}
+                value={city}
+                disabled={!state}
+                onChange={(val) => {
+                  setCity(val);
+                  setErrors({});
+                }}
+              />
+              {errors.city && <p className="form-error">{errors.city}</p>}
+            </div>
           </div>
 
           <div className="form-group">
@@ -653,9 +752,33 @@ export default function PostRequirement({ onClose, onContinue }) {
             <div className="location-divider-line"></div>
           </div>
 
-          <button type="button" className="location-current-btn" onClick={handleUseCurrentLocation}>
-            <i className="fa-solid fa-crosshairs"></i>
-            <span>{coords.lat != null ? `GPS captured (${coords.lat}, ${coords.lng})` : 'Use current location'}</span>
+          <button 
+            type="button" 
+            className="location-current-btn" 
+            onClick={handleUseCurrentLocation}
+            disabled={fetchingLocation}
+          >
+            {fetchingLocation ? (
+              <>
+                <i className="fa-solid fa-spinner fa-spin"></i>
+                <span>Fetching location...</span>
+              </>
+            ) : coords.lat != null && coords.lng != null && state && city ? (
+              <>
+                <i className="fa-solid fa-check-circle"></i>
+                <span>Location set: {city}, {state}</span>
+              </>
+            ) : coords.lat != null && coords.lng != null ? (
+              <>
+                <i className="fa-solid fa-crosshairs"></i>
+                <span>GPS captured ({coords.lat}, {coords.lng})</span>
+              </>
+            ) : (
+              <>
+                <i className="fa-solid fa-crosshairs"></i>
+                <span>Use current location</span>
+              </>
+            )}
             <svg className="chevron-icon" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
               <path d="M8.59 16.34l4.58-4.59-4.58-4.59L10 5.75l6 6-6 6z"/>
             </svg>

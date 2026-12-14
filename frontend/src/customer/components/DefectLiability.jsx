@@ -489,20 +489,21 @@ export default function DefectLiability({ onBack }) {
 
         {/* Validity Summary Strip */}
         {!loading && allDlpRecords.length > 0 && (
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
+          <div className="dlp-validity-strip">
             {allDlpRecords.map((rec) => (
               <div
                 key={rec.id}
-                style={{
-                  padding: '8px 12px',
-                  borderRadius: '10px',
-                  background: rec.status === 'active' ? '#ecfdf5' : '#fef2f2',
-                  border: `1px solid ${rec.status === 'active' ? '#a7f3d0' : '#fecaca'}`,
-                  fontSize: '12px',
-                  color: rec.status === 'active' ? '#065f46' : '#991b1b',
-                }}
+                className={`dlp-validity-pill ${rec.status === 'active' ? 'is-active' : 'is-inactive'}`}
               >
-                <strong>{rec.projectCode}</strong> · {rec.status === 'active' ? `${rec.daysLeft ?? rec.daysRemaining} days left (till ${formatDate(rec.endsOn)})` : rec.status === 'blocked' ? 'DLP Blocked' : 'DLP Expired'}
+                <strong>{rec.projectCode}</strong>
+                <span>·</span>
+                <span>
+                  {rec.status === 'active'
+                    ? `${rec.daysLeft ?? rec.daysRemaining} days left (till ${formatDate(rec.endsOn)})`
+                    : rec.status === 'blocked'
+                      ? 'DLP Blocked'
+                      : 'DLP Expired'}
+                </span>
               </div>
             ))}
           </div>

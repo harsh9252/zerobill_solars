@@ -268,3 +268,182 @@
   color: #fff;
   opacity: 0.9;
 }
+
+/* Payments & Invoices View */
+.my-account-container.pi-container {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  max-height: calc(100vh - 120px);
+}
+
+.pi-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 63px;
+  padding: 14px 16px;
+  border-bottom: 1px solid #eee;
+  flex-shrink: 0;
+  background: #fff;
+  box-sizing: border-box;
+}
+
+.pi-back-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid #e3e3e3;
+  background: #fff;
+  color: #1F2933;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 0;
+  transition: background-color 0.2s ease;
+}
+
+.pi-back-btn:hover {
+  background: #F3F4F6;
+}
+
+.pi-back-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.pi-title {
+  margin: 0;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: #1F2933;
+}
+
+.pi-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 14px 16px 6px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.pi-tab {
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid #E5E7EB;
+  background: #fff;
+  color: #1F2933;
+  font-size: 13px;
+  font-weight: 500;
+  font-family: 'Manrope', sans-serif;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.pi-tab:hover {
+  border-color: #007E3E;
+  color: #007E3E;
+}
+
+.pi-tab.active {
+  background: #007E3E;
+  border-color: #007E3E;
+  color: #fff;
+  font-weight: 600;
+}
+
+.pi-empty {
+  margin: 0;
+  padding: 24px 16px;
+  font-size: 13px;
+  color: #6B7280;
+  text-align: center;
+}
+
+.pi-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 16px 16px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.pi-list::-webkit-scrollbar {
+  display: none;
+}
+
+.pi-card {
+  background: #fff;
+  border: 1px solid #ECEEF1;
+  border-left: 4px solid #007E3E;
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.pi-card-info {
+  flex: 1;
+  min-width: 200px;
+  text-align: left;
+}
+
+.pi-card-title {
+  font-weight: 700;
+  font-size: 14px;
+  color: #1F2933;
+}
+
+.pi-card-meta {
+  font-size: 12px;
+  color: #6B7280;
+  margin-top: 3px;
+}
+
+.pi-card-error {
+  font-size: 12px;
+  color: #DC2626;
+  margin-top: 4px;
+}
+
+.pi-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.pi-amount {
+  font-size: 15px;
+  font-weight: 700;
+  color: #007E3E;
+}
+
+.pi-pdf-btn {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid #007E3E;
+  background: #F0FDF4;
+  color: #007E3E;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: 'Manrope', sans-serif;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.pi-pdf-btn:hover {
+  background: #007E3E;
+  color: #fff;
+}

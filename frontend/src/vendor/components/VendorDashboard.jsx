@@ -23,6 +23,7 @@ export default function VendorDashboard() {
   const { logout, setAuthUser } = useAuth();
   const navigate = useNavigate();
   const [activeSection, setActiveSection] = useState('dashboard');
+  const [pendingChatTarget, setPendingChatTarget] = useState(null);
   const [mode, setMode] = useState('B2C'); // 'B2C' | 'B2B'
   const [vendorAvatar, setVendorAvatar] = useState('');
   const [vendorProfile, setVendorProfile] = useState(null);
@@ -193,9 +194,42 @@ export default function VendorDashboard() {
           />
         );
       case 'messages':
-        return <VendorMessages onBack={goDashboard} onGoDashboard={goDashboard} />;
+        return (
+          <VendorMessages
+            onBack={() => {
+              setPendingChatTarget(null);
+              goDashboard();
+            }}
+            onGoDashboard={() => {
+              setPendingChatTarget(null);
+              goDashboard();
+            }}
+            initialChatId={pendingChatTarget?.threadId || null}
+            initialProjectCode={pendingChatTarget?.projectCode || null}
+          />
+        );
       case 'notifications':
-        return <VendorNotifications onGoDashboard={goDashboard} onUnreadChange={setUnreadNotifications} />;
+        return (
+          <VendorNotifications
+            onGoDashboard={goDashboard}
+            onUnreadChange={setUnreadNotifications}
+            onOpenNotification={(n) => {
+              const rawKey = n?.raw?.template_key || n?.template_key;
+              let rawData = n?.data ?? n?.raw?.data;
+              if (typeof rawData === 'string') {
+                try { rawData = JSON.parse(rawData); } catch { rawData = {}; }
+              }
+              const data = rawData || {};
+              if (rawKey === 'chat.new_message' || data?.threadId) {
+                setPendingChatTarget({
+                  threadId: data.threadId ? Number(data.threadId) : null,
+                  projectCode: data.projectCode || data.projectId || null,
+                });
+                setActiveSection('messages');
+              }
+            }}
+          />
+        );
       default:
         return isApproved ? (
           <VendorMain
@@ -233,7 +267,10 @@ export default function VendorDashboard() {
         notificationCount={unreadNotifications}
         onSwitchMode={handleSwitch}
         onNotificationClick={() => setActiveSection('notifications')}
-        onChatClick={() => setActiveSection('messages')}
+        onChatClick={() => {
+          setPendingChatTarget(null);
+          setActiveSection('messages');
+        }}
         onProfileClick={() => setActiveSection('account')}
       />
       

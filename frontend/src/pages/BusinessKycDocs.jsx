@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import '../styles/BusinessKycDocs.css';
-import leafLogo from '../assets/leaf.png';
+import BrandLogo from '../components/BrandLogo';
 
 export default function BusinessKycDocs({ onNext, onBack, phoneNumber }) {
   const [brandLogo, setBrandLogo] = useState(null);
@@ -230,22 +230,7 @@ export default function BusinessKycDocs({ onNext, onBack, phoneNumber }) {
       <div className="kyc-right">
         <div className="kyc-form-wrapper">
           {/* Logo Section */}
-          <div className="kyc-logo-section">
-            <div className="logo-rings">
-              <div className="ring ring-1"></div>
-              <div className="ring ring-2"></div>
-              <div className="ring ring-3"></div>
-              <img 
-                src={leafLogo} 
-                alt="ZeroBills Leaf" 
-                className="kyc-logo"
-              />
-            </div>
-            <h1 className="kyc-brand-name">
-              ZERO <span className="brand-bills">BILLS</span>
-            </h1>
-            <p className="kyc-brand-tagline">Save Your Cash For a Better Future</p>
-          </div>
+          <BrandLogo prefix="kyc" />
 
           {/* Form Section */}
           <div className="kyc-form-content">

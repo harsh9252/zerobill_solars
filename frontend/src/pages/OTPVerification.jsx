@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import '../styles/OTPVerification.css';
-import leafLogo from '../assets/leaf.png';
+import BrandLogo from '../components/BrandLogo';
 import { verifyOtp, sendOtp } from '../api/auth.js';
 
 export default function OTPVerification() {
@@ -101,22 +101,7 @@ export default function OTPVerification() {
       <div className="otp-right">
         <div className="otp-form-wrapper">
           {/* Logo Section */}
-          <div className="otp-logo-section">
-            <div className="logo-rings">
-              <div className="ring ring-1"></div>
-              <div className="ring ring-2"></div>
-              <div className="ring ring-3"></div>
-              <img 
-                src={leafLogo} 
-                alt="ZeroBills Leaf" 
-                className="login-logo"
-              />
-            </div>
-            <h1 className="otp-brand-name">
-              ZERO <span className="brand-bills">BILLS</span>
-            </h1>
-            <p className="otp-brand-tagline">Save Your Cash For a Better Future</p>
-          </div>
+          <BrandLogo prefix="otp" />
 
           {/* Form Section */}
           <div className="otp-form-content">

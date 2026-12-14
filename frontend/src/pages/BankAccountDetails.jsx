@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import '../styles/BankAccountDetails.css';
-import leafLogo from '../assets/leaf.png';
+import BrandLogo from '../components/BrandLogo';
 
 export default function BankAccountDetails({ onNext, onBack, phoneNumber }) {
   const [formData, setFormData] = useState({
@@ -98,22 +98,7 @@ export default function BankAccountDetails({ onNext, onBack, phoneNumber }) {
       <div className="bank-right">
         <div className="bank-form-wrapper">
           {/* Logo Section */}
-          <div className="bank-logo-section">
-            <div className="logo-rings">
-              <div className="ring ring-1"></div>
-              <div className="ring ring-2"></div>
-              <div className="ring ring-3"></div>
-              <img 
-                src={leafLogo} 
-                alt="ZeroBills Leaf" 
-                className="bank-logo"
-              />
-            </div>
-            <h1 className="bank-brand-name">
-              ZERO <span className="brand-bills">BILLS</span>
-            </h1>
-            <p className="bank-brand-tagline">Save Your Cash For a Better Future</p>
-          </div>
+          <BrandLogo prefix="bank" />
 
           {/* Form Section */}
           <div className="bank-form-content">

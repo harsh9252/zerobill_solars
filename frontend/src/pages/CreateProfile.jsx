@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import '../styles/CreateProfile.css';
-import leafLogo from '../assets/leaf.png';
+import BrandLogo from '../components/BrandLogo';
 import { setProfileType } from '../api/customer.js';
 
 export default function CreateProfile({ onNext, onBack, phoneNumber }) {
@@ -40,22 +40,7 @@ export default function CreateProfile({ onNext, onBack, phoneNumber }) {
       <div className="profile-right">
         <div className="profile-form-wrapper">
           {/* Logo Section */}
-          <div className="profile-logo-section">
-            <div className="logo-rings">
-              <div className="ring ring-1"></div>
-              <div className="ring ring-2"></div>
-              <div className="ring ring-3"></div>
-              <img 
-                src={leafLogo} 
-                alt="ZeroBills Leaf" 
-                className="profile-logo"
-              />
-            </div>
-            <h1 className="profile-brand-name">
-              ZERO <span className="brand-bills">BILLS</span>
-            </h1>
-            <p className="profile-brand-tagline">Save Your Cash For a Better Future</p>
-          </div>
+          <BrandLogo prefix="profile" />
 
           {/* Form Section */}
           <div className="profile-form-content">

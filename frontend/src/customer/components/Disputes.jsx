@@ -13,6 +13,7 @@ import {
 } from '../../api/issues';
 import { listMyProjects } from '../../api/projects';
 import { fetchAuthorizedFileUrl } from '../../api/client';
+import CustomDropdown from '../../components/CustomDropdown';
 
 const DISPUTE_CATEGORIES = [
   'Delayed Installation',
@@ -531,17 +532,7 @@ export default function Disputes({ onBack }) {
             setFormError('');
             setRaiseModalOpen(true);
           }}
-          style={{
-            padding: '6px 12px',
-            borderRadius: '8px',
-            border: 'none',
-            background: '#007E3E',
-            color: '#fff',
-            fontSize: '12px',
-            fontWeight: '600',
-            cursor: 'pointer',
-            marginLeft: 'auto',
-          }}
+          className="disputes-raise-btn"
         >
           + Raise Issue
         </button>
@@ -595,86 +586,94 @@ export default function Disputes({ onBack }) {
       {/* Raise Issue Modal */}
       {raiseModalOpen && (
         <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.45)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-            padding: '16px',
-          }}
+          className="dispute-modal-overlay"
           onClick={() => setRaiseModalOpen(false)}
         >
           <div
-            style={{
-              background: '#fff',
-              borderRadius: '14px',
-              maxWidth: '460px',
-              width: '100%',
-              padding: '20px',
-            }}
+            className="dispute-modal-card"
             onClick={(e) => e.stopPropagation()}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-              <h2 style={{ margin: 0, fontSize: '18px' }}>Raise Issue / Dispute</h2>
-              <button type="button" onClick={() => setRaiseModalOpen(false)} style={{ border: 'none', background: 'none', fontSize: '20px', cursor: 'pointer' }}>×</button>
+            <div className="dispute-modal-header">
+              <h2 className="dispute-modal-title">Raise Issue / Dispute</h2>
+              <button
+                type="button"
+                className="dispute-modal-close"
+                onClick={() => setRaiseModalOpen(false)}
+                aria-label="Close"
+              >
+                ×
+              </button>
             </div>
-            <form onSubmit={handleRaiseSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '4px' }}>Project (Optional)</label>
-                <select
+            <form onSubmit={handleRaiseSubmit} className="dispute-modal-form">
+              <div className="dispute-modal-field">
+                <CustomDropdown
+                  label="Project (Optional)"
+                  placeholder="General / Not linked to a project"
+                  variant="light"
                   value={projectCode}
-                  onChange={(e) => setProjectCode(e.target.value)}
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #d1d5db' }}
-                >
-                  <option value="">General / Not linked to a project</option>
-                  {projectsList.map((p) => (
-                    <option key={p.id || p.projectCode} value={p.projectCode}>
-                      {p.title} ({p.projectCode})
-                    </option>
-                  ))}
-                </select>
+                  onChange={setProjectCode}
+                  options={[
+                    { value: '', label: 'General / Not linked to a project' },
+                    ...projectsList.map((p) => ({
+                      value: p.projectCode,
+                      label: `${p.title} (${p.projectCode})`,
+                    })),
+                  ]}
+                />
               </div>
-              <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '4px' }}>Category</label>
-                <select
+              <div className="dispute-modal-field">
+                <CustomDropdown
+                  label="Category"
+                  placeholder="Select category"
+                  variant="light"
                   value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  required
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #d1d5db' }}
-                >
-                  <option value="">Select category</option>
-                  {DISPUTE_CATEGORIES.map((c) => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </select>
+                  onChange={setCategory}
+                  options={DISPUTE_CATEGORIES.map((c) => ({ value: c, label: c }))}
+                />
               </div>
-              <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '4px' }}>Description</label>
+              <div className="dispute-modal-field">
+                <label className="dispute-modal-label">Description</label>
                 <textarea
+                  className="dispute-modal-textarea"
                   rows={4}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Describe your issue in detail..."
                   required
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #d1d5db', boxSizing: 'border-box' }}
                 />
               </div>
-              <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '4px' }}>Attachments (up to 5)</label>
-                <input
-                  type="file"
-                  accept=".pdf,.jpg,.jpeg,.png"
-                  multiple
-                  onChange={(e) => setAttachments(Array.from(e.target.files || []).slice(0, 5))}
-                />
+              <div className="dispute-modal-field">
+                <label className="dispute-modal-label">Attachments (up to 5)</label>
+                <label className="dispute-modal-upload">
+                  <input
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    multiple
+                    onChange={(e) => setAttachments(Array.from(e.target.files || []).slice(0, 5))}
+                    style={{ display: 'none' }}
+                  />
+                  <span className="dispute-modal-upload-btn">Choose Files</span>
+                  <span className="dispute-modal-upload-text">
+                    {attachments.length > 0
+                      ? `${attachments.length} file${attachments.length > 1 ? 's' : ''} selected`
+                      : 'PDF, JPG or PNG (max 5)'}
+                  </span>
+                </label>
               </div>
-              {formError && <div style={{ color: '#DC2626', fontSize: '13px' }}>{formError}</div>}
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '4px' }}>
-                <button type="button" onClick={() => setRaiseModalOpen(false)} style={{ padding: '8px 14px', borderRadius: '8px', border: '1px solid #d1d5db', background: '#fff', cursor: 'pointer' }}>Cancel</button>
-                <button type="submit" disabled={submitting} style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', background: '#007E3E', color: '#fff', fontWeight: '600', cursor: 'pointer' }}>
+              {formError && <div className="dispute-modal-error">{formError}</div>}
+              <div className="dispute-modal-actions">
+                <button
+                  type="button"
+                  className="dispute-modal-cancel"
+                  onClick={() => setRaiseModalOpen(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="dispute-modal-submit"
+                  disabled={submitting}
+                >
                   {submitting ? 'Submitting...' : 'Submit Issue'}
                 </button>
               </div>

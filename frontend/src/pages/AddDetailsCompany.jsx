@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import '../styles/AddDetailsCompany.css';
-import leafLogo from '../assets/leaf.png';
+import BrandLogo from '../components/BrandLogo';
 import { updateProfile } from '../api/customer.js';
 import { INDIA_STATES, getCitiesForState } from '../data/indiaLocations.js';
 
@@ -107,22 +107,7 @@ export default function AddDetailsCompany({ onNext, onBack, phoneNumber, userTyp
       <div className="company-right">
         <div className="company-form-wrapper">
           {/* Logo Section */}
-          <div className="company-logo-section">
-            <div className="logo-rings">
-              <div className="ring ring-1"></div>
-              <div className="ring ring-2"></div>
-              <div className="ring ring-3"></div>
-              <img 
-                src={leafLogo} 
-                alt="ZeroBills Leaf" 
-                className="company-logo"
-              />
-            </div>
-            <h1 className="company-brand-name">
-              ZERO <span className="brand-bills">BILLS</span>
-            </h1>
-            <p className="company-brand-tagline">Save Your Cash For a Better Future</p>
-          </div>
+          <BrandLogo prefix="company" />
 
           {/* Form Section */}
           <div className="company-form-content">

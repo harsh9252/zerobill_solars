@@ -5,12 +5,12 @@
   gap: 14px;
   padding: 16px;
   max-width: 100%;
-  max-height: none;
-  overflow: visible;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
   background: #fff;
-  border: 1px solid #ECEEF1;
-  border-radius: 14px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  border: 1.5px solid #E5E7EB;
+  border-radius: 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
   text-align: left;
   font-family: 'Manrope', sans-serif;
 }
@@ -42,25 +42,34 @@
 
 /* Header */
 .profile-header {
+  position: sticky;
+  top: -16px;
+  z-index: 5;
   display: flex;
   align-items: center;
-  gap: 16px;
-  margin: 0;
-  padding: 0;
-  border-bottom: none;
+  gap: 12px;
+  min-height: 63px;
+  margin: -16px -16px 0;
+  padding: 14px 16px;
+  border-bottom: 1px solid #eee;
+  background: #fff;
+  flex-shrink: 0;
+  box-sizing: border-box;
 }
 
 .profile-back-btn {
-  width: 40px;
-  height: 40px;
-  border: none;
-  background: transparent;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #e3e3e3;
+  background: #fff;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #111;
+  color: #1F2933;
   border-radius: 50%;
+  flex-shrink: 0;
+  padding: 0;
   transition: all 0.2s ease;
 }
 
@@ -69,16 +78,16 @@
 }
 
 .profile-back-btn svg {
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
 }
 
 .profile-title {
   font-family: 'Bricolage Grotesque', sans-serif;
-  font-size: 24px;
-  font-weight: 800;
+  font-size: 16px;
+  font-weight: 700;
   letter-spacing: 0.5px;
-  color: #111827;
+  color: #1F2933;
   margin: 0;
   padding: 0;
 }

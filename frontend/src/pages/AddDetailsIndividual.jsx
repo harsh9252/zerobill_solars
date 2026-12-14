@@ -1,11 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import '../styles/AddDetailsIndividual.css';
-import leafLogo from '../assets/leaf.png';
+import BrandLogo from '../components/BrandLogo';
+import CustomDropdown from '../components/CustomDropdown';
 import { updateProfile } from '../api/customer.js';
 import { INDIA_STATES, getCitiesForState } from '../data/indiaLocations.js';
+import { useAuth } from '../contexts/AuthContext';
 
 export default function AddDetailsIndividual({ onNext, onBack, phoneNumber }) {
+  const { user } = useAuth();
   const [formData, setFormData] = useState({
     accountType: 'individual',
     fullName: '',
@@ -19,8 +22,23 @@ export default function AddDetailsIndividual({ onNext, onBack, phoneNumber }) {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  // Format phone number with country code
-  const formattedPhoneNumber = `+91-${phoneNumber}`;
+  // Use phone from user object (most current) or fallback to prop
+  const currentPhone = user?.phone || phoneNumber || '';
+  const formattedPhoneNumber = currentPhone ? `+91-${currentPhone}` : '';
+
+  // Reset form when user changes (new login)
+  useEffect(() => {
+    setFormData({
+      accountType: 'individual',
+      fullName: '',
+      email: '',
+      address: '',
+      city: '',
+      state: '',
+      pincode: '',
+    });
+    setErrors({});
+  }, [currentPhone]); // Reset when phone number changes
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -79,22 +97,7 @@ export default function AddDetailsIndividual({ onNext, onBack, phoneNumber }) {
       <div className="individual-right">
         <div className="individual-form-wrapper">
           {/* Logo Section */}
-          <div className="individual-logo-section">
-            <div className="logo-rings">
-              <div className="ring ring-1"></div>
-              <div className="ring ring-2"></div>
-              <div className="ring ring-3"></div>
-              <img 
-                src={leafLogo} 
-                alt="ZeroBills Leaf" 
-                className="individual-logo"
-              />
-            </div>
-            <h1 className="individual-brand-name">
-              ZERO <span className="brand-bills">BILLS</span>
-            </h1>
-            <p className="individual-brand-tagline">Save Your Cash For a Better Future</p>
-          </div>
+          <BrandLogo prefix="individual" />
 
           {/* Form Section */}
           <div className="individual-form-content">
@@ -186,21 +189,17 @@ export default function AddDetailsIndividual({ onNext, onBack, phoneNumber }) {
               {/* State Field */}
               <div className="form-group form-group-half">
                 <label className="form-label">State *</label>
-                <div className={`input-wrapper ${errors.state ? 'error' : ''}`}>
+                <div className={`dropdown-with-icon ${errors.state ? 'error' : ''}`}>
                   <span className="input-icon">
                     <i className="fa-solid fa-map"></i>
                   </span>
-                  <select
-                    name="state"
+                  <CustomDropdown
+                    options={INDIA_STATES.map(state => ({ label: state, value: state }))}
+                    placeholder="Rajasthan"
                     value={formData.state}
-                    onChange={handleInputChange}
-                    className="form-input"
-                  >
-                    <option value="">Select State</option>
-                    {INDIA_STATES.map(state => (
-                      <option key={state} value={state}>{state}</option>
-                    ))}
-                  </select>
+                    onChange={(value) => handleInputChange({ target: { name: 'state', value } })}
+                    variant="light"
+                  />
                 </div>
                 {errors.state && <span className="error-message">{errors.state}</span>}
               </div>
@@ -208,22 +207,18 @@ export default function AddDetailsIndividual({ onNext, onBack, phoneNumber }) {
               {/* City Field */}
               <div className="form-group form-group-half">
                 <label className="form-label">City *</label>
-                <div className={`input-wrapper ${errors.city ? 'error' : ''}`}>
+                <div className={`dropdown-with-icon ${errors.city ? 'error' : ''}`}>
                   <span className="input-icon">
                     <i className="fa-solid fa-city"></i>
                   </span>
-                  <select
-                    name="city"
+                  <CustomDropdown
+                    options={formData.state ? getCitiesForState(formData.state).map(city => ({ label: city, value: city })) : []}
+                    placeholder="Udaipur"
                     value={formData.city}
-                    onChange={handleInputChange}
-                    className="form-input"
+                    onChange={(value) => handleInputChange({ target: { name: 'city', value } })}
                     disabled={!formData.state}
-                  >
-                    <option value="">Select City</option>
-                    {formData.state && getCitiesForState(formData.state).map(city => (
-                      <option key={city} value={city}>{city}</option>
-                    ))}
-                  </select>
+                    variant="light"
+                  />
                 </div>
                 {errors.city && <span className="error-message">{errors.city}</span>}
               </div>

@@ -2,16 +2,17 @@ import React, { useState } from 'react';
 import '../styles/ContactUs.css';
 import '../styles/Responsive.css'; 
 import '../styles/CustomerTheme.css';
+import CustomDropdown from '../../components/CustomDropdown';
 import { createSupportTicket } from '../../api/issues';
 
-const subjects = [
+const subjectOptions = [
   'General Inquiry',
   'Order Issue',
   'Payment Issue',
   'Installation Support',
   'Technical Support',
   'Other',
-];
+].map((s) => ({ value: s, label: s }));
 
 export default function ContactUs({ onBack }) {
   const [subject, setSubject] = useState('');
@@ -65,18 +66,13 @@ export default function ContactUs({ onBack }) {
           </div>
         )}
         <div className="contact-field">
-          <label className="contact-label" htmlFor="contact-subject">Subject</label>
-          <select
-            id="contact-subject"
-            className={`contact-select ${subject ? 'has-value' : ''}`}
+          <CustomDropdown
+            label="Subject"
+            placeholder="Select Subject"
+            options={subjectOptions}
             value={subject}
-            onChange={(e) => setSubject(e.target.value)}
-          >
-            <option value="" disabled>Select Subject</option>
-            {subjects.map((s) => (
-              <option key={s} value={s}>{s}</option>
-            ))}
-          </select>
+            onChange={setSubject}
+          />
         </div>
 
         <div className="contact-field">

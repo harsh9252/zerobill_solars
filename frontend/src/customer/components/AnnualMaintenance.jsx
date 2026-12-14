@@ -302,7 +302,7 @@ function ContractDetails({ contract: initialContract, onBack, onRefresh, onGoPen
       .then((fresh) => {
         if (fresh) setContract(mapSubscriptionForUi(fresh));
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [initialContract]);
 
   useEffect(() => {
@@ -1082,10 +1082,11 @@ function BidsDetails({ request, onBack, onFinalized }) {
 }
 
 /* ---------- Page (list) ---------- */
-export default function AnnualMaintenance({ onBack, onNeedHelp }) {
+export default function AnnualMaintenance({ onBack, onNeedHelp, onNavigate }) {
   const [activeTab, setActiveTab] = useState('active');
   const [selected, setSelected] = useState(null);
   const [selectedRequest, setSelectedRequest] = useState(null);
+  const [showPlansModal, setShowPlansModal] = useState(false);
 
   const [amcConfig, setAmcConfig] = useState({ amcMode: 'bidding', biddingEnabled: true, plansEnabled: false });
   const [plans, setPlans] = useState([]);
@@ -1252,9 +1253,14 @@ export default function AnnualMaintenance({ onBack, onNeedHelp }) {
   };
 
   const handleAddNewProject = () => {
-    setProject(null);
-    setIsNewSite(true);
-    setPostStep(2);
+    if (onNavigate) {
+      onNavigate('/post-requirement');
+    } else {
+      // Fallback to the old behavior if no navigate function is provided
+      setProject(null);
+      setIsNewSite(true);
+      setPostStep(2);
+    }
   };
 
   const handleFiles = (e) => {
@@ -1340,54 +1346,26 @@ export default function AnnualMaintenance({ onBack, onNeedHelp }) {
             <BackIcon />
           </button>
           <h1 className="dlp-title">Annual Maintenance Contract</h1>
-          {amcConfig.biddingEnabled && (
-            <button className="amc-add-btn" type="button" onClick={handleAdd} title="Post AMC Contract">
-              <PlusIcon />
-            </button>
-          )}
+          <div className="amc-header-actions">
+            {amcConfig.plansEnabled && plans.length > 0 && (
+              <button
+                className="amc-view-plans-btn"
+                type="button"
+                onClick={() => setShowPlansModal(true)}
+                title="View Fixed Plans"
+              >
+                View Plans
+              </button>
+            )}
+            {amcConfig.biddingEnabled && (
+              <button className="amc-add-btn" type="button" onClick={handleAdd} title="Post AMC Contract">
+                <PlusIcon />
+              </button>
+            )}
+          </div>
         </div>
 
-        {/* Fixed Plans Section (only when amc_mode is 'plans' or 'both') */}
-        {amcConfig.plansEnabled && plans.length > 0 && (
-          <section style={{ marginBottom: '16px' }}>
-            <div style={{ fontSize: '12px', fontWeight: 700, color: '#4b5563', marginBottom: '8px', textTransform: 'uppercase' }}>
-              Fixed AMC Plans
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '10px' }}>
-              {plans.map((pl) => (
-                <div key={pl.id} className="amc-card" style={{ padding: '14px', cursor: 'default' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                    <strong style={{ fontSize: '15px' }}>{pl.name}</strong>
-                    <span className="amc-badge active">{pl.visitsPerYear} visits/yr</span>
-                  </div>
-                  <div style={{ fontSize: '18px', fontWeight: 700, color: '#007E3E', marginBottom: '6px' }}>
-                    {fmt(pl.ratePerKwpYear)} <small style={{ fontSize: '12px', fontWeight: 500, color: '#6b7280' }}>/ kWp / yr</small>
-                  </div>
-                  <div style={{ fontSize: '12px', color: '#4b5563', marginBottom: '10px' }}>
-                    {(pl.coverage || []).join(' • ')}
-                  </div>
-                  <button
-                    type="button"
-                    className="amc-bid-btn solid"
-                    style={{ width: '100%' }}
-                    onClick={() => {
-                      setPlanToBuy(pl);
-                      setPlanError('');
-                      const p0 = customerProjects[0];
-                      setPlanProjectId(p0 ? String(p0.id) : '');
-                      setPlanSiteName(p0?.title || '');
-                      setPlanCapacityKw(p0?.capacityKw ? String(p0.capacityKw) : '');
-                      setPlanCity(p0?.city || '');
-                      setPlanState(p0?.state || '');
-                    }}
-                  >
-                    Subscribe Plan
-                  </button>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
+        {/* Fixed Plans Section - Now Hidden, opens in modal */}
 
         {/* Tabs */}
         <div className="dlp-tabs">
@@ -1771,6 +1749,59 @@ export default function AnnualMaintenance({ onBack, onNeedHelp }) {
           <button type="button" className="dlp-success-btn" onClick={handlePostGoBack}>
             Go Back
           </button>
+        </div>
+      )}
+
+      {/* Fixed Plans Modal */}
+      {showPlansModal && amcConfig.plansEnabled && plans.length > 0 && (
+        <div className="amc-plans-modal-overlay" onClick={() => setShowPlansModal(false)}>
+          <div className="amc-plans-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="amc-plans-modal-header">
+              <h2 className="amc-plans-modal-title">AMC Plans</h2>
+              <button
+                className="dlp-modal-close"
+                type="button"
+                onClick={() => setShowPlansModal(false)}
+              >
+                <CloseIcon />
+              </button>
+            </div>
+            <div className="amc-plans-modal-body">
+              <div className="amc-plans-grid">
+                {plans.map((pl) => (
+                  <div key={pl.id} className="amc-plan-card">
+                    <div className="amc-plan-header">
+                      <div className="amc-plan-name">{pl.name}</div>
+                      <span className="amc-plan-visits">{pl.visitsPerYear} visits/yr</span>
+                    </div>
+                    <div className="amc-plan-price">
+                      {fmt(pl.ratePerKwpYear)} <small>/ kWp / yr</small>
+                    </div>
+                    <div className="amc-plan-coverage">
+                      {(pl.coverage || []).join(' • ')}
+                    </div>
+                    <button
+                      type="button"
+                      className="amc-plan-subscribe-btn"
+                      onClick={() => {
+                        setPlanToBuy(pl);
+                        setPlanError('');
+                        const p0 = customerProjects[0];
+                        setPlanProjectId(p0 ? String(p0.id) : '');
+                        setPlanSiteName(p0?.title || '');
+                        setPlanCapacityKw(p0?.capacityKw ? String(p0.capacityKw) : '');
+                        setPlanCity(p0?.city || '');
+                        setPlanState(p0?.state || '');
+                        setShowPlansModal(false);
+                      }}
+                    >
+                      Subscribe Plan
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </>

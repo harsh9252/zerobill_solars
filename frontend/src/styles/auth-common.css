@@ -13,7 +13,7 @@
    Import: App.jsx mein sabhi page/dashboard imports ke BAAD.
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&family=Inter:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&family=Inter:wght@400;500;600;700&family=Kalam:wght@400;700&family=Manrope:wght@400;500;600;700;800&display=swap');
 
 
 /* ---------- 1. Container + design tokens ---------- */
@@ -27,8 +27,9 @@
   --icon-size: clamp(34px, 6vh, 46px);
   --thumb-size: clamp(64px, 13vh, 110px);
   --brand-size: clamp(20px, 3.6vh, 28px);
+  --tagline-size: clamp(12px, 2vh, 15px);
   /* logo block ki fixed height = rings + brand + tagline + gap (sab pages par same) */
-  --logo-block-h: calc(var(--logo-size) + 4px + (var(--brand-size) * 1.2) + 2px + 16px + var(--gap));
+  --logo-block-h: calc(var(--logo-size) + 4px + (var(--brand-size) * 1.2) + 2px + (var(--tagline-size) * 1.3) + var(--gap));
   --sticky-bg: #fdfdfd;
 
   --c-primary: #007E3E;
@@ -73,7 +74,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center bottom;
+  object-position: center 72%;
 }
 
 .app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) > [class$="-right"] {
@@ -127,7 +128,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin: 0;
+  margin: 0 0 30px;
   padding: 0 0 var(--gap);
   background: var(--sticky-bg);
   text-align: center;
@@ -151,14 +152,37 @@
   left: 50%;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  border: 2px solid rgba(0, 126, 62, 0.2);
+  pointer-events: none;
 }
 
-.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .logo-rings .ring-1 { width: 100%; height: 100%; }
-.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .logo-rings .ring-2 { width: 70%;  height: 70%; }
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .logo-rings .ring-1 {
+  width: 100%;
+  height: 100%;
+  border: 1.5px solid rgba(0, 157, 59, 0.08);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .logo-rings .ring-2 {
+  width: 84%;
+  height: 84%;
+  border: 1.5px solid rgba(0, 157, 59, 0.14);
+}
+
 .app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .logo-rings .ring-3 {
-  width: 50%;
-  height: 50%;
+  width: 69%;
+  height: 69%;
+  border: 1.5px solid rgba(0, 157, 59, 0.22);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .logo-rings .ring-4 {
+  width: 56%;
+  height: 56%;
+  border: 1.5px solid rgba(0, 157, 59, 0.34);
+}
+
+.app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .logo-rings .ring-core {
+  width: 48%;
+  height: 48%;
+  background: #ffffff;
   border: var(--ring-border) solid #009D3B;
 }
 
@@ -166,8 +190,8 @@
   position: relative;
   z-index: 2;
   display: block;
-  width: calc(50% - (2 * var(--ring-border)));
-  height: calc(50% - (2 * var(--ring-border)));
+  width: calc(48% - (2 * var(--ring-border)) - 10px);
+  height: calc(48% - (2 * var(--ring-border)) - 10px);
   object-fit: contain;
   filter: drop-shadow(0 2px 4px rgba(0, 126, 62, 0.1));
   transition: transform 0.3s ease;
@@ -181,26 +205,26 @@
   margin: 0 0 2px;
   font-family: var(--font-head);
   font-size: var(--brand-size);
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.2;
   letter-spacing: 0.5px;
   text-transform: none;
-  color: var(--c-text);
+  color: #2d2d2d;
 }
 
 .app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .brand-bills {
-  color: var(--c-primary);
+  color: #009D3B;
 }
 
 .app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) [class$="-brand-tagline"] {
   margin: 0;
-  font-family: var(--font-body);
-  font-size: 11px;
+  font-family: 'Kalam', cursive, sans-serif;
+  font-size: var(--tagline-size);
   font-weight: 400;
-  line-height: 16px;
-  letter-spacing: 0;
+  line-height: 1.3;
+  letter-spacing: 0.2px;
   text-transform: none;
-  color: rgba(0, 0, 0, 0.9);
+  color: #009D3B;
 }
 
 
