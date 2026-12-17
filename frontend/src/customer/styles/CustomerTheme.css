@@ -420,13 +420,15 @@ body,
 .status-badge,
 .bid-status {
   width: auto;
+  min-width: fit-content;
   height: auto;
-  padding: 4px 8px;
+  padding: 4px 12px;
   border-radius: 100px;
   font-family: 'Manrope', sans-serif;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.3px;
+  white-space: nowrap;
 }
 .status-badge.in-progress { background: #E6F4EC; color: #007E3E; }
 .status-badge.awaiting    { background: #E8ECF3; color: #1B3A6B; }

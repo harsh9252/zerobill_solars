@@ -180,13 +180,14 @@
 }
 
 .bid-status {
-  padding: 4px 10px;
+  padding: 4px 12px;
   border-radius: 100px;
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.3px;
   flex-shrink: 0;
-  width: 83px;
+  min-width: 120px;
+  width: auto;
   height: 22px;
   display: flex;
   align-items: center;
@@ -195,8 +196,8 @@
 }
 
 .bid-status.under-review {
-  background-color: #fff3e0;
-  color: #f59e0b;
+  background-color: #FFF3DC;
+  color: #F5A524;
 }
 
 .bid-capacity {

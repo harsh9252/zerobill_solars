@@ -559,6 +559,7 @@ export default function ProjectSection({
       vendorId: v.id,
       name: v.companyName || 'Vendor',
       logo: v.initials || (v.companyName ? v.companyName.slice(0, 2).toUpperCase() : 'ZB'),
+      logoPath: v.logoPath,
       city: v.city || '',
       state: v.state || '',
       rating: v.rating || 0,
@@ -3190,6 +3191,7 @@ export default function ProjectSection({
         const vp = vendorProfileDetail;
         const displayName = vp?.companyName || selectedVendor.name;
         const displayLogo = vp?.initials || selectedVendor.logo;
+        const displayLogoPath = vp?.logoPath || selectedVendor.logoPath;
         const displayLocation = [vp?.city || selectedVendor.city, vp?.state || selectedVendor.state].filter(Boolean).join(', ') || 'India';
         const displayRating = vp?.rating ?? selectedVendor.rating ?? 0;
         const displayReviewsCount = vp?.reviewsCount ?? selectedVendor.reviews ?? 0;
@@ -3235,7 +3237,23 @@ export default function ProjectSection({
             <div className="vendor-profile-card">
               <div className="vendor-header-top">
                 <div className="vendor-logo-section">
-                  <div className="vendor-profile-logo">{displayLogo}</div>
+                  <div className="vendor-profile-logo">
+                    {displayLogoPath ? (
+                      <AuthImage 
+                        src={getUploadUrl(displayLogoPath)} 
+                        alt={displayName}
+                        fallback={displayLogo}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          borderRadius: '50%'
+                        }}
+                      />
+                    ) : (
+                      displayLogo
+                    )}
+                  </div>
                   <div className="vendor-info-top">
                     <h3 className="vendor-profile-name">{displayName}</h3>
                     <p className="vendor-location">{displayLocation}</p>
@@ -3369,9 +3387,9 @@ export default function ProjectSection({
             </div>
 
             {/* Project Gallery */}
-            {gallery.length > 0 && (
-              <div className="profile-section">
-                <h3 className="profile-section-title">Project Gallery</h3>
+            <div className="profile-section">
+              <h3 className="profile-section-title">Project Gallery</h3>
+              {gallery.length > 0 ? (
                 <div className="gallery">
                   {gallery.slice(0, 6).map((g) => (
                     <div key={g.id} className="gallery-item">
@@ -3379,8 +3397,12 @@ export default function ProjectSection({
                     </div>
                   ))}
                 </div>
-              </div>
-            )}
+              ) : (
+                <p style={{ color: '#6b7280', fontSize: '14px', marginTop: '8px' }}>
+                  No project images available yet.
+                </p>
+              )}
+            </div>
 
             {/* Service Locations */}
             <div className="profile-section">
@@ -3531,7 +3553,9 @@ export default function ProjectSection({
                           <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>
                             <strong>{n.authorName || 'ZBE Admin'}</strong> • {n.createdAt ? new Date(n.createdAt).toLocaleString() : ''}
                           </div>
-                          <div style={{ fontSize: '14px', color: '#111827' }}>{n.note}</div>
+                          <div style={{ fontSize: '14px', color: '#111827' }}>
+                            {typeof n.note === 'string' ? n.note : (typeof n.note === 'object' ? JSON.stringify(n.note) : String(n.note || ''))}
+                          </div>
                         </div>
                       ))}
                     </div>

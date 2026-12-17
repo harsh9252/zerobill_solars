@@ -477,16 +477,32 @@
 
   .vr-overlay {
     padding: 10px;
+    align-items: flex-end;
   }
 
   .vr-modal {
-    padding: 16px 14px;
+    padding: 0;
     max-height: 94dvh;
+    overflow: hidden;
+    border-radius: 20px 20px 0 0;
+  }
+
+  .vr-modal-head {
+    padding: 16px 14px 12px 14px;
+  }
+
+  .vr-modal-body {
+    padding: 12px 14px;
     overflow-y: auto;
   }
 
+  .vr-modal-footer {
+    padding: 12px 14px;
+  }
+
   .vr-modal.wide {
-    overflow-y: auto;
+    max-height: 94dvh;
+    overflow: hidden;
   }
 
   .vr-modal-title {

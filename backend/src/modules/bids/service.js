@@ -1507,7 +1507,7 @@ export async function listCustomerRequirementBids(customerId, requirementId, { s
 
   const rows = await query(
     `SELECT b.*,
-            v.company_name, v.initials, v.city AS vendor_city, v.state AS vendor_state,
+            v.company_name, v.initials, v.logo_path, v.city AS vendor_city, v.state AS vendor_state,
             v.rating_avg, v.rating_count, v.experience_years, v.projects_completed,
             COALESCE(vp.ranking_score, 0) AS ranking_score,
             (s.bid_id IS NOT NULL) AS is_shortlisted
@@ -1553,6 +1553,7 @@ export async function listCustomerRequirementBids(customerId, requirementId, { s
         id: r.vendor_id,
         companyName: r.company_name,
         initials: r.initials || r.company_name?.slice(0, 2).toUpperCase(),
+        logoPath: r.logo_path,
         city: r.vendor_city,
         state: r.vendor_state,
         rating: Number(r.rating_avg || 0),

@@ -909,13 +909,14 @@ html, body {
 }
 
 .bid-status {
-  padding: 4px 10px;
+  padding: 4px 12px;
   border-radius: 100px;
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.3px;
   flex-shrink: 0;
-  width: 83px;
+  min-width: 120px;
+  width: auto;
   height: 22px;
   display: flex;
   align-items: center;
@@ -924,8 +925,8 @@ html, body {
 }
 
 .bid-status.under-review {
-  background-color: #fff3e0;
-  color: #f59e0b;
+  background-color: #FFF3DC;
+  color: #F5A524;
 }
 
 .bid-capacity {
@@ -2538,8 +2539,10 @@ html, body {
   
   .bid-status {
     font-size: 8px;
-    width: 75px;
+    min-width: 90px;
+    width: auto;
     height: 20px;
+    padding: 4px 10px;
   }
   
   .bid-capacity-label {
@@ -2841,8 +2844,10 @@ html, body {
   
   .bid-status {
     font-size: 8px;
-    width: 70px;
+    min-width: 85px;
+    width: auto;
     height: 18px;
+    padding: 3px 8px;
   }
   
   .bid-capacity-label {
@@ -5686,16 +5691,18 @@ html, body {
 
 /* Gallery */
 .gallery {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 12px;
   margin-bottom: 12px;
 }
 
 .gallery-item {
-  flex: 1;
+  width: 100%;
   aspect-ratio: 1;
   border-radius: 24px;
   overflow: hidden;
+  background-color: #f3f4f6;
 }
 
 .gallery-image {

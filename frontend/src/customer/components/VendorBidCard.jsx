@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import SpecPill from './SpecPill';
 import FeatureItem from './FeatureItem';
 import VendorRating from './VendorRating';
 import VerifiedIcon from './VerifiedIcon';
 import { fetchAuthorizedFileUrl } from '../../api/client';
 import { getBidFileUrl } from '../../api/bids';
+import { getUploadUrl } from '../../api/vendor';
 
 export const VendorBidCard = ({
   vendor,
@@ -14,12 +15,30 @@ export const VendorBidCard = ({
   onToggleShortlist,
   onRejectBid,
 }) => {
+  const [logoUrl, setLogoUrl] = useState('');
+  const [logoError, setLogoError] = useState(false);
+
+  useEffect(() => {
+    if (vendor.logoPath) {
+      const url = getUploadUrl(vendor.logoPath);
+      fetchAuthorizedFileUrl(url)
+        .then(blobUrl => {
+          setLogoUrl(blobUrl);
+          setLogoError(false);
+        })
+        .catch(() => {
+          setLogoError(true);
+        });
+    }
+  }, [vendor.logoPath]);
+
   const handleCardClick = () => {
     const vendorData = {
       bidId: vendor.bidId,
       vendorId: vendor.vendorId,
       name: vendor.name,
       logo: vendor.logo,
+      logoPath: vendor.logoPath,
       city: vendor.city,
       state: vendor.state,
       rating: vendor.rating,
@@ -47,7 +66,23 @@ export const VendorBidCard = ({
     >
       {/* Vendor Header */}
       <div className="vendor-header">
-        <div className="vendor-logo">{vendor.logo}</div>
+        <div className="vendor-logo">
+          {vendor.logoPath && logoUrl && !logoError ? (
+            <img 
+              src={logoUrl} 
+              alt={vendor.name}
+              style={{
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                borderRadius: '50%'
+              }}
+              onError={() => setLogoError(true)}
+            />
+          ) : (
+            vendor.logo
+          )}
+        </div>
         <div className="vendor-info">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <h3 className="vendor-name">{vendor.name}</h3>

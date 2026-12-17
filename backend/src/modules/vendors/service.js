@@ -4,6 +4,7 @@ import { badRequest, notFound } from '../../utils/response.js';
 import { relPath } from '../../middlewares/upload.js';
 import { notifyAdmins } from '../../services/notify.js';
 import { vendorResolveDlpRequest } from '../dlp/service.js';
+import { recomputeVendorEligibility } from '../requirements/eligibility.js';
 
 /** Update business type */
 export async function updateBusinessType(vendorId, type) {
@@ -80,6 +81,12 @@ export async function updateCompanyDetails(vendorId, data) {
            VALUES (?, ?, ?, 50, 0)`,
           [vendorId, state, city]
         );
+
+        // Recompute eligibility if vendor is already approved
+        const vendor = await queryOne('SELECT kyc_status FROM vendors WHERE id = ?', [vendorId]);
+        if (vendor && vendor.kyc_status === 'approved') {
+          await recomputeVendorEligibility(conn, vendorId);
+        }
       }
     }
   });
@@ -400,6 +407,8 @@ export async function getKycStatus(vendorId) {
 export async function updateServiceAreas(vendorId, data) {
   const { states = [], cities = [], pincodes = [], radiusKm = null, offersFinancing = false } = data;
 
+  let eligibleOpportunitiesCount = 0;
+
   await withTransaction(async (conn) => {
     // Delete existing service areas
     await conn.query('DELETE FROM vendor_service_areas WHERE vendor_id = ?', [vendorId]);
@@ -434,9 +443,12 @@ export async function updateServiceAreas(vendorId, data) {
         [vendorId, pincode, radiusKm, offersFinancing ? 1 : 0]
       );
     }
+
+    // Recompute eligibility for all open requirements
+    eligibleOpportunitiesCount = await recomputeVendorEligibility(conn, vendorId);
   });
 
-  return { success: true };
+  return { success: true, eligibleOpportunitiesCount };
 }
 
 /** Get service areas */

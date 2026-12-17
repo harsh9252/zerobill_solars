@@ -5,6 +5,7 @@ import { query, queryOne, withTransaction } from '../../config/db.js';
 import { badRequest, notFound, conflict, unauthorized } from '../../utils/response.js';
 import { notify } from '../../services/notify.js';
 import { sendSms } from '../../adapters/sms.js';
+import { recomputeVendorEligibility } from '../requirements/eligibility.js';
 
 // ============ PERMISSIONS ============
 
@@ -536,6 +537,8 @@ export async function approveVendorKyc(vendorId, adminId, remarks = '') {
   );
   if (!vendor) throw notFound('Vendor not found');
 
+  let eligibleOpportunitiesCount = 0;
+
   await withTransaction(async (conn) => {
     await conn.query(
       `UPDATE vendors
@@ -554,6 +557,9 @@ export async function approveVendorKyc(vendorId, adminId, remarks = '') {
        VALUES (?, ?, 'approved', ?, ?, NOW())`,
       [vendorId, vendor.kyc_status, remarks || 'KYC approved by admin', adminId]
     );
+
+    // Recompute eligibility for all open requirements
+    eligibleOpportunitiesCount = await recomputeVendorEligibility(conn, vendorId);
   });
 
   await notifyVendorKyc({
@@ -569,6 +575,7 @@ export async function approveVendorKyc(vendorId, adminId, remarks = '') {
     before: { kyc_status: vendor.kyc_status, kyc_remarks: vendor.kyc_remarks },
     after: { kyc_status: 'approved', kyc_remarks: remarks || null },
     vendorId,
+    eligibleOpportunitiesCount,
   };
 }
 

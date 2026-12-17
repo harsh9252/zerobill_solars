@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import '../styles/AddDetailsCompany.css';
 import BrandLogo from '../components/BrandLogo';
+import CustomDropdown from '../components/CustomDropdown';
 import { updateProfile } from '../api/customer.js';
 import { INDIA_STATES, getCitiesForState } from '../data/indiaLocations.js';
 
@@ -222,46 +223,29 @@ export default function AddDetailsCompany({ onNext, onBack, phoneNumber, userTyp
             <div className="form-row">
               {/* State Field */}
               <div className="form-group form-group-half">
-                <label className="form-label">State *</label>
-                <div className={`input-wrapper ${errors.state ? 'error' : ''}`}>
-                  <span className="input-icon">
-                    <i className="fa-solid fa-map"></i>
-                  </span>
-                  <select
-                    name="state"
-                    value={formData.state}
-                    onChange={handleInputChange}
-                    className="form-input"
-                  >
-                    <option value="">Select State</option>
-                    {INDIA_STATES.map(state => (
-                      <option key={state} value={state}>{state}</option>
-                    ))}
-                  </select>
-                </div>
+                <CustomDropdown
+                  label="State *"
+                  options={INDIA_STATES.map(state => ({ value: state, label: state }))}
+                  placeholder="Select State"
+                  value={formData.state}
+                  onChange={(value) => handleInputChange({ target: { name: 'state', value } })}
+                  disabled={false}
+                  variant="light"
+                />
                 {errors.state && <span className="error-message">{errors.state}</span>}
               </div>
 
               {/* City Field */}
               <div className="form-group form-group-half">
-                <label className="form-label">City *</label>
-                <div className={`input-wrapper ${errors.city ? 'error' : ''}`}>
-                  <span className="input-icon">
-                    <i className="fa-solid fa-city"></i>
-                  </span>
-                  <select
-                    name="city"
-                    value={formData.city}
-                    onChange={handleInputChange}
-                    className="form-input"
-                    disabled={!formData.state}
-                  >
-                    <option value="">Select City</option>
-                    {formData.state && getCitiesForState(formData.state).map(city => (
-                      <option key={city} value={city}>{city}</option>
-                    ))}
-                  </select>
-                </div>
+                <CustomDropdown
+                  label="City *"
+                  options={formData.state ? getCitiesForState(formData.state).map(city => ({ value: city, label: city })) : []}
+                  placeholder="Select City"
+                  value={formData.city}
+                  onChange={(value) => handleInputChange({ target: { name: 'city', value } })}
+                  disabled={!formData.state}
+                  variant="light"
+                />
                 {errors.city && <span className="error-message">{errors.city}</span>}
               </div>
             </div>

@@ -169,7 +169,7 @@ export default function RequirementReviewPage() {
           pincode: data.pincode || '',
           timeline: data.timeline || '',
           systemType: data.systemType || '',
-          notes: data.notes || '',
+          notes: typeof data.notes === 'string' ? data.notes : '',
         });
       }
     } catch (err) {

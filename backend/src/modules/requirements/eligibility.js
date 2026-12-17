@@ -77,3 +77,60 @@ export async function computeAndStoreEligibility(conn, requirement) {
 
   return matched;
 }
+
+/**
+ * Recompute eligibility for a specific vendor across all open requirements
+ * This should be called when a vendor is approved or updates their service areas
+ * @param {object} conn - MySQL connection or transaction
+ * @param {number} vendorId - The vendor whose eligibility needs recomputation
+ * @returns {Promise<number>} Number of requirements the vendor is now eligible for
+ */
+export async function recomputeVendorEligibility(conn, vendorId) {
+  // Get vendor's service areas
+  const serviceAreas = await conn.query(
+    `SELECT state, city FROM vendor_service_areas WHERE vendor_id = ?`,
+    [vendorId]
+  );
+
+  if (!Array.isArray(serviceAreas[0]) || serviceAreas[0].length === 0) {
+    return 0; // No service areas, skip
+  }
+
+  const areas = Array.isArray(serviceAreas[0]) ? serviceAreas[0] : serviceAreas;
+
+  // Get all open requirements that might match
+  const requirements = await conn.query(
+    `SELECT id, property_type, state, city 
+     FROM requirements 
+     WHERE status IN ('open_for_bidding', 'bidding') 
+       AND deleted_at IS NULL`,
+    []
+  );
+
+  const reqs = Array.isArray(requirements[0]) ? requirements[0] : requirements;
+  let eligibleCount = 0;
+
+  for (const req of reqs) {
+    const matched = await findEligibleVendors(conn, req);
+    const isEligible = matched.some(v => v.vendor_id === vendorId);
+
+    if (isEligible) {
+      // Add eligibility record if not exists
+      await conn.query(
+        `INSERT IGNORE INTO requirement_vendor_eligibility (requirement_id, vendor_id, notified_at)
+         VALUES (?, ?, NOW())`,
+        [req.id, vendorId]
+      );
+      eligibleCount++;
+    } else {
+      // Remove eligibility record if exists (in case service areas were removed)
+      await conn.query(
+        `DELETE FROM requirement_vendor_eligibility 
+         WHERE requirement_id = ? AND vendor_id = ?`,
+        [req.id, vendorId]
+      );
+    }
+  }
+
+  return eligibleCount;
+}

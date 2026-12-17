@@ -111,7 +111,7 @@ function formatDeadlineCountdown(deadline) {
 }
 
 /* ---------- Small pieces ---------- */
-function Modal({ title, subtitle, onClose, children, wide }) {
+function Modal({ title, subtitle, onClose, children, footer, wide }) {
   return (
     <div className="vr-overlay" onClick={onClose}>
       <div className={`vr-modal ${wide ? 'wide' : ''}`} onClick={(e) => e.stopPropagation()}>
@@ -124,7 +124,14 @@ function Modal({ title, subtitle, onClose, children, wide }) {
             <CloseIcon />
           </button>
         </div>
-        {children}
+        <div className="vr-modal-body">
+          {children}
+        </div>
+        {footer && (
+          <div className="vr-modal-footer">
+            {footer}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -189,7 +196,17 @@ function SubmitBidModal({ detail, options, onClose, onSubmit, initial, title = '
   };
 
   return (
-    <Modal title={title} subtitle={`${detail.title} • ${detail.city || detail.state || ''}`} onClose={onClose} wide>
+    <Modal 
+      title={title} 
+      subtitle={`${detail.title} • ${detail.city || detail.state || ''}`} 
+      onClose={onClose} 
+      wide
+      footer={
+        <button type="button" className="vm-btn solid wide" disabled={submitting} onClick={handleConfirm}>
+          {submitting ? 'Submitting...' : title}
+        </button>
+      }
+    >
       {serverError && (
         <div style={{ padding: '8px 12px', background: '#fef2f2', color: '#b91c1c', borderRadius: '8px', fontSize: '12px' }}>
           {serverError}
@@ -302,10 +319,6 @@ function SubmitBidModal({ detail, options, onClose, onSubmit, initial, title = '
           Loan / Financing Assistance
         </label>
       </div>
-
-      <button type="button" className="vm-btn solid wide" disabled={submitting} onClick={handleConfirm}>
-        {submitting ? 'Submitting...' : title}
-      </button>
     </Modal>
   );
 }
@@ -363,7 +376,16 @@ function AmcBidModal({ detail, onClose, onSubmit, initial, title = 'Submit AMC B
   };
 
   return (
-    <Modal title={title} subtitle={`${detail.title} • ${detail.city || detail.state || ''}`} onClose={onClose}>
+    <Modal 
+      title={title} 
+      subtitle={`${detail.title} • ${detail.city || detail.state || ''}`} 
+      onClose={onClose}
+      footer={
+        <button type="button" className="vm-btn solid wide" disabled={submitting} onClick={handleConfirm}>
+          {submitting ? 'Submitting...' : title === 'Submit AMC Bid' ? 'Submit Bid' : 'Update Bid'}
+        </button>
+      }
+    >
       {(serverError || errorMsg) && (
         <div style={{ padding: '8px 12px', background: '#fef2f2', color: '#b91c1c', borderRadius: '8px', fontSize: '12px' }}>
           {serverError || errorMsg}
@@ -467,10 +489,6 @@ function AmcBidModal({ detail, onClose, onSubmit, initial, title = 'Submit AMC B
           onChange={(e) => setTerms(e.target.value)}
         />
       </label>
-
-      <button type="button" className="vm-btn solid wide" disabled={submitting} onClick={handleConfirm}>
-        {submitting ? 'Submitting...' : title === 'Submit AMC Bid' ? 'Submit Bid' : 'Update Bid'}
-      </button>
     </Modal>
   );
 }
