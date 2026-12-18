@@ -7,6 +7,7 @@ import {
   getMeService,
   switchRoleService,
   adminLoginService,
+  googleLoginService,
 } from './service.js';
 import { ok, created, fail, asyncHandler } from '../../utils/response.js';
 
@@ -62,4 +63,11 @@ export const adminLogin = asyncHandler(async (req, res, next) => {
   const { email, password } = req.body;
   const result = await adminLoginService(email, password);
   ok(res, result, 'Admin logged in');
+});
+
+/** POST /google */
+export const googleLogin = asyncHandler(async (req, res, next) => {
+  const { accessToken } = req.body;
+  const result = await googleLoginService(accessToken);
+  ok(res, result, 'Google login successful');
 });

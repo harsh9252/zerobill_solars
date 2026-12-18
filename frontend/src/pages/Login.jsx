@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useGoogleLogin } from '@react-oauth/google';
 import '../styles/Login.css';
 import BrandLogo from '../components/BrandLogo';
-import { sendOtp } from '../api/auth.js';
+import { sendOtp, googleLogin } from '../api/auth.js';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -48,6 +49,24 @@ export default function Login() {
       setIsLoading(false);
     }
   };
+
+  const handleGoogleLogin = useGoogleLogin({
+    onSuccess: async (tokenResponse) => {
+      setIsLoading(true);
+      setError('');
+      try {
+        await googleLogin(tokenResponse.access_token);
+        navigate('/role');
+      } catch (err) {
+        setError(err.message || 'Google login failed');
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    onError: () => {
+      setError('Google sign-in was cancelled or failed');
+    },
+  });
 
   const handlePhoneChange = (e) => {
     const value = e.target.value.replace(/\D/g, '');
@@ -122,7 +141,12 @@ export default function Login() {
                 <div className="divider-line"></div>
               </div>
               <div className="social-buttons">
-                <button className="social-button google">
+                <button
+                  type="button"
+                  className="social-button google"
+                  onClick={() => handleGoogleLogin()}
+                  disabled={isLoading}
+                >
                   <i className="fa-brands fa-google"></i>
                 </button>
                 <button className="social-button apple">

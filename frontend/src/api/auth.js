@@ -33,6 +33,21 @@ export async function verifyOtp(phone, otp) {
 }
 
 /**
+ * Login with Google access token
+ * POST /auth/google
+ * @param {string} accessToken - Google OAuth access token
+ * @returns {Promise<{ loginToken, isNewUser, roles }>}
+ */
+export async function googleLogin(accessToken) {
+  const data = await fetchApi('/auth/google', {
+    method: 'POST',
+    body: { accessToken },
+  });
+  saveLoginToken(data.loginToken);
+  return data;
+}
+
+/**
  * Select role and get access token
  * POST /auth/select-role
  * @param {string} role - 'customer' or 'vendor'

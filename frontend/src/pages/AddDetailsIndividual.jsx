@@ -23,22 +23,19 @@ export default function AddDetailsIndividual({ onNext, onBack, phoneNumber }) {
   const navigate = useNavigate();
 
   // Use phone from user object (most current) or fallback to prop
-  const currentPhone = user?.phone || phoneNumber || '';
+  const rawPhone = user?.phone || (phoneNumber && phoneNumber !== 'null' ? phoneNumber : '');
+  const currentPhone = rawPhone && rawPhone !== 'null' ? rawPhone : '';
   const formattedPhoneNumber = currentPhone ? `+91-${currentPhone}` : '';
 
-  // Reset form when user changes (new login)
+  // Pre-fill form when user data loads (e.g. Google login or new login)
   useEffect(() => {
-    setFormData({
-      accountType: 'individual',
-      fullName: '',
-      email: '',
-      address: '',
-      city: '',
-      state: '',
-      pincode: '',
-    });
-    setErrors({});
-  }, [currentPhone]); // Reset when phone number changes
+    setFormData(prev => ({
+      ...prev,
+      fullName: prev.fullName || user?.full_name || user?.fullName || '',
+      email: prev.email || user?.email || '',
+      phone: prev.phone || currentPhone || '',
+    }));
+  }, [currentPhone, user?.full_name, user?.fullName, user?.email]);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -145,23 +142,39 @@ export default function AddDetailsIndividual({ onNext, onBack, phoneNumber }) {
               {errors.email && <span className="error-message">{errors.email}</span>}
             </div>
 
-            {/* Phone Number Field (Read-only) */}
+            {/* Phone Number Field (Read-only if already set, editable for Google login) */}
             <div className="form-group">
               <label className="form-label">Phone Number</label>
               <div className="input-wrapper">
                 <span className="input-icon">
                   <i className="fa-solid fa-phone"></i>
                 </span>
-                <input
-                  type="text"
-                  value={formattedPhoneNumber}
-                  readOnly
-                  className="form-input read-only"
-                  disabled
-                />
-                <span className="checkmark-icon">
-                  <i className="fa-solid fa-check"></i>
-                </span>
+                {currentPhone ? (
+                  <>
+                    <input
+                      type="text"
+                      value={formattedPhoneNumber}
+                      readOnly
+                      className="form-input read-only"
+                      disabled
+                    />
+                    <span className="checkmark-icon">
+                      <i className="fa-solid fa-check"></i>
+                    </span>
+                  </>
+                ) : (
+                  <input
+                    type="tel"
+                    name="phone"
+                    placeholder="Enter 10-digit phone number"
+                    value={formData.phone || ''}
+                    onChange={(e) => {
+                      const val = e.target.value.replace(/\D/g, '').slice(0, 10);
+                      setFormData(prev => ({ ...prev, phone: val }));
+                    }}
+                    className="form-input"
+                  />
+                )}
               </div>
             </div>
 

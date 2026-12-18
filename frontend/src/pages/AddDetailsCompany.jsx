@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import '../styles/AddDetailsCompany.css';
@@ -8,14 +8,19 @@ import { updateProfile } from '../api/customer.js';
 import { INDIA_STATES, getCitiesForState } from '../data/indiaLocations.js';
 
 export default function AddDetailsCompany({ onNext, onBack, phoneNumber, userType }) {
-  const { activeRole } = useAuth(); // Get actual role from auth context
+  const { user, activeRole } = useAuth(); // Get actual user & role from auth context
   const actualUserType = userType || activeRole || localStorage.getItem('userType');
-  
+
+  const rawPhone = user?.phone || (phoneNumber && phoneNumber !== 'null' ? phoneNumber : '');
+  const currentPhone = rawPhone && rawPhone !== 'null' ? rawPhone : '';
+  const formattedPhoneNumber = currentPhone ? `+91-${currentPhone}` : '';
+
   const [formData, setFormData] = useState({
     accountType: 'company',
     gstNumber: '',
     companyName: '',
     businessEmail: '',
+    phone: '',
     address: '',
     city: '',
     state: '',
@@ -25,8 +30,13 @@ export default function AddDetailsCompany({ onNext, onBack, phoneNumber, userTyp
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  // Format phone number with country code
-  const formattedPhoneNumber = `+91-${phoneNumber}`;
+  useEffect(() => {
+    setFormData(prev => ({
+      ...prev,
+      businessEmail: prev.businessEmail || user?.email || '',
+      phone: prev.phone || currentPhone || '',
+    }));
+  }, [currentPhone, user?.email]);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -180,23 +190,39 @@ export default function AddDetailsCompany({ onNext, onBack, phoneNumber, userTyp
               {errors.businessEmail && <span className="error-message">{errors.businessEmail}</span>}
             </div>
 
-            {/* Phone Number Field (Read-only) */}
+            {/* Phone Number Field (Read-only if already set, editable for Google login) */}
             <div className="form-group">
               <label className="form-label">Phone Number</label>
               <div className="input-wrapper">
                 <span className="input-icon">
                   <i className="fa-solid fa-phone"></i>
                 </span>
-                <input
-                  type="text"
-                  value={formattedPhoneNumber}
-                  readOnly
-                  className="form-input read-only"
-                  disabled
-                />
-                <span className="checkmark-icon">
-                  <i className="fa-solid fa-check"></i>
-                </span>
+                {currentPhone ? (
+                  <>
+                    <input
+                      type="text"
+                      value={formattedPhoneNumber}
+                      readOnly
+                      className="form-input read-only"
+                      disabled
+                    />
+                    <span className="checkmark-icon">
+                      <i className="fa-solid fa-check"></i>
+                    </span>
+                  </>
+                ) : (
+                  <input
+                    type="tel"
+                    name="phone"
+                    placeholder="Enter 10-digit phone number"
+                    value={formData.phone || ''}
+                    onChange={(e) => {
+                      const val = e.target.value.replace(/\D/g, '').slice(0, 10);
+                      setFormData(prev => ({ ...prev, phone: val }));
+                    }}
+                    className="form-input"
+                  />
+                )}
               </div>
             </div>
 

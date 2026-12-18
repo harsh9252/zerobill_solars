@@ -152,6 +152,84 @@ export const verifyOtpService = async (phone, otp) => {
   };
 };
 
+/** Verify Google access token and return login token */
+export const googleLoginService = async (accessToken) => {
+  const googleRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+
+  if (!googleRes.ok) {
+    throw unauthorized('Invalid or expired Google token');
+  }
+
+  const payload = await googleRes.json();
+  const { sub: googleId, email, name, picture } = payload;
+
+  if (!googleId || !email) {
+    throw badRequest('Google account did not return an email address');
+  }
+
+  const existingUser = await queryOne(
+    'SELECT * FROM users WHERE google_id = ? OR email = ? LIMIT 1',
+    [googleId, email]
+  );
+
+  let user;
+  if (existingUser) {
+    if (existingUser.status !== 'active') {
+      throw forbidden(`Your account is ${existingUser.status}`);
+    }
+
+    user = existingUser;
+    await query(
+      `UPDATE users
+       SET google_id = COALESCE(google_id, ?),
+           full_name = COALESCE(full_name, ?),
+           avatar_path = COALESCE(avatar_path, ?),
+           last_login_at = NOW()
+       WHERE id = ?`,
+      [googleId, name || null, picture || null, user.id]
+    );
+  } else {
+    const result = await query(
+      `INSERT INTO users (google_id, email, full_name, avatar_path, last_login_at)
+       VALUES (?, ?, ?, ?, NOW())`,
+      [googleId, email, name || null, picture || null]
+    );
+    user = { id: result.insertId, email, profile_completed: 0 };
+  }
+
+  const userRoles = await query(
+    `SELECT r.code FROM user_roles ur
+     JOIN roles r ON ur.role_id = r.id
+     WHERE ur.user_id = ?`,
+    [user.id]
+  );
+
+  const hasVendorRole = userRoles.some((r) => r.code === 'vendor');
+  if (hasVendorRole) {
+    const vendor = await queryOne('SELECT kyc_status FROM vendors WHERE user_id = ?', [user.id]);
+    if (vendor && vendor.kyc_status === 'suspended') {
+      throw forbidden('Your vendor account has been suspended. Please contact support.');
+    }
+  }
+
+  const loginToken = jwt.sign(
+    {
+      sub: user.id,
+      purpose: 'role_select',
+    },
+    env.jwtSecret,
+    { expiresIn: '10m' }
+  );
+
+  return {
+    loginToken,
+    isNewUser: !existingUser,
+    roles: userRoles.map((r) => r.code),
+  };
+};
+
 /** Select role and create session */
 export const selectRoleService = async (userId, role) => {
   // Get user

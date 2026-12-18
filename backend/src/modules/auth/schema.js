@@ -37,3 +37,9 @@ export const adminLoginSchema = z.object({
     password: z.string().min(1, 'Password is required'),
   }),
 });
+
+export const googleLoginSchema = z.object({
+  body: z.object({
+    accessToken: z.string().min(1, 'Google access token is required'),
+  }),
+});

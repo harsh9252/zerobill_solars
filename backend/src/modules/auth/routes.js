@@ -11,6 +11,7 @@ import {
   getMe,
   switchRole,
   adminLogin,
+  googleLogin,
 } from './controller.js';
 import {
   sendOtpSchema,
@@ -19,6 +20,7 @@ import {
   refreshTokenSchema,
   switchRoleSchema,
   adminLoginSchema,
+  googleLoginSchema,
 } from './schema.js';
 
 const router = Router();
@@ -29,6 +31,7 @@ router.use(rateLimit({ windowMs: 60000, maxRequests: 10 }));
 // Public endpoints
 router.post('/send-otp', validate(sendOtpSchema), sendOtp);
 router.post('/verify-otp', validate(verifyOtpSchema), verifyOtp);
+router.post('/google', validate(googleLoginSchema), googleLogin);
 router.post('/admin/login', validate(adminLoginSchema), adminLogin);
 
 // Protected endpoints: requires login token (purpose: role_select)
