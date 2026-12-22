@@ -4,6 +4,7 @@ import '../styles/VendorOpportunities.css';
 import VendorReviewOpportunity from './VendorReviewOpportunity';
 import '../styles/VendorResponsive.css';
 import CustomDropdown from '../../components/CustomDropdown';
+import VendorEmptyState from './VendorEmptyState';
 import {
   listOpportunities,
   listMyBids,
@@ -439,12 +440,13 @@ export default function VendorOpportunities({ onGoDashboard, initialSelected = n
         </button>
       </div>
 
-      {loading && <p style={{ padding: '18px', textAlign: 'center', color: '#6B7280', fontSize: '13px' }}>Loading opportunities...</p>}
+      {loading && <VendorEmptyState loading title="Loading opportunities..." />}
       {!loading && error && <p style={{ padding: '18px', textAlign: 'center', color: '#dc2626', fontSize: '13px' }}>{error}</p>}
       {!loading && !error && visible.length === 0 && (
-        <div className="vm-card" style={{ textAlign: 'center', color: '#6B7280', padding: '24px', fontSize: '13px' }}>
-          No matching {tab === 'amc' ? 'AMC' : 'job'} opportunities found.
-        </div>
+        <VendorEmptyState
+          title={tab === 'amc' ? 'No matching AMC opportunities found' : 'No matching job opportunities found'}
+          description="Try adjusting your city, type, capacity, or saved filters to see more results."
+        />
       )}
 
       {/* Cards */}

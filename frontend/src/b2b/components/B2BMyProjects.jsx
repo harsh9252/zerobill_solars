@@ -8,6 +8,7 @@ import { ItemChips } from './B2BParts';
 import B2BProjectCompleted from './B2BProjectCompleted';
 import B2BDisputeModal from './B2BDisputeModal';
 import B2BSuccessScreen from './B2BSuccessScreen';
+import VendorEmptyState from '../../vendor/components/VendorEmptyState';
 import { HourglassIcon } from './B2BIcons';
 import { listB2bOrders, getB2bRequirementDetail } from '../../api/b2b.js';
 
@@ -96,9 +97,18 @@ export default function B2BMyProjects({ onCheckRevenue }) {
           </button>
         </div>
 
-        {loading && <p className="b2b-empty">Loading projects...</p>}
+        {loading && <VendorEmptyState loading title="Loading projects..." />}
         {!loading && error && <p className="b2b-empty" style={{ color: '#dc2626' }}>{error}</p>}
-        {!loading && !error && items.length === 0 && <p className="b2b-empty">No projects found</p>}
+        {!loading && !error && items.length === 0 && (
+          <VendorEmptyState
+            title="No projects found"
+            description={
+              tab === 'requested'
+                ? 'Projects started from your posted B2B requests will appear here.'
+                : 'Projects awarded to your B2B bids will appear here.'
+            }
+          />
+        )}
 
         {items.map((p) => (
           <article

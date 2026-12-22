@@ -1059,11 +1059,13 @@
 
 .admin-step__dot {
   flex: none;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 24px;
   height: 24px;
   font-size: 11px;
+  line-height: 1;
   color: var(--ap-muted);
   background: white;
   border: 2px solid var(--ap-border);

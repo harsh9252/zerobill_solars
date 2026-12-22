@@ -4,6 +4,7 @@ import '../styles/B2BDashboard.css';
 import '../styles/B2BMyMarketplace.css';
 import B2BPageHead from './B2BPageHead';
 import { VerifiedIcon, ArrowDownIcon, StarIcon, ChatIcon, ShieldCheckIcon, ClockIcon, CardIcon } from './B2BIcons';
+import VendorEmptyState from '../../vendor/components/VendorEmptyState';
 
 const sortOptions = [
   { key: 'newest', label: 'Newest Bids' },
@@ -93,8 +94,13 @@ export default function B2BBidsReceived({
           </div>
         </div>
 
-        {loading && <p className="b2b-empty">Loading bids...</p>}
-        {!loading && bids.length === 0 && <p className="b2b-empty">No bids received yet</p>}
+        {loading && <VendorEmptyState loading title="Loading bids..." />}
+        {!loading && bids.length === 0 && (
+          <VendorEmptyState
+            title="No bids received yet"
+            description="Vendor bids submitted for this B2B request will appear here."
+          />
+        )}
 
         {bids.map((b) => (
           <article key={b.id} className="vm-card">

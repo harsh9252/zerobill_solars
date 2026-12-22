@@ -577,12 +577,87 @@ export async function getAuthorizedAgreementFile(user, codeOrId) {
     fullPath = getFilePath('agreements', agreementPath);
   }
   
-  if (!fileExists(fullPath)) throw notFound('Agreement PDF file missing on disk');
+  if (!fileExists(fullPath)) {
+    fullPath = await regenerateMissingAgreementPdf(project.id, agreement);
+  }
 
   return {
     fullPath,
     downloadName: `${project.project_code}-agreement-v${agreement.version}.pdf`,
   };
+}
+
+async function regenerateMissingAgreementPdf(projectId, agreement) {
+  const row = await queryOne(
+    `SELECT p.*, r.property_type, r.system_type, r.capacity_kw, r.city AS req_city, r.state AS req_state, r.pincode AS req_pincode,
+            cu.full_name AS customer_name, cu.phone AS customer_phone, cu.email AS customer_email,
+            v.company_name, v.gst_number, v.business_email, v.city AS vendor_city, v.state AS vendor_state,
+            vu.phone AS vendor_phone,
+            b.panel_brand, b.inverter_brand, b.cable_brand, b.battery_oem, b.warranty_years, b.install_weeks, b.notes AS bid_notes
+     FROM projects p
+     LEFT JOIN requirements r ON p.requirement_id = r.id
+     LEFT JOIN users cu ON p.customer_id = cu.id
+     LEFT JOIN vendors v ON p.vendor_id = v.id
+     LEFT JOIN users vu ON v.user_id = vu.id
+     LEFT JOIN bids b ON p.bid_id = b.id
+     WHERE p.id = ?
+     LIMIT 1`,
+    [projectId]
+  );
+  if (!row) throw notFound('Agreement PDF file missing on disk');
+
+  const msRows = await query(
+    'SELECT seq, title, description, percent, amount, is_final FROM project_milestones WHERE project_id = ? ORDER BY seq ASC',
+    [projectId]
+  );
+
+  const pdfInfo = await generateAgreementPdf({
+    projectCode: row.project_code,
+    version: agreement.version,
+    title: row.title,
+    propertyType: row.property_type,
+    systemType: row.system_type,
+    capacityKw: row.capacity_kw !== null ? Number(row.capacity_kw) : null,
+    totalAmount: Number(row.total_amount || 0),
+    platformFee: Number(row.platform_fee || 0),
+    customer: {
+      fullName: row.customer_name,
+      phone: row.customer_phone,
+      email: row.customer_email,
+      city: row.req_city,
+      state: row.req_state,
+      pincode: row.req_pincode,
+    },
+    vendor: {
+      companyName: row.company_name,
+      gstNumber: row.gst_number,
+      businessEmail: row.business_email,
+      phone: row.vendor_phone,
+      city: row.vendor_city,
+      state: row.vendor_state,
+    },
+    bid: {
+      panelBrand: row.panel_brand,
+      inverterBrand: row.inverter_brand,
+      cableBrand: row.cable_brand,
+      batteryOem: row.battery_oem,
+      warrantyYears: row.warranty_years,
+      installWeeks: row.install_weeks,
+      notes: row.bid_notes,
+    },
+    milestones: msRows.map((m) => ({
+      seq: m.seq,
+      title: m.title,
+      description: m.description,
+      percent: Number(m.percent),
+      amount: Number(m.amount),
+      isFinal: Boolean(m.is_final),
+    })),
+    finalizedAt: agreement.created_at || new Date(),
+  });
+
+  await query('UPDATE project_agreements SET file_path = ? WHERE id = ?', [pdfInfo.filePath, agreement.id]);
+  return pdfInfo.fullPath;
 }
 
 // ============ ADMIN PROJECTS & REASSIGNMENT ============

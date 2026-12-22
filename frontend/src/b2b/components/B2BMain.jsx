@@ -8,6 +8,7 @@ import { BidsInfo, ItemChips } from './B2BParts';
 import B2BMarketCard from './B2BMarketCard';
 import B2BReportModal from './B2BReportModal';
 import B2BDeleteModal from './B2BDeleteModal';
+import VendorEmptyState from '../../vendor/components/VendorEmptyState';
 import {
   listB2bRequirements,
   listB2bListings,
@@ -111,14 +112,19 @@ export default function B2BMain({
         ))}
       </div>
 
-      {loading && <p className="b2b-empty">Loading B2B dashboard...</p>}
+      {loading && <VendorEmptyState loading title="Loading B2B dashboard..." />}
       {!loading && error && <p className="b2b-empty" style={{ color: '#dc2626' }}>{error}</p>}
 
       {/* New Opportunities */}
       {!loading && !error && show('opps') && (
         <section className="vm-section">
           <SectionHeader title="NEW OPPORTUNITIES" onViewAll={onViewAllOpportunities} />
-          {opportunities.length === 0 && <p className="b2b-empty">No new opportunities right now</p>}
+          {opportunities.length === 0 && (
+            <VendorEmptyState
+              title="No new opportunities right now"
+              description="New B2B requirements posted by other businesses will appear here."
+            />
+          )}
           {opportunities.map((o) => {
             const key = `opps-${o.id}`;
             return (
@@ -159,7 +165,12 @@ export default function B2BMain({
       {!loading && !error && show('market') && (
         <section className="vm-section">
           <SectionHeader title="MARKETPLACE" onViewAll={onViewAllMarketplace} />
-          {marketPosts.length === 0 && <p className="b2b-empty">No marketplace listings yet</p>}
+          {marketPosts.length === 0 && (
+            <VendorEmptyState
+              title="No marketplace listings yet"
+              description="B2B solar equipment and service listings will appear here once posted."
+            />
+          )}
           {marketPosts.map((p) => (
             <B2BMarketCard
               key={p.id}

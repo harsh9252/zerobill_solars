@@ -77,9 +77,9 @@ export async function updateCompanyDetails(vendorId, data) {
         // Insert new service area based on company location
         await conn.query(
           `INSERT INTO vendor_service_areas 
-           (vendor_id, state, city, radius_km, offers_financing)
-           VALUES (?, ?, ?, 50, 0)`,
-          [vendorId, state, city]
+           (vendor_id, state, city, pincode, radius_km, offers_financing)
+           VALUES (?, ?, ?, ?, 50, 0)`,
+          [vendorId, state, city, pincode || null]
         );
 
         // Recompute eligibility if vendor is already approved
@@ -87,6 +87,11 @@ export async function updateCompanyDetails(vendorId, data) {
         if (vendor && vendor.kyc_status === 'approved') {
           await recomputeVendorEligibility(conn, vendorId);
         }
+      } else if (pincode !== undefined) {
+        await conn.query(
+          'UPDATE vendor_service_areas SET pincode = ? WHERE id = ?',
+          [pincode || null, existingAreas[0].id]
+        );
       }
     }
   });

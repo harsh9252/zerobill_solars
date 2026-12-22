@@ -141,10 +141,10 @@ export default function VendorLeftSidebar({
       </section>
 
       {/* Switch to B2B */}
-     <section
-  className="vls-switch"
-  style={{ backgroundImage: `linear-gradient(135deg, rgba(11,90,46,0.85), rgba(14,122,60,0.45)), url(${switchBg})` }}
->
+      <section
+        className="vls-switch"
+        style={{ backgroundImage: `linear-gradient(135deg, rgba(11,90,46,0.85), rgba(14,122,60,0.45)), url(${switchBg})` }}
+      >
         <div className="vls-switch-top">
           <span className="vls-switch-icon"><SwitchIcon /></span>
           <button

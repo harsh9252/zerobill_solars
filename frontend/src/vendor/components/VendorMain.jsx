@@ -4,6 +4,7 @@ import '../styles/VendorOpportunities.css';
 import '../styles/VendorResponsive.css';
 import { listOpportunities, saveOpportunity, unsaveOpportunity } from '../../api/bids.js';
 import { listVendorAssignedDlp } from '../../api/dlp.js';
+import VendorEmptyState from './VendorEmptyState';
 
 /* ---------- Icons ---------- */
 const SunIcon = () => (
@@ -198,13 +199,18 @@ export default function VendorMain({ onViewAll, onOpenOpportunity, onOpenDlp }) 
         ))}
       </div>
 
-      {loading && <p className="vp-empty">Loading opportunities...</p>}
+      {loading && <VendorEmptyState loading title="Loading opportunities..." />}
 
       {/* New Opportunities */}
       {!loading && show('jobs') && (
         <section className="vm-section">
           <SectionHeader title="NEW OPPORTUNITIES" onViewAll={() => handleViewAll('jobs')} />
-          {opportunities.length === 0 && <p className="vp-empty">No new solar opportunities right now.</p>}
+          {opportunities.length === 0 && (
+            <VendorEmptyState
+              title="No new solar opportunities right now"
+              description="New customer solar installation requests matching your service area will appear here."
+            />
+          )}
           {opportunities.map((o) => {
             const key = `jobs-${o.id}`;
             return (
@@ -259,7 +265,12 @@ export default function VendorMain({ onViewAll, onOpenOpportunity, onOpenDlp }) 
       {!loading && show('amc') && (
         <section className="vm-section">
           <SectionHeader title="NEW AMC OPPORTUNITY" onViewAll={() => handleViewAll('amc')} />
-          {amcOpportunities.length === 0 && <p className="vp-empty">No open AMC opportunities right now.</p>}
+          {amcOpportunities.length === 0 && (
+            <VendorEmptyState
+              title="No open AMC opportunities right now"
+              description="Annual Maintenance Contract requests from customers will appear here when available."
+            />
+          )}
           {amcOpportunities.map((o) => {
             const key = `amc-${o.id}`;
             return (
@@ -308,7 +319,12 @@ export default function VendorMain({ onViewAll, onOpenOpportunity, onOpenDlp }) 
       {!loading && show('dlp') && (
         <section className="vm-section">
           <SectionHeader title="DLP REQUESTS" onViewAll={() => handleViewAll('dlp')} />
-          {dlpRequests.length === 0 && <p className="vp-empty">No open DLP requests.</p>}
+          {dlpRequests.length === 0 && (
+            <VendorEmptyState
+              title="No open DLP requests"
+              description="Defect Liability Period service requests assigned to you will show up here."
+            />
+          )}
           {dlpRequests.map((d) => (
             <article key={d.id} className="vm-card">
               <div className="vm-dlp-top">

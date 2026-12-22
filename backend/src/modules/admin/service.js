@@ -473,13 +473,25 @@ export async function getVendorDetail(vendorId) {
     is_primary: Boolean(b.is_primary),
   }));
 
-  const serviceAreas = await query(
+  const serviceAreasRaw = await query(
     `SELECT id, state, city, district, pincode, radius_km, min_kw, max_kw, offers_financing
      FROM vendor_service_areas
      WHERE vendor_id = ?
      ORDER BY state, city`,
     [vendorId]
   );
+  const vendorCity = (vendor.city || '').trim().toLowerCase();
+  const vendorState = (vendor.state || '').trim().toLowerCase();
+  const serviceAreas = serviceAreasRaw.map((a) => {
+    const sameLocation =
+      vendor.pincode &&
+      (a.city || '').trim().toLowerCase() === vendorCity &&
+      (a.state || '').trim().toLowerCase() === vendorState;
+    return {
+      ...a,
+      pincode: a.pincode || (sameLocation ? vendor.pincode : null),
+    };
+  });
 
   const brands = await query(
     `SELECT id, brand_type, brand_name

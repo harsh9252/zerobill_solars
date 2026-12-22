@@ -87,6 +87,26 @@ const CheckIcon = ({ type }) => {
   return iconMap[type] || iconMap.solar;
 };
 
+const EmptyStateCard = ({ title, description, loading = false }) => (
+  <div className="zb-empty-state">
+    <div className="zb-empty-state__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path
+          d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </div>
+    <h3 className="zb-empty-state__title">{loading ? 'Loading...' : title}</h3>
+    {description && !loading && (
+      <p className="zb-empty-state__desc">{description}</p>
+    )}
+  </div>
+);
+
 export default function ProjectSection({
   mainTab,
   setMainTab,
@@ -269,6 +289,8 @@ export default function ProjectSection({
   const [rejectSubmitting, setRejectSubmitting] = React.useState(false);
   const [vendorProfileDetail, setVendorProfileDetail] = React.useState(null);
   const [vendorProfileLoading, setVendorProfileLoading] = React.useState(false);
+  const [ongoingProjectDetail, setOngoingProjectDetail] = React.useState(null);
+  const [ongoingProjectDetailLoading, setOngoingProjectDetailLoading] = React.useState(false);
   const [finalizeTargetVendor, setFinalizeTargetVendor] = React.useState(null);
   const [finalizeAgreed, setFinalizeAgreed] = React.useState(false);
   const [finalizeSubmitting, setFinalizeSubmitting] = React.useState(false);
@@ -517,6 +539,26 @@ export default function ProjectSection({
       });
     return () => { active = false; };
   }, [selectedVendor?.vendorId]);
+
+  // Fetch ongoing project full details when vendor profile view is shown
+  React.useEffect(() => {
+    if (!showInstalledByVendorProfile || !selectedOngoingProject?.projectCode) {
+      return;
+    }
+    let active = true;
+    setOngoingProjectDetailLoading(true);
+    getMyProject(selectedOngoingProject.projectCode)
+      .then((detail) => {
+        if (active) setOngoingProjectDetail(detail);
+      })
+      .catch(() => {
+        if (active) setOngoingProjectDetail(null);
+      })
+      .finally(() => {
+        if (active) setOngoingProjectDetailLoading(false);
+      });
+    return () => { active = false; };
+  }, [showInstalledByVendorProfile, selectedOngoingProject?.projectCode]);
 
   const formatInrShort = (amount) => {
     const n = Number(amount || 0);
@@ -917,11 +959,15 @@ export default function ProjectSection({
               {/* Project Cards */}
               <div className="projects-list">
                 {filteredProjects.length === 0 ? (
-                  <p style={{ padding: '16px', color: '#6b7280' }}>
-                    {activeTab === 'in-progress'
-                      ? (projectsLoading ? 'Loading projects...' : 'No active projects yet. Finalize a bid to start a project.')
-                      : 'No requirements awaiting bids.'}
-                  </p>
+                  <EmptyStateCard
+                    loading={activeTab === 'in-progress' ? projectsLoading : requirementsLoading}
+                    title={activeTab === 'in-progress' ? 'No active projects yet' : 'No requirements awaiting bids'}
+                    description={
+                      activeTab === 'in-progress'
+                        ? 'Finalize a bid from your requirements to start tracking your solar project.'
+                        : 'Approved requirements open for vendor bidding will appear here.'
+                    }
+                  />
                 ) : (
                   filteredProjects.map((project) => (
                     <ProjectCard
@@ -948,10 +994,19 @@ export default function ProjectSection({
                 {(bidsSubTab === 'requests' || bidsSubTab === 'pending') && (() => {
                   const list = bidsSubTab === 'pending' ? pendingReqs : requestReqs;
                   if (requirementsLoading) {
-                    return <p style={{ padding: '16px', color: '#6b7280' }}>Loading requirements...</p>;
+                    return <EmptyStateCard loading title="Loading requirements..." />;
                   }
                   if (list.length === 0) {
-                    return <p style={{ padding: '16px', color: '#6b7280' }}>No requirements found in this tab.</p>;
+                    return (
+                      <EmptyStateCard
+                        title={bidsSubTab === 'pending' ? 'No pending requirements' : 'No requests yet'}
+                        description={
+                          bidsSubTab === 'pending'
+                            ? 'Requirements under review or awaiting action will appear here.'
+                            : 'Post a new requirement to start receiving solar quotes from vendors.'
+                        }
+                      />
+                    );
                   }
                   return list.map((req) => {
                     const chip = STATUS_CHIP_MAP[req.status] || { label: req.status, cls: 'under-review' };
@@ -1028,22 +1083,34 @@ export default function ProjectSection({
 
                 {bidsSubTab === 'awaiting' && (
                   <>
-                    {myProjectsAwaitingProjects.map(project => (
-                      <ProjectCard 
-                        key={project.id} 
-                        project={project}
-                        onClick={() => setSelectedAwaitingBid(project)}
+                    {requirementsLoading ? (
+                      <EmptyStateCard loading title="Loading requirements..." />
+                    ) : myProjectsAwaitingProjects.length === 0 ? (
+                      <EmptyStateCard
+                        title="No requirements awaiting bids"
+                        description="Approved requirements open for vendor bidding will appear here."
                       />
-                    ))}
+                    ) : (
+                      myProjectsAwaitingProjects.map(project => (
+                        <ProjectCard 
+                          key={project.id} 
+                          project={project}
+                          onClick={() => setSelectedAwaitingBid(project)}
+                        />
+                      ))
+                    )}
                   </>
                 )}
 
                 {bidsSubTab === 'ongoing' && (
                   <>
                     {projectsLoading ? (
-                      <p style={{ padding: '16px', color: '#6b7280' }}>Loading projects...</p>
+                      <EmptyStateCard loading title="Loading projects..." />
                     ) : ongoingProjects.length === 0 ? (
-                      <p style={{ padding: '16px', color: '#6b7280' }}>No ongoing projects yet.</p>
+                      <EmptyStateCard
+                        title="No ongoing projects yet"
+                        description="Once you finalize a vendor bid, your active installation will appear here."
+                      />
                     ) : (
                       ongoingProjects.map((proj) => (
                         <ProjectCard
@@ -1058,8 +1125,13 @@ export default function ProjectSection({
 
                 {bidsSubTab === 'completed' && (
                   <>
-                    {completedProjects.length === 0 ? (
-                      <p style={{ padding: '16px', color: '#6b7280' }}>No completed projects yet.</p>
+                    {projectsLoading ? (
+                      <EmptyStateCard loading title="Loading projects..." />
+                    ) : completedProjects.length === 0 ? (
+                      <EmptyStateCard
+                        title="No completed projects yet"
+                        description="Your finished solar installations will appear here once completed."
+                      />
                     ) : (
                       completedProjects.map((proj) => (
                         <ProjectCard key={proj.id} project={proj} onClick={() => openCompletedProject(proj)} />
@@ -1124,10 +1196,19 @@ export default function ProjectSection({
             {(myProjectsSubTab === 'requests' || myProjectsSubTab === 'pending') && (() => {
               const list = myProjectsSubTab === 'pending' ? pendingReqs : requestReqs;
               if (requirementsLoading) {
-                return <p style={{ padding: '16px', color: '#6b7280' }}>Loading requirements...</p>;
+                return <EmptyStateCard loading title="Loading requirements..." />;
               }
               if (list.length === 0) {
-                return <p style={{ padding: '16px', color: '#6b7280' }}>No requirements found in this tab.</p>;
+                return (
+                  <EmptyStateCard
+                    title={myProjectsSubTab === 'pending' ? 'No pending requirements' : 'No requests yet'}
+                    description={
+                      myProjectsSubTab === 'pending'
+                        ? 'Requirements under review or awaiting action will appear here.'
+                        : 'Post a new requirement to start receiving solar quotes from vendors.'
+                    }
+                  />
+                );
               }
               return list.map((req) => {
                 const chip = STATUS_CHIP_MAP[req.status] || { label: req.status, cls: 'under-review' };
@@ -1204,22 +1285,34 @@ export default function ProjectSection({
 
             {myProjectsSubTab === 'awaiting' && (
               <>
-                {myProjectsAwaitingProjects.map(project => (
-                  <ProjectCard 
-                    key={project.id} 
-                    project={project}
-                    onClick={() => setSelectedAwaitingBid(project)}
+                {requirementsLoading ? (
+                  <EmptyStateCard loading title="Loading requirements..." />
+                ) : myProjectsAwaitingProjects.length === 0 ? (
+                  <EmptyStateCard
+                    title="No requirements awaiting bids"
+                    description="Approved requirements open for vendor bidding will appear here."
                   />
-                ))}
+                ) : (
+                  myProjectsAwaitingProjects.map(project => (
+                    <ProjectCard 
+                      key={project.id} 
+                      project={project}
+                      onClick={() => setSelectedAwaitingBid(project)}
+                    />
+                  ))
+                )}
               </>
             )}
 
             {myProjectsSubTab === 'ongoing' && (
               <>
                 {projectsLoading ? (
-                  <p style={{ padding: '16px', color: '#6b7280' }}>Loading projects...</p>
+                  <EmptyStateCard loading title="Loading projects..." />
                 ) : ongoingProjects.length === 0 ? (
-                  <p style={{ padding: '16px', color: '#6b7280' }}>No ongoing projects yet.</p>
+                  <EmptyStateCard
+                    title="No ongoing projects yet"
+                    description="Once you finalize a vendor bid, your active installation will appear here."
+                  />
                 ) : (
                   ongoingProjects.map((proj) => (
                     <ProjectCard
@@ -1234,8 +1327,13 @@ export default function ProjectSection({
 
             {myProjectsSubTab === 'completed' && (
               <>
-                {completedProjects.length === 0 ? (
-                  <p style={{ padding: '16px', color: '#6b7280' }}>No completed projects yet.</p>
+                {projectsLoading ? (
+                  <EmptyStateCard loading title="Loading projects..." />
+                ) : completedProjects.length === 0 ? (
+                  <EmptyStateCard
+                    title="No completed projects yet"
+                    description="Your finished solar installations will appear here once completed."
+                  />
                 ) : (
                   completedProjects.map((proj) => (
                     <ProjectCard
@@ -1250,8 +1348,13 @@ export default function ProjectSection({
 
             {myProjectsSubTab === 'cancelled' && (
               <>
-                {cancelledReqs.length === 0 ? (
-                  <p style={{ padding: '16px', color: '#6b7280' }}>No cancelled requirements.</p>
+                {requirementsLoading ? (
+                  <EmptyStateCard loading title="Loading requirements..." />
+                ) : cancelledReqs.length === 0 ? (
+                  <EmptyStateCard
+                    title="No cancelled requirements"
+                    description="Any requirements you cancel will be listed here for reference."
+                  />
                 ) : (
                   cancelledReqs.map((req) => (
                     <ProjectCard
@@ -2326,7 +2429,7 @@ export default function ProjectSection({
       )}
 
       {/* Installed By Vendor Profile View - Photos & Documents */}
-      {showInstalledByVendorProfile && (
+      {showInstalledByVendorProfile && selectedOngoingProject && (
         <section className="bid-detail-view">
           {/* Header */}
           <div className="bid-detail-header-section">
@@ -2337,7 +2440,9 @@ export default function ProjectSection({
             </button>
             <div className="bid-detail-header-content">
               <h2 className="bid-detail-heading" style={{ textAlign: 'left' }}>Photos & Documents</h2>
-              <p className="bid-detail-location" style={{ textAlign: 'left' }}>Rooftop Solar • ID: ZBE-98201</p>
+              <p className="bid-detail-location" style={{ textAlign: 'left' }}>
+                {selectedOngoingProject.title || selectedOngoingProject.type?.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) || 'Solar Project'} • ID: {selectedOngoingProject.projectCode}
+              </p>
             </div>
             <button className="bid-detail-menu-btn">
               <svg viewBox="0 0 24 24" fill="currentColor">
@@ -2400,224 +2505,181 @@ export default function ProjectSection({
               </button>
             </div>
 
+            {/* Loading State */}
+            {ongoingProjectDetailLoading && (
+              <p style={{ padding: '12px', textAlign: 'center', color: '#6B7280' }}>Loading project details...</p>
+            )}
+
             {/* Recent Photos */}
-            <div style={{ marginBottom: '24px' }}>
-              <h3 style={{
-                fontSize: '14px',
-                fontWeight: '600',
-                color: '#1a1a1a',
-                margin: '0 0 12px 0',
-                fontFamily: "'Manrope', sans-serif",
-                textAlign: 'left'
-              }}>
-                Recent Photos
-              </h3>
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(3, 1fr)',
-                gap: '12px'
-              }}>
-                <img src="/public/solar/1.jpg" alt="Solar 1" style={{
-                  width: '100%',
-                  height: '120px',
-                  objectFit: 'cover',
-                  borderRadius: '12px',
-                  cursor: 'pointer'
-                }} />
-                <img src="/public/solar/2.jpg" alt="Solar 2" style={{
-                  width: '100%',
-                  height: '120px',
-                  objectFit: 'cover',
-                  borderRadius: '12px',
-                  cursor: 'pointer'
-                }} />
-                <img src="/public/solar/3.jpg" alt="Solar 3" style={{
-                  width: '100%',
-                  height: '120px',
-                  objectFit: 'cover',
-                  borderRadius: '12px',
-                  cursor: 'pointer'
-                }} />
-              </div>
-            </div>
+            {!ongoingProjectDetailLoading && ongoingProjectDetail && (() => {
+              const photos = ongoingProjectDetail.updates?.flatMap(update => 
+                (update.photos || []).filter(photo => {
+                  const mime = photo.mimeType || '';
+                  return mime.startsWith('image/');
+                })
+              ) || [];
+              
+              return photos.length > 0 ? (
+                <div style={{ marginBottom: '24px' }}>
+                  <h3 style={{
+                    fontSize: '14px',
+                    fontWeight: '600',
+                    color: '#1a1a1a',
+                    margin: '0 0 12px 0',
+                    fontFamily: "'Manrope', sans-serif",
+                    textAlign: 'left'
+                  }}>
+                    Recent Photos
+                  </h3>
+                  <div style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(3, 1fr)',
+                    gap: '12px'
+                  }}>
+                    {photos.slice(0, 6).map((photo, idx) => (
+                      <AuthImage
+                        key={idx}
+                        src={getProjectFileUrl(photo.filePath)}
+                        alt={photo.title || `Photo ${idx + 1}`}
+                        style={{
+                          width: '100%',
+                          height: '120px',
+                          objectFit: 'cover',
+                          borderRadius: '12px',
+                          cursor: 'pointer'
+                        }}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ) : null;
+            })()}
 
             {/* Recent Documents */}
-            <div>
-              <h3 style={{
-                fontSize: '14px',
-                fontWeight: '600',
-                color: '#1a1a1a',
-                margin: '0 0 12px 0',
-                fontFamily: "'Manrope', sans-serif",
-                textAlign: 'left'
-              }}>
-                Recent Documents
-              </h3>
-              <div style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '12px'
-              }}>
-                {/* PDF Document 1 */}
-                <div style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '12px',
-                  padding: '12px',
-                  border: '1px solid #e5e7eb',
-                  borderRadius: '8px',
-                  cursor: 'pointer'
-                }}>
-                  <div style={{
-                    width: '40px',
-                    height: '40px',
-                    background: '#FFE5E5',
-                    borderRadius: '8px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '12px',
-                    fontWeight: '700',
-                    color: '#EF4444',
-                    fontFamily: "'Manrope', sans-serif"
-                  }}>
-                    PDF
-                  </div>
-                  <div style={{ flex: 1 }}>
-                    <p style={{
-                      margin: '0 0 4px 0',
-                      fontSize: '13px',
-                      fontWeight: '600',
-                      color: '#1a1a1a',
-                      fontFamily: "'Manrope', sans-serif",
-                      textAlign: 'left'
-                    }}>
-                      Rooftop_Structural_Analysis.pdf
-                    </p>
-                    <p style={{
-                      margin: 0,
-                      fontSize: '11px',
-                      color: '#666',
-                      fontFamily: "'Manrope', sans-serif",
-                      textAlign: 'left'
-                    }}>
-                      PDF • 2.2 MB • 14 Oct 2026
-                    </p>
-                  </div>
-                  <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ width: '18px', height: '18px', color: '#666', cursor: 'pointer' }}>
-                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    <polyline points="7 10 12 15 17 10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    <line x1="12" y1="15" x2="12" y2="3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                  </svg>
-                </div>
+            {!ongoingProjectDetailLoading && ongoingProjectDetail && (() => {
+              const documents = ongoingProjectDetail.documents || [];
+              
+              const getFileTypeInfo = (mimeType, originalName) => {
+                const mime = (mimeType || '').toLowerCase();
+                const name = (originalName || '').toLowerCase();
+                
+                if (mime.includes('pdf') || name.endsWith('.pdf')) {
+                  return { label: 'PDF', bgColor: '#FFE5E5', textColor: '#EF4444' };
+                } else if (mime.includes('word') || name.endsWith('.doc') || name.endsWith('.docx')) {
+                  return { label: 'DOC', bgColor: '#E0F2FE', textColor: '#0284C7' };
+                } else if (mime.includes('excel') || name.endsWith('.xls') || name.endsWith('.xlsx')) {
+                  return { label: 'XLS', bgColor: '#D1FAE5', textColor: '#059669' };
+                } else if (mime.includes('dwg') || name.endsWith('.dwg')) {
+                  return { label: 'DWG', bgColor: '#E0F2FE', textColor: '#0284C7' };
+                } else if (mime.includes('image')) {
+                  return { label: 'IMG', bgColor: '#FEF3C7', textColor: '#D97706' };
+                } else {
+                  return { label: 'FILE', bgColor: '#F3F4F6', textColor: '#6B7280' };
+                }
+              };
 
-                {/* DOC Document 2 */}
-                <div style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '12px',
-                  padding: '12px',
-                  border: '1px solid #e5e7eb',
-                  borderRadius: '8px',
-                  cursor: 'pointer'
-                }}>
-                  <div style={{
-                    width: '40px',
-                    height: '40px',
-                    background: '#E0F2FE',
-                    borderRadius: '8px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '12px',
-                    fontWeight: '700',
-                    color: '#0284C7',
-                    fontFamily: "'Manrope', sans-serif"
-                  }}>
-                    DOC
-                  </div>
-                  <div style={{ flex: 1 }}>
-                    <p style={{
-                      margin: '0 0 4px 0',
-                      fontSize: '13px',
-                      fontWeight: '600',
-                      color: '#1a1a1a',
-                      fontFamily: "'Manrope', sans-serif",
-                      textAlign: 'left'
-                    }}>
-                      Electrical_Single_Line_Diagram.dwg
-                    </p>
-                    <p style={{
-                      margin: 0,
-                      fontSize: '11px',
-                      color: '#666',
-                      fontFamily: "'Manrope', sans-serif",
-                      textAlign: 'left'
-                    }}>
-                      DOC • 8.1 MB • 12 Oct 2026
-                    </p>
-                  </div>
-                  <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ width: '18px', height: '18px', color: '#666', cursor: 'pointer' }}>
-                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    <polyline points="7 10 12 15 17 10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    <line x1="12" y1="15" x2="12" y2="3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                  </svg>
-                </div>
+              const formatFileSize = (bytes) => {
+                if (!bytes) return '';
+                const mb = bytes / (1024 * 1024);
+                return mb >= 1 ? `${mb.toFixed(1)} MB` : `${(bytes / 1024).toFixed(0)} KB`;
+              };
 
-                {/* PDF Document 3 */}
-                <div style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '12px',
-                  padding: '12px',
-                  border: '1px solid #e5e7eb',
-                  borderRadius: '8px',
-                  cursor: 'pointer'
-                }}>
-                  <div style={{
-                    width: '40px',
-                    height: '40px',
-                    background: '#FFE5E5',
-                    borderRadius: '8px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '12px',
-                    fontWeight: '700',
-                    color: '#EF4444',
-                    fontFamily: "'Manrope', sans-serif"
+              const formatDate = (dateStr) => {
+                if (!dateStr) return '';
+                const date = new Date(dateStr);
+                return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+              };
+
+              return documents.length > 0 ? (
+                <div>
+                  <h3 style={{
+                    fontSize: '14px',
+                    fontWeight: '600',
+                    color: '#1a1a1a',
+                    margin: '0 0 12px 0',
+                    fontFamily: "'Manrope', sans-serif",
+                    textAlign: 'left'
                   }}>
-                    PDF
+                    Recent Documents
+                  </h3>
+                  <div style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '12px'
+                  }}>
+                    {documents.slice(0, 10).map((doc) => {
+                      const fileInfo = getFileTypeInfo(doc.mimeType, doc.originalName);
+                      return (
+                        <div 
+                          key={doc.id}
+                          onClick={() => downloadProjectFile(doc.filePath, doc.originalName)}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '12px',
+                            padding: '12px',
+                            border: '1px solid #e5e7eb',
+                            borderRadius: '8px',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          <div style={{
+                            width: '40px',
+                            height: '40px',
+                            background: fileInfo.bgColor,
+                            borderRadius: '8px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: '12px',
+                            fontWeight: '700',
+                            color: fileInfo.textColor,
+                            fontFamily: "'Manrope', sans-serif"
+                          }}>
+                            {fileInfo.label}
+                          </div>
+                          <div style={{ flex: 1 }}>
+                            <p style={{
+                              margin: '0 0 4px 0',
+                              fontSize: '13px',
+                              fontWeight: '600',
+                              color: '#1a1a1a',
+                              fontFamily: "'Manrope', sans-serif",
+                              textAlign: 'left'
+                            }}>
+                              {doc.title || doc.originalName}
+                            </p>
+                            <p style={{
+                              margin: 0,
+                              fontSize: '11px',
+                              color: '#666',
+                              fontFamily: "'Manrope', sans-serif",
+                              textAlign: 'left'
+                            }}>
+                              {fileInfo.label} {doc.sizeBytes ? `• ${formatFileSize(doc.sizeBytes)}` : ''} {doc.createdAt ? `• ${formatDate(doc.createdAt)}` : ''}
+                            </p>
+                          </div>
+                          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ width: '18px', height: '18px', color: '#666', cursor: 'pointer' }}>
+                            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                            <polyline points="7 10 12 15 17 10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                            <line x1="12" y1="15" x2="12" y2="3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                          </svg>
+                        </div>
+                      );
+                    })}
                   </div>
-                  <div style={{ flex: 1 }}>
-                    <p style={{
-                      margin: '0 0 4px 0',
-                      fontSize: '13px',
-                      fontWeight: '600',
-                      color: '#1a1a1a',
-                      fontFamily: "'Manrope', sans-serif",
-                      textAlign: 'left'
-                    }}>
-                      Net_Metering_Approval_Letter.pdf
-                    </p>
-                    <p style={{
-                      margin: 0,
-                      fontSize: '11px',
-                      color: '#666',
-                      fontFamily: "'Manrope', sans-serif",
-                      textAlign: 'left'
-                    }}>
-                      PDF • 1.8 MB • 10 Oct 2026
-                    </p>
-                  </div>
-                  <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ width: '18px', height: '18px', color: '#666', cursor: 'pointer' }}>
-                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    <polyline points="7 10 12 15 17 10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    <line x1="12" y1="15" x2="12" y2="3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                  </svg>
                 </div>
-              </div>
-            </div>
+              ) : null;
+            })()}
+
+            {/* Empty State */}
+            {!ongoingProjectDetailLoading && ongoingProjectDetail && 
+              (!ongoingProjectDetail.updates || ongoingProjectDetail.updates.length === 0) &&
+              (!ongoingProjectDetail.documents || ongoingProjectDetail.documents.length === 0) && (
+              <p style={{ padding: '24px', textAlign: 'center', color: '#6B7280' }}>
+                No photos or documents available yet.
+              </p>
+            )}
           </div>
         </section>
       )}

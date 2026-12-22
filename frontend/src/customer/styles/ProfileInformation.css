@@ -15,6 +15,10 @@
   font-family: 'Manrope', sans-serif;
 }
 
+.profile-info-container > * {
+  flex-shrink: 0;
+}
+
 /* Match MyAccount styling */
 .dashboard-content .profile-info-container {
   box-sizing: border-box;

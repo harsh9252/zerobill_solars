@@ -4,6 +4,7 @@ import '../../vendor/styles/VendorOpportunities.css';
 import '../styles/B2BDashboard.css';
 import { BookmarkIcon, ClockIcon } from './B2BIcons';
 import { BidsInfo, ItemChips } from './B2BParts';
+import VendorEmptyState from '../../vendor/components/VendorEmptyState';
 
 const statusMeta = {
   new: { label: 'NEW REQUEST', cls: 'new' },
@@ -72,8 +73,13 @@ export default function B2BOpportunityList({
         })}
       </div>
 
-      {loading && <p className="b2b-empty">Loading opportunities...</p>}
-      {!loading && visible.length === 0 && <p className="b2b-empty">No opportunities found</p>}
+      {loading && <VendorEmptyState loading title="Loading opportunities..." />}
+      {!loading && visible.length === 0 && (
+        <VendorEmptyState
+          title="No opportunities found"
+          description="No B2B opportunities match this filter right now. Check back soon or try another filter."
+        />
+      )}
 
       {visible.map((o) => {
         const key = `opp-${o.id}`;

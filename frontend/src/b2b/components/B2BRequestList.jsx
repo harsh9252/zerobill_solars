@@ -3,6 +3,7 @@ import '../../vendor/styles/VendorMain.css';
 import '../styles/B2BDashboard.css';
 import '../styles/B2BMyMarketplace.css';
 import { BidsInfo, ItemChips } from './B2BParts';
+import VendorEmptyState from '../../vendor/components/VendorEmptyState';
 
 const filters = [
   { key: 'awaiting', label: 'Awaiting Bids' },
@@ -32,8 +33,19 @@ export default function B2BRequestList({ items = [], loading = false, onViewDeta
         ))}
       </div>
 
-      {loading && <p className="b2b-empty">Loading requests...</p>}
-      {!loading && visible.length === 0 && <p className="b2b-empty">No requests found</p>}
+      {loading && <VendorEmptyState loading title="Loading requests..." />}
+      {!loading && visible.length === 0 && (
+        <VendorEmptyState
+          title="No requests found"
+          description={
+            activeFilter === 'awaiting'
+              ? 'Your posted B2B requirements awaiting bids will appear here.'
+              : activeFilter === 'completed'
+                ? 'Your completed B2B requests will appear here.'
+                : 'Any cancelled B2B requests will be listed here.'
+          }
+        />
+      )}
 
       {visible.map((r) => {
         const isCompleted = r.status === 'completed';

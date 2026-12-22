@@ -363,3 +363,52 @@
 .vm-card-info.stacked {
   flex: none;
 }
+
+/* Empty State Card */
+.vm-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  padding: 36px 24px;
+  background: #fff;
+  border: 1px solid #ECEEF1;
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+}
+
+.vm-empty-state__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #E6F4EC;
+  color: #007E3E;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.vm-empty-state__icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.vm-empty-state__title {
+  margin: 0;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1F2933;
+}
+
+.vm-empty-state__desc {
+  margin: 0;
+  max-width: 360px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #6B7280;
+}

@@ -7,6 +7,7 @@ import VendorProjectDetails from './VendorProjectDetails';
 import VendorAMCDetails from './VendorAMCDetails';
 import { listVendorProjects } from '../../api/projects.js';
 import { listAssignedAmc } from '../../api/amc.js';
+import VendorEmptyState from './VendorEmptyState';
 
 /* ---------- Icons ---------- */
 const SunIcon = () => (
@@ -207,9 +208,20 @@ export default function VendorProjects({ onOpenChat, onNeedHelp }) {
       </div>
 
       {error && <p className="vp-empty" style={{ color: '#dc2626' }}>{error}</p>}
-      {loading && <p className="vp-empty">Loading projects...</p>}
+      {loading && <VendorEmptyState loading title="Loading projects..." />}
       {!loading && !error && visible.length === 0 && (
-        <p className="vp-empty">{tab === 'amc' ? 'No AMC contracts assigned yet' : 'No projects found'}</p>
+        <VendorEmptyState
+          title={
+            tab === 'amc'
+              ? (activeFilter === 'completed' ? 'No completed AMC contracts yet' : 'No AMC contracts assigned yet')
+              : (activeFilter === 'completed' ? 'No completed projects yet' : 'No ongoing projects found')
+          }
+          description={
+            tab === 'amc'
+              ? 'Your assigned Annual Maintenance Contracts will appear here once awarded.'
+              : 'Once a customer accepts your bid, your active solar project will appear here.'
+          }
+        />
       )}
 
       {!loading &&

@@ -55,7 +55,7 @@ body,
   height: auto;
   max-height: none;
   padding: 0 0 24px;               /* last card never gets cut */
-  overflow-x: hidden;
+  overflow-x: visible;             /* allow content to be visible horizontally */
   overflow-y: auto;                /* every column scrolls on its own */
   scrollbar-width: thin;
   scrollbar-color: #D1D5DB transparent;
@@ -72,7 +72,9 @@ body,
 .dashboard-content > .main-content {
   flex: 1 1 auto;
   width: auto;
-  scrollbar-width: none;           /* mid column: scrolls, no scrollbar (.vd-main) */
+  overflow-x: visible;             /* don't clip horizontal content */
+  overflow-y: auto;                /* allow vertical scrolling */
+  scrollbar-width: none;           
   -ms-overflow-style: none;
 }
 .dashboard-content > .main-content::-webkit-scrollbar { display: none; }
@@ -98,8 +100,29 @@ body,
 }
 
 /* cards inside a flex column must not shrink */
-.dashboard-content > .sidebar > *,
-.dashboard-content > .main-content > * { flex-shrink: 0; }
+.dashboard-content > .sidebar > * { flex-shrink: 0; }
+
+/* inner content of main-content scrolls while .main-content itself stays fixed */
+.dashboard-content > .main-content > * {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.dashboard-content > .main-content > *::-webkit-scrollbar {
+  display: none;
+}
+.dashboard-content > .main-content > .dash-sticky,
+.dashboard-content > .main-content > .mp-sticky {
+  flex: 0 0 auto;
+  height: auto;
+  overflow: visible;
+}
+.dashboard-content > .main-content > .active-projects > *,
+.dashboard-content > .main-content > .bids-activity > * {
+  flex-shrink: 0;
+}
 
 /* the column gap now does the spacing, so drop the old margins */
 .main-content .top-tabs-section,
@@ -508,7 +531,7 @@ body,
    ========================================================================== */
 .main-content .my-projects-view {
   display: block;
-  overflow: visible;               /* sticky needs no clipping ancestor */
+  overflow-y: auto;
 }
 
 .main-content .mp-sticky {
@@ -1182,7 +1205,9 @@ body,
 .dashboard-content .bid-detail-view,
 .dashboard-content .bids-received-view,
 .dashboard-content .vendor-profile-view {
-  overflow: visible;                /* dropdown menu ko clip na kare */
+  overflow-y: auto;                /* vertical scrolling enable */
+  overflow-x: hidden;              /* horizontal content ko clip kare */
+  max-width: 100%;                 /* container ki width se bahar na jaye */
 }
 .dashboard-content .vendor-profile-view { height: auto; }
 
@@ -1242,4 +1267,55 @@ body,
   width: 2px;
   height: auto;
   transform: none;
+}
+
+/* ==========================================================================
+   Empty state card inside Dashboard / My Projects lists
+   ========================================================================== */
+.zb-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  padding: 36px 24px;
+  background: #fff;
+  border: 1px solid #ECEEF1;
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+}
+
+.zb-empty-state__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #E6F4EC;
+  color: #007E3E;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.zb-empty-state__icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.zb-empty-state__title {
+  margin: 0;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1F2933;
+}
+
+.zb-empty-state__desc {
+  margin: 0;
+  max-width: 360px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #6B7280;
 }

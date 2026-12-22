@@ -7,6 +7,7 @@ import B2BMarketCard from './B2BMarketCard';
 import B2BReportModal from './B2BReportModal';
 import B2BDeleteModal from './B2BDeleteModal';
 import { listB2bListings, deleteB2bListing } from '../../api/b2b.js';
+import VendorEmptyState from '../../vendor/components/VendorEmptyState';
 
 /* Explore Marketplace page: All | My Post */
 export default function B2BMarketplace({ onBack, onOpenPost, onEditPost }) {
@@ -81,9 +82,14 @@ export default function B2BMarketplace({ onBack, onOpenPost, onEditPost }) {
           ))}
         </div>
 
-        {loading && <p className="b2b-empty">Loading marketplace posts...</p>}
+        {loading && <VendorEmptyState loading title="Loading marketplace posts..." />}
         {!loading && error && <p className="b2b-empty" style={{ color: '#dc2626' }}>{error}</p>}
-        {!loading && !error && posts.length === 0 && <p className="b2b-empty">No posts found</p>}
+        {!loading && !error && posts.length === 0 && (
+          <VendorEmptyState
+            title="No posts found"
+            description={tab === 'mine' ? 'You have not created any marketplace listings yet.' : 'No marketplace listings are available right now.'}
+          />
+        )}
 
         {!loading && !error && posts.map((p) => (
           <B2BMarketCard

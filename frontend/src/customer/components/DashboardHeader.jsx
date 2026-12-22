@@ -34,10 +34,14 @@ export default function DashboardHeader({ onChatClick, onMyAccountClick, onNotif
         if (data) {
           setProfile(data);
           if (data.user?.avatarPath) {
-            const avatarUrl = getAvatarUrl(data.user.avatarPath);
-            const blobUrl = await fetchAuthorizedFileUrl(avatarUrl);
-            activeBlob = blobUrl;
-            setAvatarBlobUrl(blobUrl);
+            try {
+              const avatarUrl = getAvatarUrl(data.user.avatarPath);
+              const blobUrl = await fetchAuthorizedFileUrl(avatarUrl);
+              activeBlob = blobUrl;
+              setAvatarBlobUrl(blobUrl);
+            } catch {
+              // Fall back to initials if avatar file is missing (e.g. 404)
+            }
           }
         }
         if (notifData) {

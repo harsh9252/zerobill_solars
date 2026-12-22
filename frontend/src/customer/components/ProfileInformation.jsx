@@ -44,9 +44,13 @@ export default function ProfileInformation({ onBack }) {
       
       // Load avatar if exists
       if (data.user.avatarPath) {
-        const avatarUrl = getAvatarUrl(data.user.avatarPath);
-        const blobUrl = await fetchAuthorizedFileUrl(avatarUrl);
-        setAvatarBlobUrl(blobUrl);
+        try {
+          const avatarUrl = getAvatarUrl(data.user.avatarPath);
+          const blobUrl = await fetchAuthorizedFileUrl(avatarUrl);
+          setAvatarBlobUrl(blobUrl);
+        } catch {
+          // Fall back to initials if avatar file is missing (e.g. 404)
+        }
       }
     } catch (err) {
       setError(err.message || 'Failed to load profile');
