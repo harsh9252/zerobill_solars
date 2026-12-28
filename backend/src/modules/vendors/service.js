@@ -410,7 +410,15 @@ export async function getKycStatus(vendorId) {
 
 /** Update service areas */
 export async function updateServiceAreas(vendorId, data) {
-  const { states = [], cities = [], pincodes = [], radiusKm = null, offersFinancing = false } = data;
+  const {
+    states = [],
+    cities = [],
+    districts = [],
+    pincodes = [],
+    radiusKm = null,
+    installationCapacityKw = null,
+    offersFinancing = false
+  } = data;
 
   let eligibleOpportunitiesCount = 0;
 
@@ -422,9 +430,9 @@ export async function updateServiceAreas(vendorId, data) {
     for (const state of states) {
       await conn.query(
         `INSERT INTO vendor_service_areas 
-         (vendor_id, state, city, radius_km, offers_financing)
-         VALUES (?, ?, NULL, ?, ?)`,
-        [vendorId, state, radiusKm, offersFinancing ? 1 : 0]
+         (vendor_id, state, city, radius_km, max_kw, offers_financing)
+         VALUES (?, ?, NULL, ?, ?, ?)`,
+        [vendorId, state, radiusKm, installationCapacityKw, offersFinancing ? 1 : 0]
       );
     }
 
@@ -433,20 +441,44 @@ export async function updateServiceAreas(vendorId, data) {
       const { state, city } = cityObj;
       await conn.query(
         `INSERT INTO vendor_service_areas 
-         (vendor_id, state, city, radius_km, offers_financing)
-         VALUES (?, ?, ?, ?, ?)`,
-        [vendorId, state, city, radiusKm, offersFinancing ? 1 : 0]
+         (vendor_id, state, city, radius_km, max_kw, offers_financing)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [vendorId, state, city, radiusKm, installationCapacityKw, offersFinancing ? 1 : 0]
+      );
+    }
+
+    // Insert district-level coverage
+    for (const distObj of districts) {
+      const { state, district } = distObj;
+      await conn.query(
+        `INSERT INTO vendor_service_areas 
+         (vendor_id, state, district, radius_km, max_kw, offers_financing)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [vendorId, state, district, radiusKm, installationCapacityKw, offersFinancing ? 1 : 0]
       );
     }
 
     // Insert pincode-level coverage
+    const fallbackState = states[0] || cities[0]?.state || districts[0]?.state || '';
     for (const pincode of pincodes) {
       await conn.query(
         `INSERT INTO vendor_service_areas 
-         (vendor_id, state, city, pincode, radius_km, offers_financing)
-         VALUES (?, NULL, NULL, ?, ?, ?)`,
-        [vendorId, pincode, radiusKm, offersFinancing ? 1 : 0]
+         (vendor_id, state, city, pincode, radius_km, max_kw, offers_financing)
+         VALUES (?, ?, NULL, ?, ?, ?, ?)`,
+        [vendorId, fallbackState, pincode, radiusKm, installationCapacityKw, offersFinancing ? 1 : 0]
       );
+    }
+
+    // Update installation capacity on vendor record if column exists
+    if (installationCapacityKw !== undefined) {
+      try {
+        await conn.query(
+          'UPDATE vendors SET installation_capacity_kw = ? WHERE id = ?',
+          [installationCapacityKw, vendorId]
+        );
+      } catch {
+        // Ignore if migration hasn't been applied yet
+      }
     }
 
     // Recompute eligibility for all open requirements
@@ -459,20 +491,35 @@ export async function updateServiceAreas(vendorId, data) {
 /** Get service areas */
 export async function getServiceAreas(vendorId) {
   const areas = await query(
-    `SELECT state, city, district, pincode, radius_km, offers_financing
+    `SELECT state, city, district, pincode, radius_km, max_kw, offers_financing
      FROM vendor_service_areas 
      WHERE vendor_id = ?`,
     [vendorId]
   );
 
   // Group by type
-  const states = areas.filter(a => a.state && !a.city && !a.pincode).map(a => a.state);
+  const states = areas.filter(a => a.state && !a.city && !a.district && !a.pincode).map(a => a.state);
   const cities = areas.filter(a => a.state && a.city).map(a => ({ state: a.state, city: a.city }));
+  const districts = areas.filter(a => a.state && a.district).map(a => ({ state: a.state, district: a.district }));
   const pincodes = areas.filter(a => a.pincode).map(a => a.pincode);
   const radiusKm = areas.length > 0 ? areas[0].radius_km : null;
   const offersFinancing = areas.length > 0 ? Boolean(areas[0].offers_financing) : false;
 
-  return { states, cities, pincodes, radiusKm, offersFinancing };
+  let installationCapacityKw = areas.length > 0 && areas[0].max_kw !== null && areas[0].max_kw !== undefined
+    ? Number(areas[0].max_kw)
+    : null;
+  if (installationCapacityKw === null) {
+    try {
+      const [vendorRow] = await query('SELECT installation_capacity_kw FROM vendors WHERE id = ?', [vendorId]);
+      if (vendorRow && vendorRow.installation_capacity_kw !== null && vendorRow.installation_capacity_kw !== undefined) {
+        installationCapacityKw = Number(vendorRow.installation_capacity_kw);
+      }
+    } catch {
+      // Ignore if migration hasn't been applied yet
+    }
+  }
+
+  return { states, cities, districts, pincodes, radiusKm, installationCapacityKw, offersFinancing };
 }
 
 /** Update brands offered */

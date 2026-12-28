@@ -7,7 +7,10 @@ import { verifyOtp, sendOtp } from '../api/auth.js';
 export default function OTPVerification() {
   const navigate = useNavigate();
   const location = useLocation();
+  const otpChannel = localStorage.getItem('otpChannel') || 'phone';
   const phoneNumber = localStorage.getItem('phoneNumber') || '';
+  const loginEmail = localStorage.getItem('loginEmail') || '';
+  const registerEmail = localStorage.getItem('registerEmail') || '';
   
   const [otp, setOtp] = useState(['', '', '', '']);
   const [error, setError] = useState('');
@@ -59,7 +62,15 @@ export default function OTPVerification() {
     setError('');
 
     try {
-      await verifyOtp(phoneNumber, otpValue);
+      if (otpChannel === 'email') {
+        await verifyOtp({ email: loginEmail, otp: otpValue });
+      } else {
+        await verifyOtp({
+          phone: phoneNumber,
+          otp: otpValue,
+          ...(registerEmail ? { registerEmail } : {}),
+        });
+      }
       navigate('/role');
     } catch (err) {
       setError(err.message || 'Invalid OTP. Please try again.');
@@ -73,7 +84,11 @@ export default function OTPVerification() {
     setResendCooldown(30);
     
     try {
-      await sendOtp(phoneNumber);
+      if (otpChannel === 'email') {
+        await sendOtp({ email: loginEmail });
+      } else {
+        await sendOtp({ phone: phoneNumber });
+      }
     } catch (err) {
       setError(err.message || 'Failed to resend OTP');
       setResendCooldown(0);
@@ -84,7 +99,7 @@ export default function OTPVerification() {
     navigate('/');
   };
 
-  const formattedPhoneNumber = `+91-${phoneNumber}`;
+  const formattedTarget = otpChannel === 'email' ? loginEmail : `+91-${phoneNumber}`;
 
   return (
     <div className="otp-container">
@@ -105,10 +120,12 @@ export default function OTPVerification() {
 
           {/* Form Section */}
           <div className="otp-form-content">
-            <h2 className="otp-title">Verify your Number</h2>
+            <h2 className="otp-title">
+              {otpChannel === 'email' ? 'Verify your Email' : 'Verify your Number'}
+            </h2>
             <p className="otp-subtitle">
-              Enter the OTP sent to <span className="phone-number">{formattedPhoneNumber}</span>
-              <button className="edit-btn" onClick={handleEditNumber} title="Edit phone number">
+              Enter the OTP sent to <span className="phone-number">{formattedTarget}</span>
+              <button className="edit-btn" onClick={handleEditNumber} title="Edit">
                 <i className="fa-solid fa-pen"></i>
               </button>
             </p>

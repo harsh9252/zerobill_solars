@@ -1609,7 +1609,7 @@ export async function listCustomerRequirementBids(customerId, requirementId, { s
   };
 }
 
-export async function unlockRequirementBids(customerId, requirementId) {
+export async function unlockRequirementBids(customerId, requirementId, paymentData = {}) {
   const reqRow = await queryOne('SELECT * FROM requirements WHERE id = ? AND deleted_at IS NULL', [requirementId]);
   if (!reqRow) throw notFound('Requirement not found');
   if (reqRow.customer_id !== customerId) throw forbidden('You do not have access to this requirement');
@@ -1638,12 +1638,30 @@ export async function unlockRequirementBids(customerId, requirementId) {
     getNumber('bid_unlock_fee', 200),
     getNumber('gst_percent', 18),
   ]);
-  const order = await createPayment({
-    amount: fee,
-    currency: 'INR',
-    reference: `bid_unlock_${requirementId}_${customerId}`,
-  });
-  const verified = await verifyPayment({ gatewayOrderId: order.gatewayOrderId });
+  let order;
+  let verified;
+  if (
+    paymentData?.razorpay_order_id &&
+    paymentData?.razorpay_payment_id &&
+    paymentData?.razorpay_signature
+  ) {
+    order = {
+      provider: 'razorpay',
+      gatewayOrderId: paymentData.razorpay_order_id,
+    };
+    verified = await verifyPayment({
+      gatewayOrderId: paymentData.razorpay_order_id,
+      gatewayPaymentId: paymentData.razorpay_payment_id,
+      gatewaySignature: paymentData.razorpay_signature,
+    });
+  } else {
+    order = await createPayment({
+      amount: fee,
+      currency: 'INR',
+      reference: `bid_unlock_${requirementId}_${customerId}`,
+    });
+    verified = await verifyPayment({ gatewayOrderId: order.gatewayOrderId });
+  }
   if (verified.status !== 'paid') {
     throw badRequest('Unlock payment failed');
   }

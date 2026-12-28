@@ -264,10 +264,10 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 640px; 
-  max-height: calc(100vh - 120px);
+  max-width: 520px;
+  max-height: calc(100vh - 80px);
   background: white;
-  border-radius: 20px;
+  border-radius: 18px;
   overflow: hidden;
   font-family: 'Manrope', sans-serif;
 }
@@ -277,7 +277,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 20px 24px 16px;
+  padding: 14px 20px 12px;
   border-bottom: 1px solid #E5E7EB;
   flex-shrink: 0;
 }
@@ -329,8 +329,8 @@
 .dlp-modal-body {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 16px 24px 24px;
+  gap: 10px;
+  padding: 14px 20px 18px;
   overflow-y: auto;
   scrollbar-width: none;
 }
@@ -344,7 +344,7 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 8px;
+  gap: 5px;
 }
 
 .dlp-modal .dlp-label {
@@ -361,15 +361,15 @@
   font-size: 13px;
   font-weight: 500;
   color: #1F2933;
-  margin-bottom: 8px;
+  margin-bottom: 5px;
 }
 
 .dlp-modal .custom-dropdown-trigger {
   width: 100%;
-  height: 48px;
-  padding: 0 16px 0 14px;
+  height: 40px;
+  padding: 0 14px;
   border: 1px solid #E5E7EB;
-  border-radius: 16px;
+  border-radius: 12px;
   background: white;
   font-size: 14px;
   font-family: 'Manrope', sans-serif;
@@ -381,10 +381,10 @@
 
 .dlp-textarea {
   width: 100%;
-  min-height: 100px;
-  padding: 14px;
+  min-height: 76px;
+  padding: 10px 12px;
   border: 1px solid #E5E7EB;
-  border-radius: 16px;
+  border-radius: 12px;
   font-size: 14px;
   font-family: 'Manrope', sans-serif;
   color: #1F2933;
@@ -406,11 +406,11 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   width: 100%;
-  padding: 24px 16px;
+  padding: 14px 12px;
   border: 1.5px dashed #007E3E;
-  border-radius: 16px;
+  border-radius: 12px;
   background: #F0F7F3;
   cursor: pointer;
   font-family: 'Manrope', sans-serif;
@@ -418,8 +418,8 @@
 }
 
 .dlp-upload-icon {
-  width: 36px;
-  height: 36px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   background: white;
   border: 1px solid #E5E7EB;
@@ -427,12 +427,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .dlp-upload-icon svg {
-  width: 18px;
-  height: 18px;
+  width: 15px;
+  height: 15px;
 }
 
 .dlp-upload-title {
@@ -461,12 +461,12 @@
   justify-content: center;
   gap: 8px;
   width: 100%;
-  padding: 14px 24px;
+  padding: 11px 20px;
   border: none;
   border-radius: 200px;
   background: #007E3E;
   color: white;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   font-family: 'Manrope', sans-serif;
   cursor: pointer;

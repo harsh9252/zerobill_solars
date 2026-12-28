@@ -27,6 +27,8 @@ import {
   getSupportTickets,
   createSupportTicket,
   getUploadUrl,
+  getServiceAreas,
+  updateServiceAreas,
 } from '../../api/vendor.js';
 import { getPage } from '../../api/public.js';
 import {
@@ -98,6 +100,7 @@ const Icon = ({ name, filled = false }) => (
 const ACCOUNT_ITEMS = [
   { key: 'edit-profile', label: 'Edit Profile', icon: 'user' },
   { key: 'company', label: 'Company Information', icon: 'building' },
+  { key: 'service-areas', label: 'Service Area Management', icon: 'pin' },
   { key: 'saved-bids', label: 'Saved Bids', icon: 'bookmark' },
   { key: 'revenue', label: 'My Revenue', icon: 'rupee' },
   { key: 'disputes', label: 'Disputes', icon: 'help' },
@@ -2237,6 +2240,358 @@ function KycStatusBanner({ profileData, onOpenKyc }) {
 }
 
 /* ---------- Main: My Account ---------- */
+const INDIAN_STATES = [
+  'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
+  'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand',
+  'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur',
+  'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Punjab', 'Rajasthan',
+  'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh',
+  'Uttarakhand', 'West Bengal',
+];
+
+const STATE_OPTIONS = INDIAN_STATES.map((st) => ({ value: st, label: st }));
+
+/* ---------- Service Area Management ---------- */
+function ServiceAreaManagement({ onBack }) {
+  const [states, setStates] = useState([]);
+  const [cities, setCities] = useState([]);
+  const [districts, setDistricts] = useState([]);
+  const [pincodes, setPincodes] = useState([]);
+  const [radiusKm, setRadiusKm] = useState('');
+  const [installationCapacityKw, setInstallationCapacityKw] = useState('');
+  const [offersFinancing, setOffersFinancing] = useState(false);
+
+  const [stateInput, setStateInput] = useState('');
+  const [cityState, setCityState] = useState('');
+  const [cityInput, setCityInput] = useState('');
+  const [distState, setDistState] = useState('');
+  const [distInput, setDistInput] = useState('');
+  const [pincodeInput, setPincodeInput] = useState('');
+
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [statusMsg, setStatusMsg] = useState({ type: '', text: '' });
+  const [fieldErrors, setFieldErrors] = useState({});
+
+  const clearFieldError = (key) =>
+    setFieldErrors((prev) => (prev[key] ? { ...prev, [key]: '' } : prev));
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        setLoading(true);
+        const res = await getServiceAreas();
+        if (!active) return;
+        setStates(Array.isArray(res?.states) ? res.states : []);
+        setCities(Array.isArray(res?.cities) ? res.cities : []);
+        setDistricts(Array.isArray(res?.districts) ? res.districts : []);
+        setPincodes(Array.isArray(res?.pincodes) ? res.pincodes : []);
+        setRadiusKm(res?.radiusKm !== null && res?.radiusKm !== undefined ? String(res.radiusKm) : '');
+        setInstallationCapacityKw(
+          res?.installationCapacityKw !== null && res?.installationCapacityKw !== undefined
+            ? String(res.installationCapacityKw)
+            : ''
+        );
+        setOffersFinancing(Boolean(res?.offersFinancing));
+      } catch (err) {
+        if (active) setStatusMsg({ type: 'error', text: err.message || 'Failed to load service areas.' });
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, []);
+
+  const addState = () => {
+    const val = stateInput.trim();
+    if (!val) {
+      setFieldErrors((p) => ({ ...p, states: 'Please select a state.' }));
+      return;
+    }
+    if (states.includes(val)) {
+      setFieldErrors((p) => ({ ...p, states: 'State already added.' }));
+      return;
+    }
+    clearFieldError('states');
+    setStates((prev) => [...prev, val]);
+    setStateInput('');
+  };
+
+  const addCity = () => {
+    const s = (cityState || states[0] || '').trim();
+    const c = cityInput.trim();
+    if (!s) {
+      setFieldErrors((p) => ({ ...p, cities: 'Please select a state for the city.' }));
+      return;
+    }
+    if (!c) {
+      setFieldErrors((p) => ({ ...p, cities: 'Please enter a city name.' }));
+      return;
+    }
+    if (cities.some((x) => x.state.toLowerCase() === s.toLowerCase() && x.city.toLowerCase() === c.toLowerCase())) {
+      setFieldErrors((p) => ({ ...p, cities: 'City already added.' }));
+      return;
+    }
+    clearFieldError('cities');
+    setCities((prev) => [...prev, { state: s, city: c }]);
+    setCityInput('');
+  };
+
+  const addDistrict = () => {
+    const s = (distState || states[0] || '').trim();
+    const d = distInput.trim();
+    if (!s) {
+      setFieldErrors((p) => ({ ...p, districts: 'Please select a state for the district.' }));
+      return;
+    }
+    if (!d) {
+      setFieldErrors((p) => ({ ...p, districts: 'Please enter a district name.' }));
+      return;
+    }
+    if (districts.some((x) => x.state.toLowerCase() === s.toLowerCase() && x.district.toLowerCase() === d.toLowerCase())) {
+      setFieldErrors((p) => ({ ...p, districts: 'District already added.' }));
+      return;
+    }
+    clearFieldError('districts');
+    setDistricts((prev) => [...prev, { state: s, district: d }]);
+    setDistInput('');
+  };
+
+  const addPincode = () => {
+    const p = pincodeInput.trim();
+    if (!/^\d{6}$/.test(p)) {
+      setFieldErrors((prev) => ({ ...prev, pincodes: 'Please enter a valid 6-digit pincode.' }));
+      return;
+    }
+    if (pincodes.includes(p)) {
+      setFieldErrors((prev) => ({ ...prev, pincodes: 'Pincode already added.' }));
+      return;
+    }
+    clearFieldError('pincodes');
+    setPincodes((prev) => [...prev, p]);
+    setPincodeInput('');
+  };
+
+  const handleSave = async () => {
+    try {
+      setSaving(true);
+      setStatusMsg({ type: '', text: '' });
+      const payload = {
+        states,
+        cities,
+        districts,
+        pincodes,
+        radiusKm: radiusKm === '' ? null : Number(radiusKm),
+        installationCapacityKw: installationCapacityKw === '' ? null : Number(installationCapacityKw),
+        offersFinancing,
+      };
+      const res = await updateServiceAreas(payload);
+      const countText =
+        res?.eligibleOpportunitiesCount !== undefined
+          ? ` (${res.eligibleOpportunitiesCount} eligible opportunities)`
+          : '';
+      setStatusMsg({ type: 'success', text: `Service areas & capabilities updated${countText}.` });
+    } catch (err) {
+      setStatusMsg({ type: 'error', text: err.message || 'Failed to save service areas.' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <PageShell title="Service Area Management" onBack={onBack}>
+      {loading ? (
+        <p className="ma-empty">Loading service areas...</p>
+      ) : (
+        <div className="ma-form">
+          {statusMsg.text && (
+            <p className={`ma-status ${statusMsg.type === 'error' ? 'ma-status-err' : 'ma-status-ok'}`}>
+              {statusMsg.text}
+            </p>
+          )}
+
+          {/* States */}
+          <div className="ma-field">
+            <label>Operating States</label>
+            <div className="ma-inline-row">
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <CustomDropdown
+                  options={STATE_OPTIONS}
+                  placeholder="Select state..."
+                  value={stateInput}
+                  onChange={setStateInput}
+                  searchable
+                  searchPlaceholder="Search state..."
+                />
+              </div>
+              <button type="button" className="ma-add-chip-btn" onClick={addState}>Add</button>
+            </div>
+            {fieldErrors.states && <span className="ma-field-err">{fieldErrors.states}</span>}
+            {states.length > 0 && (
+              <div className="ma-tag-list">
+                {states.map((st) => (
+                  <span key={st} className="ma-tag">
+                    {st}
+                    <button type="button" onClick={() => setStates((p) => p.filter((x) => x !== st))}>×</button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Cities */}
+          <div className="ma-field">
+            <label>Operating Cities</label>
+            <div className="ma-inline-row">
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <CustomDropdown
+                  options={STATE_OPTIONS}
+                  placeholder="State..."
+                  value={cityState}
+                  onChange={setCityState}
+                  searchable
+                  searchPlaceholder="Search state..."
+                />
+              </div>
+              <input
+                className="ma-input"
+                placeholder="City name"
+                value={cityInput}
+                onChange={(e) => setCityInput(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addCity())}
+              />
+              <button type="button" className="ma-add-chip-btn" onClick={addCity}>Add</button>
+            </div>
+            {fieldErrors.cities && <span className="ma-field-err">{fieldErrors.cities}</span>}
+            {cities.length > 0 && (
+              <div className="ma-tag-list">
+                {cities.map((c, idx) => (
+                  <span key={`${c.state}-${c.city}-${idx}`} className="ma-tag">
+                    {c.city}, {c.state}
+                    <button type="button" onClick={() => setCities((p) => p.filter((_, i) => i !== idx))}>×</button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Districts */}
+          <div className="ma-field">
+            <label>Operating Districts</label>
+            <div className="ma-inline-row">
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <CustomDropdown
+                  options={STATE_OPTIONS}
+                  placeholder="State..."
+                  value={distState}
+                  onChange={setDistState}
+                  searchable
+                  searchPlaceholder="Search state..."
+                />
+              </div>
+              <input
+                className="ma-input"
+                placeholder="District name"
+                value={distInput}
+                onChange={(e) => setDistInput(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addDistrict())}
+              />
+              <button type="button" className="ma-add-chip-btn" onClick={addDistrict}>Add</button>
+            </div>
+            {fieldErrors.districts && <span className="ma-field-err">{fieldErrors.districts}</span>}
+            {districts.length > 0 && (
+              <div className="ma-tag-list">
+                {districts.map((d, idx) => (
+                  <span key={`${d.state}-${d.district}-${idx}`} className="ma-tag">
+                    {d.district}, {d.state}
+                    <button type="button" onClick={() => setDistricts((p) => p.filter((_, i) => i !== idx))}>×</button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Pincodes */}
+          <div className="ma-field">
+            <label>Serviceable Pincodes</label>
+            <div className="ma-inline-row">
+              <input
+                className="ma-input"
+                placeholder="6-digit pincode (e.g. 400001)"
+                maxLength={6}
+                value={pincodeInput}
+                onChange={(e) => setPincodeInput(e.target.value.replace(/\D/g, ''))}
+                onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addPincode())}
+              />
+              <button type="button" className="ma-add-chip-btn" onClick={addPincode}>Add</button>
+            </div>
+            {fieldErrors.pincodes && <span className="ma-field-err">{fieldErrors.pincodes}</span>}
+            {pincodes.length > 0 && (
+              <div className="ma-tag-list">
+                {pincodes.map((pin) => (
+                  <span key={pin} className="ma-tag">
+                    {pin}
+                    <button type="button" onClick={() => setPincodes((p) => p.filter((x) => x !== pin))}>×</button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Service Radius & Installation Capacity */}
+          <div className="ma-inline-row">
+            <div className="ma-field" style={{ flex: 1 }}>
+              <label>Service Radius (km)</label>
+              <input
+                type="number"
+                min={0}
+                max={1000}
+                className="ma-input"
+                placeholder="e.g. 50"
+                value={radiusKm}
+                onChange={(e) => setRadiusKm(e.target.value)}
+              />
+            </div>
+            <div className="ma-field" style={{ flex: 1 }}>
+              <label>Installation Capacity (kW / month)</label>
+              <input
+                type="number"
+                min={0}
+                max={100000}
+                step="0.5"
+                className="ma-input"
+                placeholder="e.g. 250"
+                value={installationCapacityKw}
+                onChange={(e) => setInstallationCapacityKw(e.target.value)}
+              />
+            </div>
+          </div>
+
+          {/* Financing Capability */}
+          <label className="ma-toggle-row">
+            <input
+              type="checkbox"
+              checked={offersFinancing}
+              onChange={(e) => setOffersFinancing(e.target.checked)}
+            />
+            <span>
+              <b>Financing Capability</b>
+              <small>We offer solar loan / EMI financing assistance to customers</small>
+            </span>
+          </label>
+
+          <SaveButton
+            onClick={handleSave}
+            label={saving ? 'Saving...' : 'Save Service Areas'}
+            disabled={saving}
+          />
+        </div>
+      )}
+    </PageShell>
+  );
+}
+
 export default function VendorMyAccount({
   initialView = 'menu',
   onClearInitialView,
@@ -2317,6 +2672,7 @@ export default function VendorMyAccount({
     switch (key) {
       case 'edit-profile':
       case 'company':
+      case 'service-areas':
       case 'saved-bids':
       case 'disputes':
       case 'bank':
@@ -2412,6 +2768,8 @@ export default function VendorMyAccount({
         onProfileUpdated={reloadProfile}
       />
     );
+  else if (view === 'service-areas')
+    pageContent = <ServiceAreaManagement onBack={toMenu} />;
   else if (view === 'saved-bids')
     pageContent = <SavedBids onBack={toMenu} onSubmitBid={onSubmitBid} onViewDetails={onViewBidDetails} />;
   else if (view === 'disputes')

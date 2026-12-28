@@ -1757,3 +1757,46 @@
   flex-shrink: 0;
   color: #15803D;
 }
+
+/* Requirement card action buttons (Duplicate & Cancel) */
+.req-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 12px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 9999px;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  line-height: 1.4;
+}
+
+.req-action-btn--edit {
+  background-color: #eff6ff;
+  color: #2563eb;
+}
+
+.req-action-btn--edit:hover {
+  background-color: #dbeafe;
+}
+
+.req-action-btn--duplicate {
+  background-color: #ecfdf5;
+  color: #059669;
+}
+
+.req-action-btn--duplicate:hover {
+  background-color: #d1fae5;
+}
+
+.req-action-btn--cancel {
+  background-color: #fef2f2;
+  color: #dc2626;
+}
+
+.req-action-btn--cancel:hover {
+  background-color: #fee2e2;
+}

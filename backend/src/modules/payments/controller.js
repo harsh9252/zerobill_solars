@@ -58,6 +58,21 @@ export const paymentWebhook = asyncHandler(async (req, res) => {
   ok(res, result, 'Webhook processed');
 });
 
+export const createRazorpayOrder = asyncHandler(async (req, res) => {
+  const result = await paymentService.createRazorpayOrder(req.body || {});
+  created(res, result, 'Razorpay order created');
+});
+
+export const verifyRazorpayPayment = asyncHandler(async (req, res) => {
+  const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body || {};
+  const result = await paymentService.verifyRazorpayPayment({
+    razorpayOrderId: razorpay_order_id,
+    razorpayPaymentId: razorpay_payment_id,
+    razorpaySignature: razorpay_signature,
+  });
+  ok(res, result, 'Razorpay payment verified');
+});
+
 export const payFee = asyncHandler(async (req, res) => {
   const result = await paymentService.payNonProjectFee(req.user.id, req.body);
   created(res, result, result.status === 'verified' ? 'Fee payment verified' : 'Fee payment proof submitted');

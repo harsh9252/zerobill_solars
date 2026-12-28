@@ -553,6 +553,8 @@ export async function payMilestoneSchedule(
         amount: payAmount,
         method: 'online',
         status: 'pending',
+        provider: order.provider || 'dev',
+        keyId: order.keyId || null,
         gatewayOrderId: order.gatewayOrderId,
         gatewayPaymentId: null,
         invoiceId: null,
@@ -734,6 +736,107 @@ export async function submitMilestoneProof(
     utrReference: out.utrReference,
     proofFilePath: out.proofFilePath,
   };
+}
+
+export async function createRazorpayOrder({ amount, currency = 'INR', reference }) {
+  if (!amount || Number(amount) <= 0) {
+    throw badRequest('Invalid order amount');
+  }
+  const order = await createPayment({
+    amount: round2(Number(amount)),
+    currency,
+    reference: reference || `ord_${Date.now()}`,
+  });
+  return order;
+}
+
+export async function verifyRazorpayPayment({
+  razorpayOrderId,
+  razorpayPaymentId,
+  razorpaySignature,
+}) {
+  if (!razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
+    throw badRequest('razorpay_order_id, razorpay_payment_id, and razorpay_signature are required');
+  }
+  const verified = await verifyPayment({
+    gatewayOrderId: razorpayOrderId,
+    gatewayPaymentId: razorpayPaymentId,
+    gatewaySignature: razorpaySignature,
+  });
+  if (verified.status !== 'paid') {
+    throw badRequest('Razorpay signature verification failed');
+  }
+
+  const gstPercent = await getNumber('gst_percent', 18);
+
+  const out = await withTransaction(async (conn) => {
+    const [[payment]] = await conn.query(
+      'SELECT * FROM payments WHERE gateway_order_id = ? FOR UPDATE',
+      [razorpayOrderId]
+    );
+    if (!payment) {
+      return { verified: true, gatewayOrderId: razorpayOrderId, gatewayPaymentId: razorpayPaymentId, status: 'paid' };
+    }
+    if (payment.status === 'verified') {
+      return { paymentId: payment.id, status: 'verified', alreadyProcessed: true, gatewayOrderId: razorpayOrderId, gatewayPaymentId: razorpayPaymentId };
+    }
+
+    await conn.query(
+      `UPDATE payments
+       SET status = 'verified',
+           gateway_provider = COALESCE(gateway_provider, 'razorpay'),
+           gateway_payment_id = COALESCE(gateway_payment_id, ?),
+           verified_at = COALESCE(verified_at, NOW()),
+           reject_reason = NULL,
+           updated_at = NOW()
+       WHERE id = ?`,
+      [razorpayPaymentId, payment.id]
+    );
+
+    if (payment.fee_type === 'milestone' && payment.schedule_id && payment.project_id) {
+      await conn.query(
+        `UPDATE payment_schedules
+         SET paid_amount = LEAST(amount, paid_amount + ?),
+             status = CASE WHEN paid_amount + ? >= amount THEN 'paid' ELSE 'partial' END,
+             paid_at = NOW()
+         WHERE id = ?`,
+        [payment.amount, payment.amount, payment.schedule_id]
+      );
+      const [[proj]] = await conn.query('SELECT vendor_id FROM projects WHERE id = ?', [payment.project_id]);
+      if (proj?.vendor_id) {
+        const [[wallet]] = await conn.query('SELECT id FROM vendor_wallets WHERE vendor_id = ? FOR UPDATE', [proj.vendor_id]);
+        if (wallet) {
+          await conn.query(
+            `UPDATE vendor_wallets SET total_earned = total_earned + ?, pending_amount = pending_amount + ? WHERE id = ?`,
+            [payment.amount, payment.amount, wallet.id]
+          );
+        } else {
+          await conn.query(
+            `INSERT INTO vendor_wallets (vendor_id, total_earned, pending_amount) VALUES (?, ?, ?)`,
+            [proj.vendor_id, payment.amount, payment.amount]
+          );
+        }
+      }
+      await createInvoiceInConn(conn, {
+        paymentId: payment.id,
+        userId: payment.payer_id,
+        projectId: payment.project_id,
+        amount: payment.amount,
+        gstPercent,
+        title: `Milestone Payment (${payment.project_code})`,
+      });
+    }
+
+    return {
+      paymentId: payment.id,
+      status: 'verified',
+      alreadyProcessed: false,
+      gatewayOrderId: razorpayOrderId,
+      gatewayPaymentId: razorpayPaymentId,
+    };
+  });
+
+  return out;
 }
 
 export async function handlePaymentWebhook({ rawBody, body, headers }) {

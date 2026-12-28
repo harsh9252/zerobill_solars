@@ -541,6 +541,36 @@ export async function getVendorDetail(vendorId) {
   };
 }
 
+export async function startVendorKycReview(vendorId, adminId) {
+  const vendor = await queryOne(
+    `SELECT v.id, v.user_id, v.company_name, v.kyc_status
+     FROM vendors v WHERE v.id = ?`,
+    [vendorId]
+  );
+  if (!vendor) throw notFound('Vendor not found');
+  if (vendor.kyc_status !== 'submitted') {
+    throw badRequest(`Cannot start KYC review while status is "${vendor.kyc_status}"`);
+  }
+
+  await withTransaction(async (conn) => {
+    await conn.query(
+      `UPDATE vendors SET kyc_status = 'under_review', updated_at = NOW() WHERE id = ?`,
+      [vendorId]
+    );
+    await conn.query(
+      `INSERT INTO vendor_kyc_history (vendor_id, from_status, to_status, remarks, changed_by, created_at)
+       VALUES (?, ?, 'under_review', ?, ?, NOW())`,
+      [vendorId, vendor.kyc_status, 'KYC review started by admin', adminId]
+    );
+  });
+
+  return {
+    before: { kyc_status: vendor.kyc_status },
+    after: { kyc_status: 'under_review' },
+    vendorId,
+  };
+}
+
 export async function approveVendorKyc(vendorId, adminId, remarks = '') {
   const vendor = await queryOne(
     `SELECT v.id, v.user_id, v.company_name, v.kyc_status, v.kyc_remarks, u.phone

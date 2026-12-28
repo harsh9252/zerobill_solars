@@ -184,6 +184,13 @@ export async function getVendorById(id) {
   return fetchApi(`/admin/vendors/${id}`);
 }
 
+export async function startVendorKycReview(id) {
+  return fetchApi(`/admin/vendors/${id}/kyc/start-review`, {
+    method: 'POST',
+    body: {},
+  });
+}
+
 export async function approveVendorKyc(id, remarks = '') {
   return fetchApi(`/admin/vendors/${id}/kyc/approve`, {
     method: 'POST',
@@ -275,6 +282,13 @@ export async function estimateRequirementCapacity(id, payload) {
   return fetchApi(`/requirements/admin/${id}/estimate`, {
     method: 'POST',
     body: payload,
+  });
+}
+
+export async function startReviewRequirement(id) {
+  return fetchApi(`/requirements/admin/${id}/start-review`, {
+    method: 'POST',
+    body: {},
   });
 }
 

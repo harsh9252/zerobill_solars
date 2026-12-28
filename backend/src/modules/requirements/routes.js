@@ -56,6 +56,14 @@ router.post(
 );
 
 router.post(
+  '/admin/:id/start-review',
+  authenticate,
+  requirePermission('requirements.review'),
+  validate(schema.idParamSchema),
+  controller.adminStartReview
+);
+
+router.post(
   '/admin/:id/request-changes',
   authenticate,
   requirePermission('requirements.review'),

@@ -18,7 +18,8 @@ const ALLOWED_EXT_RE = /\.(pdf|jpe?g|png)$/i;
 
 const formatShortTime = (iso) => {
   if (!iso) return '';
-  return new Date(iso).toLocaleTimeString('en-IN', {
+  const normalized = typeof iso === 'string' ? iso.replace(/Z$/i, '') : iso;
+  return new Date(normalized).toLocaleTimeString('en-IN', {
     hour: '2-digit',
     minute: '2-digit',
     hour12: true,

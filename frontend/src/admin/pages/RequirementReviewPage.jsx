@@ -17,6 +17,7 @@ import {
   addAdminRequirementNote,
   requestRequirementChanges,
   estimateRequirementCapacity,
+  startReviewRequirement,
   approveRequirement,
   rejectRequirement,
   updateRequirementDeadline,
@@ -197,6 +198,19 @@ export default function RequirementReviewPage() {
     setActionModal({ type });
   };
 
+  const handleStartReview = async () => {
+    try {
+      setSubmitting(true);
+      await startReviewRequirement(id);
+      setToast({ type: 'success', message: 'Requirement is now under review' });
+      await loadRequirement();
+    } catch (err) {
+      setToast({ type: 'error', message: err.message || 'Failed to start review' });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleConfirmAction = async (e) => {
     e.preventDefault();
     if (!actionModal) return;
@@ -353,6 +367,25 @@ export default function RequirementReviewPage() {
                   }}
                 >
                   Open Tab
+                </button>
+                <button
+                  type="button"
+                  className="admin-btn-secondary admin-btn-sm"
+                  onClick={async () => {
+                    try {
+                      const blobUrl = await fetchAuthorizedFileUrl(url);
+                      const link = document.createElement('a');
+                      link.href = blobUrl;
+                      link.download = file.originalName || file.fileKind || 'document';
+                      document.body.appendChild(link);
+                      link.click();
+                      document.body.removeChild(link);
+                    } catch (err) {
+                      setToast({ message: err.message || 'Unable to download file', type: 'error' });
+                    }
+                  }}
+                >
+                  Download
                 </button>
               </div>
             </div>
@@ -580,15 +613,75 @@ export default function RequirementReviewPage() {
                 <>
                   {/* Photos & Electricity Bills */}
                   <section className="admin-section">
-                    <h3 className="admin-section__title">Site Photographs ({(detail.photos || []).length})</h3>
-                    {renderFileGrid(detail.photos || [], 'No site photographs uploaded.')}
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: photos.length === 0 ? 0 : 12 }}>
+                      <h3 className="admin-section__title" style={{ marginBottom: 0 }}>Site Photographs ({photos.length})</h3>
+                      {photos.length > 0 && (
+                        <button
+                          type="button"
+                          className="admin-btn-secondary admin-btn-sm"
+                          onClick={async () => {
+                            let failed = 0;
+                            for (const file of photos) {
+                              try {
+                                const url = getRequirementFileUrl(file.filePath);
+                                const blobUrl = await fetchAuthorizedFileUrl(url);
+                                const link = document.createElement('a');
+                                link.href = blobUrl;
+                                link.download = file.originalName || file.fileKind || 'document';
+                                document.body.appendChild(link);
+                                link.click();
+                                document.body.removeChild(link);
+                              } catch {
+                                failed += 1;
+                              }
+                            }
+                            if (failed > 0) {
+                              setToast({ message: `Failed to download ${failed} file(s)`, type: 'error' });
+                            }
+                          }}
+                        >
+                          Download All
+                        </button>
+                      )}
+                    </div>
+                    {renderFileGrid(photos, 'No site photographs uploaded.')}
                   </section>
 
                   <section className="admin-section">
-                    <h3 className="admin-section__title">
-                      Electricity Bills — Admin &amp; Customer Only ({(detail.electricityBills || []).length})
-                    </h3>
-                    {renderFileGrid(detail.electricityBills || [], 'No electricity bills uploaded.')}
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: bills.length === 0 ? 0 : 12 }}>
+                      <h3 className="admin-section__title" style={{ marginBottom: 0 }}>
+                        Electricity Bills — Admin &amp; Customer Only ({bills.length})
+                      </h3>
+                      {bills.length > 0 && (
+                        <button
+                          type="button"
+                          className="admin-btn-secondary admin-btn-sm"
+                          onClick={async () => {
+                            let failed = 0;
+                            for (const file of bills) {
+                              try {
+                                const url = getRequirementFileUrl(file.filePath);
+                                const blobUrl = await fetchAuthorizedFileUrl(url);
+                                const link = document.createElement('a');
+                                link.href = blobUrl;
+                                link.download = file.originalName || file.fileKind || 'document';
+                                document.body.appendChild(link);
+                                link.click();
+                                document.body.removeChild(link);
+                              } catch {
+                                failed += 1;
+                              }
+                            }
+                            if (failed > 0) {
+                              setToast({ message: `Failed to download ${failed} file(s)`, type: 'error' });
+                            }
+                          }}
+                        >
+                          Download All
+                        </button>
+                      )}
+                    </div>
+                    {renderFileGrid(bills, 'No electricity bills uploaded.')}
                   </section>
 
                 </>
@@ -720,6 +813,11 @@ export default function RequirementReviewPage() {
                 <section className="admin-section">
                   <h3 className="admin-section__title">Actions</h3>
                   <div className="admin-action-stack">
+                    {['submitted', 'awaiting_estimation'].includes(detail.status) && (
+                      <button type="button" className="admin-btn-secondary" disabled={submitting} onClick={handleStartReview}>
+                        Start review
+                      </button>
+                    )}
                     <button type="button" className="admin-btn-primary" onClick={() => openModal('approve')}>
                       Approve &amp; Publish
                     </button>

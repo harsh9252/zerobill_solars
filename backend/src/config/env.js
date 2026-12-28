@@ -28,5 +28,10 @@ export const env = {
     email: process.env.EMAIL_PROVIDER || 'dev',
     payment: process.env.PAYMENT_PROVIDER || 'dev',
   },
+  razorpay: {
+    keyId: process.env.RAZORPAY_KEY_ID || '',
+    keySecret: process.env.RAZORPAY_KEY_SECRET || '',
+    webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET || process.env.RAZORPAY_KEY_SECRET || '',
+  },
   isProd: process.env.NODE_ENV === 'production',
 };

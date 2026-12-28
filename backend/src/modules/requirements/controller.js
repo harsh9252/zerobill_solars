@@ -135,6 +135,23 @@ export const adminAddNote = asyncHandler(async (req, res) => {
   created(res, note, 'Note added');
 });
 
+export const adminStartReview = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const result = await reqService.adminStartReview(id, req.user.id);
+
+  await audit({
+    actorId: req.user.id,
+    action: 'requirement.start_review',
+    entity: 'requirement',
+    entityId: String(id),
+    before: result.before,
+    after: { status: 'under_review' },
+    ip: req.ip,
+  });
+
+  ok(res, result.after, 'Requirement is now under review');
+});
+
 export const adminRequestChanges = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const result = await reqService.adminRequestChanges(id, req.user.id, req.body);

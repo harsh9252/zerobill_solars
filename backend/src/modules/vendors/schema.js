@@ -67,8 +67,13 @@ export const serviceAreasSchema = z.object({
     state: z.string(),
     city: z.string()
   })).optional().default([]),
+  districts: z.array(z.object({
+    state: z.string(),
+    district: z.string()
+  })).optional().default([]),
   pincodes: z.array(z.string()).optional().default([]),
   radiusKm: z.number().int().min(0).max(1000).optional().nullable(),
+  installationCapacityKw: z.number().min(0).max(100000).optional().nullable(),
   offersFinancing: z.boolean().optional().default(false)
 });
 

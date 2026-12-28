@@ -33,7 +33,7 @@ export default function AddDetailsCompany({ onNext, onBack, phoneNumber, userTyp
   useEffect(() => {
     setFormData(prev => ({
       ...prev,
-      businessEmail: prev.businessEmail || user?.email || '',
+      businessEmail: prev.businessEmail || user?.email || localStorage.getItem('registerEmail') || localStorage.getItem('loginEmail') || '',
       phone: prev.phone || currentPhone || '',
     }));
   }, [currentPhone, user?.email]);
@@ -257,6 +257,8 @@ export default function AddDetailsCompany({ onNext, onBack, phoneNumber, userTyp
                   onChange={(value) => handleInputChange({ target: { name: 'state', value } })}
                   disabled={false}
                   variant="light"
+                  searchable
+                  searchPlaceholder="Search state..."
                 />
                 {errors.state && <span className="error-message">{errors.state}</span>}
               </div>
@@ -271,6 +273,8 @@ export default function AddDetailsCompany({ onNext, onBack, phoneNumber, userTyp
                   onChange={(value) => handleInputChange({ target: { name: 'city', value } })}
                   disabled={!formData.state}
                   variant="light"
+                  searchable
+                  searchPlaceholder="Search city..."
                 />
                 {errors.city && <span className="error-message">{errors.city}</span>}
               </div>

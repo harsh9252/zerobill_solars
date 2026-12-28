@@ -604,7 +604,13 @@
 
 .admin-file__actions {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.admin-file__actions .admin-btn-sm {
+  white-space: nowrap;
+  padding: 6px 10px;
 }
 
 /* ---------- Notes ---------- */

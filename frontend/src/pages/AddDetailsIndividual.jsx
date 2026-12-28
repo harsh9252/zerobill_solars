@@ -32,7 +32,7 @@ export default function AddDetailsIndividual({ onNext, onBack, phoneNumber }) {
     setFormData(prev => ({
       ...prev,
       fullName: prev.fullName || user?.full_name || user?.fullName || '',
-      email: prev.email || user?.email || '',
+      email: prev.email || user?.email || localStorage.getItem('registerEmail') || localStorage.getItem('loginEmail') || '',
       phone: prev.phone || currentPhone || '',
     }));
   }, [currentPhone, user?.full_name, user?.fullName, user?.email]);
@@ -210,6 +210,8 @@ export default function AddDetailsIndividual({ onNext, onBack, phoneNumber }) {
                     options={INDIA_STATES.map(state => ({ label: state, value: state }))}
                     placeholder="Rajasthan"
                     value={formData.state}
+                    searchable
+                    searchPlaceholder="Search state..."
                     onChange={(value) => handleInputChange({ target: { name: 'state', value } })}
                     variant="light"
                   />
@@ -228,6 +230,8 @@ export default function AddDetailsIndividual({ onNext, onBack, phoneNumber }) {
                     options={formData.state ? getCitiesForState(formData.state).map(city => ({ label: city, value: city })) : []}
                     placeholder="Udaipur"
                     value={formData.city}
+                    searchable
+                    searchPlaceholder="Search city..."
                     onChange={(value) => handleInputChange({ target: { name: 'city', value } })}
                     disabled={!formData.state}
                     variant="light"

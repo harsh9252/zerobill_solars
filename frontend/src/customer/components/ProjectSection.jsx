@@ -29,6 +29,9 @@ import {
   getProjectPayments,
   payMilestone,
   submitMilestoneProof,
+  createRazorpayOrder,
+  openRazorpayCheckout,
+  verifyRazorpayPayment,
   downloadInvoicePdf,
 } from '../../api/payments';
 import {
@@ -306,6 +309,7 @@ export default function ProjectSection({
   const [paySubmitting, setPaySubmitting] = React.useState(false);
   const [payError, setPayError] = React.useState('');
   const [paySuccessBanner, setPaySuccessBanner] = React.useState('');
+  const [photosDocsFilter, setPhotosDocsFilter] = React.useState('all'); // 'all', 'photos', 'documents'
 
   React.useEffect(() => {
     const code = selectedOngoingProject?.projectCode || selectedOngoingProject?.raw?.projectCode;
@@ -443,11 +447,22 @@ export default function ProjectSection({
         });
         setPaySuccessBanner(`Offline payment proof submitted for "${payModalSchedule.title}". Awaiting Finance Admin verification.`);
       } else {
-        await payMilestone(payModalSchedule.id, {
+        const payAmount = payModalSchedule.remainingAmount ?? payModalSchedule.amount;
+        const orderRes = await payMilestone(payModalSchedule.id, {
           method: 'online',
-          amount: payModalSchedule.remainingAmount ?? payModalSchedule.amount,
+          flow: 'order',
+          amount: payAmount,
           idempotencyKey: idemKey,
         });
+        if (orderRes?.provider === 'razorpay' && orderRes?.gatewayOrderId && orderRes?.keyId) {
+          const rzpResp = await openRazorpayCheckout({
+            keyId: orderRes.keyId,
+            amount: orderRes.amount ?? payAmount,
+            orderId: orderRes.gatewayOrderId,
+            description: `Milestone: ${payModalSchedule.title}`,
+          });
+          await verifyRazorpayPayment(rzpResp);
+        }
         setPaySuccessBanner(`Payment successful for "${payModalSchedule.title}"!`);
       }
       const code = selectedOngoingProject?.projectCode || selectedOngoingProject?.id;
@@ -481,6 +496,22 @@ export default function ProjectSection({
     try {
       setFinalizeSubmitting(true);
       setFinalizeError('');
+      const finalizeAmount = Number(selectedVendorForDetails?.bookingFee || selectedVendorForDetails?.finalAmount || selectedVendorForDetails?.priceNum || 500);
+      if (finalizeAmount > 0) {
+        const rzpOrder = await createRazorpayOrder({
+          amount: finalizeAmount,
+          reference: `finalize_bid_${bidId}`,
+        });
+        if (rzpOrder?.provider === 'razorpay' && rzpOrder?.gatewayOrderId && rzpOrder?.keyId) {
+          const rzpResp = await openRazorpayCheckout({
+            keyId: rzpOrder.keyId,
+            amount: rzpOrder.amount ?? finalizeAmount,
+            orderId: rzpOrder.gatewayOrderId,
+            description: 'Vendor Finalization Payment',
+          });
+          await verifyRazorpayPayment(rzpResp);
+        }
+      }
       const res = await finalizeBid(bidId, { agreed: true });
       setFinalizedResult(res);
       setShowPaymentSuccess(true);
@@ -631,11 +662,25 @@ export default function ProjectSection({
     };
   };
 
-  const handleConfirmUnlock = async () => {
+  const handleConfirmUnlock = async (fee) => {
     if (!selectedAwaitingBid?.id) return;
     try {
       setUnlockSubmitting(true);
-      await unlockRequirementBids(selectedAwaitingBid.id);
+      const unlockAmount = Number(fee || 200);
+      const rzpOrder = await createRazorpayOrder({
+        amount: unlockAmount,
+        reference: `bid_unlock_${selectedAwaitingBid.id}`,
+      });
+      let paymentData = {};
+      if (rzpOrder?.provider === 'razorpay' && rzpOrder?.gatewayOrderId && rzpOrder?.keyId) {
+        paymentData = await openRazorpayCheckout({
+          keyId: rzpOrder.keyId,
+          amount: rzpOrder.amount ?? unlockAmount,
+          orderId: rzpOrder.gatewayOrderId,
+          description: 'Unlock All Vendor Bids',
+        });
+      }
+      await unlockRequirementBids(selectedAwaitingBid.id, paymentData);
       setShowUnlockModal(false);
       await loadRequirementBids();
     } catch (err) {
@@ -1041,7 +1086,7 @@ export default function ProjectSection({
                             {isEditableStatus(req.status) && (
                               <button
                                 type="button"
-                                className="review-edit-btn"
+                                className="req-action-btn req-action-btn--edit"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   onEditRequirement?.(req);
@@ -1052,7 +1097,7 @@ export default function ProjectSection({
                             )}
                             <button
                               type="button"
-                              className="review-edit-btn"
+                              className="req-action-btn req-action-btn--duplicate"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 onDuplicateRequirement?.(req);
@@ -1063,8 +1108,7 @@ export default function ProjectSection({
                             {isCancellableStatus(req.status) && (
                               <button
                                 type="button"
-                                className="review-edit-btn"
-                                style={{ color: '#dc2626' }}
+                                className="req-action-btn req-action-btn--cancel"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   onOpenCancelRequirement?.(req);
@@ -1243,7 +1287,7 @@ export default function ProjectSection({
                         {isEditableStatus(req.status) && (
                           <button
                             type="button"
-                            className="review-edit-btn"
+                            className="req-action-btn req-action-btn--edit"
                             onClick={(e) => {
                               e.stopPropagation();
                               onEditRequirement?.(req);
@@ -1254,7 +1298,7 @@ export default function ProjectSection({
                         )}
                         <button
                           type="button"
-                          className="review-edit-btn"
+                          className="req-action-btn req-action-btn--duplicate"
                           onClick={(e) => {
                             e.stopPropagation();
                             onDuplicateRequirement?.(req);
@@ -1265,8 +1309,7 @@ export default function ProjectSection({
                         {isCancellableStatus(req.status) && (
                           <button
                             type="button"
-                            className="review-edit-btn"
-                            style={{ color: '#dc2626' }}
+                            className="req-action-btn req-action-btn--cancel"
                             onClick={(e) => {
                               e.stopPropagation();
                               onOpenCancelRequirement?.(req);
@@ -2035,11 +2078,93 @@ export default function ProjectSection({
                         <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>
                           Upload Transfer Screenshot / Receipt (PDF, JPG, PNG)
                         </label>
-                        <input
-                          type="file"
-                          accept=".pdf,image/png,image/jpeg"
-                          onChange={(e) => setPayFile(e.target.files?.[0] || null)}
-                        />
+                        <div style={{ position: 'relative' }}>
+                          <input
+                            type="file"
+                            id="payment-proof-upload"
+                            accept=".pdf,image/png,image/jpeg"
+                            onChange={(e) => setPayFile(e.target.files?.[0] || null)}
+                            style={{ display: 'none' }}
+                          />
+                          <label
+                            htmlFor="payment-proof-upload"
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '8px',
+                              width: '100%',
+                              padding: '12px 16px',
+                              borderRadius: '8px',
+                              border: '2px dashed #d1d5db',
+                              background: '#f9fafb',
+                              cursor: 'pointer',
+                              transition: 'all 0.2s ease',
+                              boxSizing: 'border-box',
+                            }}
+                            onMouseEnter={(e) => {
+                              e.currentTarget.style.borderColor = '#007E3E';
+                              e.currentTarget.style.background = '#f0fdf4';
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.borderColor = '#d1d5db';
+                              e.currentTarget.style.background = '#f9fafb';
+                            }}
+                          >
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                              <path d="M21 15V19C21 19.5304 20.7893 20.0391 20.4142 20.4142C20.0391 20.7893 19.5304 21 19 21H5C4.46957 21 3.96086 20.7893 3.58579 20.4142C3.21071 20.0391 3 19.5304 3 19V15" stroke="#007E3E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                              <path d="M17 8L12 3L7 8" stroke="#007E3E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                              <path d="M12 3V15" stroke="#007E3E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                            </svg>
+                            <span style={{ fontSize: '14px', fontWeight: 600, color: '#007E3E' }}>
+                              {payFile ? payFile.name : 'Choose File'}
+                            </span>
+                            {!payFile && (
+                              <span style={{ fontSize: '12px', color: '#6b7280' }}>
+                                or drag and drop
+                              </span>
+                            )}
+                          </label>
+                          {payFile && (
+                            <div style={{
+                              marginTop: '8px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '8px',
+                              padding: '8px 12px',
+                              background: '#f0fdf4',
+                              borderRadius: '6px',
+                              border: '1px solid #bbf7d0'
+                            }}>
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M9 12L11 14L15 10M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z" stroke="#16a34a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                              </svg>
+                              <span style={{ fontSize: '13px', color: '#16a34a', fontWeight: 500, flex: 1 }}>
+                                {payFile.name}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  setPayFile(null);
+                                  document.getElementById('payment-proof-upload').value = '';
+                                }}
+                                style={{
+                                  background: 'none',
+                                  border: 'none',
+                                  cursor: 'pointer',
+                                  padding: '2px',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                }}
+                              >
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                  <path d="M18 6L6 18M6 6L18 18" stroke="#dc2626" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                                </svg>
+                              </button>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </>
                   ) : (
@@ -2464,43 +2589,55 @@ export default function ProjectSection({
               paddingBottom: '12px',
               justifyContent: 'flex-start'
             }}>
-              <button style={{
-                padding: '8px 16px',
-                background: '#f0fdf4',
-                border: '1.5px solid #007E3E',
-                borderRadius: '20px',
-                cursor: 'pointer',
-                fontSize: '13px',
-                fontWeight: '600',
-                color: '#007E3E',
-                fontFamily: "'Manrope', sans-serif"
-              }}>
+              <button 
+                onClick={() => setPhotosDocsFilter('all')}
+                style={{
+                  padding: '8px 16px',
+                  background: photosDocsFilter === 'all' ? '#f0fdf4' : 'transparent',
+                  border: photosDocsFilter === 'all' ? '1.5px solid #007E3E' : '1.5px solid #e5e7eb',
+                  borderRadius: '20px',
+                  cursor: 'pointer',
+                  fontSize: '13px',
+                  fontWeight: photosDocsFilter === 'all' ? '600' : '500',
+                  color: photosDocsFilter === 'all' ? '#007E3E' : '#666',
+                  fontFamily: "'Manrope', sans-serif",
+                  transition: 'all 0.2s ease'
+                }}
+              >
                 All
               </button>
-              <button style={{
-                padding: '8px 16px',
-                background: 'transparent',
-                border: '1.5px solid #e5e7eb',
-                borderRadius: '20px',
-                cursor: 'pointer',
-                fontSize: '13px',
-                fontWeight: '500',
-                color: '#666',
-                fontFamily: "'Manrope', sans-serif"
-              }}>
+              <button 
+                onClick={() => setPhotosDocsFilter('photos')}
+                style={{
+                  padding: '8px 16px',
+                  background: photosDocsFilter === 'photos' ? '#f0fdf4' : 'transparent',
+                  border: photosDocsFilter === 'photos' ? '1.5px solid #007E3E' : '1.5px solid #e5e7eb',
+                  borderRadius: '20px',
+                  cursor: 'pointer',
+                  fontSize: '13px',
+                  fontWeight: photosDocsFilter === 'photos' ? '600' : '500',
+                  color: photosDocsFilter === 'photos' ? '#007E3E' : '#666',
+                  fontFamily: "'Manrope', sans-serif",
+                  transition: 'all 0.2s ease'
+                }}
+              >
                 Photos
               </button>
-              <button style={{
-                padding: '8px 16px',
-                background: 'transparent',
-                border: '1.5px solid #e5e7eb',
-                borderRadius: '20px',
-                cursor: 'pointer',
-                fontSize: '13px',
-                fontWeight: '500',
-                color: '#666',
-                fontFamily: "'Manrope', sans-serif"
-              }}>
+              <button 
+                onClick={() => setPhotosDocsFilter('documents')}
+                style={{
+                  padding: '8px 16px',
+                  background: photosDocsFilter === 'documents' ? '#f0fdf4' : 'transparent',
+                  border: photosDocsFilter === 'documents' ? '1.5px solid #007E3E' : '1.5px solid #e5e7eb',
+                  borderRadius: '20px',
+                  cursor: 'pointer',
+                  fontSize: '13px',
+                  fontWeight: photosDocsFilter === 'documents' ? '600' : '500',
+                  color: photosDocsFilter === 'documents' ? '#007E3E' : '#666',
+                  fontFamily: "'Manrope', sans-serif",
+                  transition: 'all 0.2s ease'
+                }}
+              >
                 Documents
               </button>
             </div>
@@ -2511,7 +2648,7 @@ export default function ProjectSection({
             )}
 
             {/* Recent Photos */}
-            {!ongoingProjectDetailLoading && ongoingProjectDetail && (() => {
+            {!ongoingProjectDetailLoading && ongoingProjectDetail && (photosDocsFilter === 'all' || photosDocsFilter === 'photos') && (() => {
               const photos = ongoingProjectDetail.updates?.flatMap(update => 
                 (update.photos || []).filter(photo => {
                   const mime = photo.mimeType || '';
@@ -2552,11 +2689,15 @@ export default function ProjectSection({
                     ))}
                   </div>
                 </div>
-              ) : null;
+              ) : (photosDocsFilter === 'photos' ? (
+                <div style={{ padding: '24px', textAlign: 'center', color: '#6B7280' }}>
+                  No photos available
+                </div>
+              ) : null);
             })()}
 
             {/* Recent Documents */}
-            {!ongoingProjectDetailLoading && ongoingProjectDetail && (() => {
+            {!ongoingProjectDetailLoading && ongoingProjectDetail && (photosDocsFilter === 'all' || photosDocsFilter === 'documents') && (() => {
               const documents = ongoingProjectDetail.documents || [];
               
               const getFileTypeInfo = (mimeType, originalName) => {
@@ -2669,7 +2810,11 @@ export default function ProjectSection({
                     })}
                   </div>
                 </div>
-              ) : null;
+              ) : (photosDocsFilter === 'documents' ? (
+                <div style={{ padding: '24px', textAlign: 'center', color: '#6B7280' }}>
+                  No documents available
+                </div>
+              ) : null);
             })()}
 
             {/* Empty State */}
@@ -3544,6 +3689,10 @@ export default function ProjectSection({
                         onEditRequirement?.(selectedBidDetail.requirement);
                       }}
                     >
+                      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                      </svg>
                       Edit Requirement
                     </button>
                   )}
@@ -3556,6 +3705,10 @@ export default function ProjectSection({
                         setSelectedBidDetail(null);
                       }}
                     >
+                      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                      </svg>
                       Duplicate Requirement
                     </button>
                   )}
@@ -3961,6 +4114,10 @@ export default function ProjectSection({
                         onEditRequirement?.(activeReq);
                       }}
                     >
+                      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                      </svg>
                       Edit Requirement
                     </button>
                   )}
@@ -3973,6 +4130,10 @@ export default function ProjectSection({
                         setSelectedPendingCard(null);
                       }}
                     >
+                      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                      </svg>
                       Duplicate Requirement
                     </button>
                   )}

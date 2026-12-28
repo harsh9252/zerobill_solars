@@ -732,6 +732,16 @@ html, body {
   color: #1e40af;
 }
 
+.status-badge.cancelled {
+  background-color: #fef2f2;
+  color: #dc2626;
+  border-color: #fecaca;
+}
+
+.status-badge.cancelled::before {
+  display: none;
+}
+
 /* Progress Section */
 .progress-section {
   margin-top: 12px;
@@ -4217,7 +4227,7 @@ html, body {
 .project-menu-item svg {
   width: 18px;
   height: 18px;
-  color: #111;
+  color: #6B7280;
   flex-shrink: 0;
 }
 

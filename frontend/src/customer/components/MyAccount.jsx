@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { deactivateAccount } from '../../api/auth.js';
 import '../styles/MyAccount.css';
 import '../styles/Responsive.css'; 
 import '../styles/CustomerTheme.css';   
@@ -144,6 +145,9 @@ function CustomerPaymentsView({ onBack }) {
 export default function MyAccount() {
   const navigate = useNavigate();
   const { logout } = useAuth();
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isDeactivating, setIsDeactivating] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
   const [activeSection, setActiveSection] = useState(null);
 
   const handleLogout = async () => {
@@ -347,6 +351,37 @@ if (activeSection === 'payments') {
           </svg>
         </button>
 
+        <button className="account-menu-item" onClick={() => navigate('/change-password')}>
+          <div className="menu-item-content">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z" fill="currentColor"/>
+            </svg>
+            <span>Change Password</span>
+          </div>
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </button>
+
+        <button
+          className="account-menu-item"
+          onClick={() => {
+            setDeleteError('');
+            setShowDeleteModal(true);
+          }}
+          style={{ color: '#dc2626' }}
+        >
+          <div className="menu-item-content">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" fill="currentColor"/>
+            </svg>
+            <span>Deactivate Account</span>
+          </div>
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </button>
+
         <button className="account-menu-item" onClick={handleLogout}>
           <div className="menu-item-content">
             <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -359,6 +394,86 @@ if (activeSection === 'payments') {
           </svg>
         </button>
       </section>
+
+      {showDeleteModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0, 0, 0, 0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '16px',
+          }}
+        >
+          <div
+            style={{
+              background: '#ffffff',
+              borderRadius: '14px',
+              padding: '24px',
+              maxWidth: '400px',
+              width: '100%',
+              boxShadow: '0 10px 25px rgba(0, 0, 0, 0.15)',
+            }}
+          >
+            <h3 style={{ margin: '0 0 8px', fontSize: '18px', color: '#111827' }}>
+              Deactivate Account
+            </h3>
+            <p style={{ margin: '0 0 16px', fontSize: '14px', color: '#4b5563', lineHeight: 1.5 }}>
+              Are you sure you want to deactivate your account? You will be logged out immediately.
+            </p>
+            {deleteError && (
+              <p style={{ margin: '0 0 12px', fontSize: '13px', color: '#dc2626' }}>{deleteError}</p>
+            )}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <button
+                type="button"
+                disabled={isDeactivating}
+                onClick={async () => {
+                  setIsDeactivating(true);
+                  setDeleteError('');
+                  try {
+                    await deactivateAccount('deactivate');
+                    await logout();
+                  } catch (err) {
+                    setDeleteError(err.message || 'Failed to deactivate account');
+                    setIsDeactivating(false);
+                  }
+                }}
+                style={{
+                  padding: '10px 14px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  background: '#dc2626',
+                  color: '#ffffff',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                {isDeactivating ? 'Processing...' : 'Deactivate Account'}
+              </button>
+              <button
+                type="button"
+                disabled={isDeactivating}
+                onClick={() => setShowDeleteModal(false)}
+                style={{
+                  padding: '10px 14px',
+                  borderRadius: '8px',
+                  border: '1px solid #d1d5db',
+                  background: '#ffffff',
+                  color: '#374151',
+                  fontWeight: 500,
+                  cursor: 'pointer',
+                }}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

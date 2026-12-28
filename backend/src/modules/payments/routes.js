@@ -13,6 +13,10 @@ const vendorGuard = [authenticate, requireRole('vendor'), loadVendor, checkVendo
 // Payment gateway webhook (signature verified inside adapter)
 router.post('/webhook', controller.paymentWebhook);
 
+// Razorpay order & verification endpoints
+router.post('/razorpay/order', authenticate, controller.createRazorpayOrder);
+router.post('/razorpay/verify', authenticate, controller.verifyRazorpayPayment);
+
 // Admin routes
 router.get(
   '/admin/summary',

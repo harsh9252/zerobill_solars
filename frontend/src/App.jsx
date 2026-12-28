@@ -7,6 +7,7 @@ import { translateElement, translateElementSync } from './utils/translator'
 import { RequireAuth } from './components/RequireAuth'
 import Login from './pages/Login'
 import OTPVerification from './pages/OTPVerification'
+import ChangePassword from './pages/ChangePassword'
 import SelectRole from './pages/SelectRole'
 import SelectVendorRole from './pages/SelectVendorRole'
 import CreateProfile from './pages/CreateProfile'
@@ -228,6 +229,7 @@ function App() {
       <Routes>
         <Route path="/" element={<Login />} />
         <Route path="/otp" element={<OTPVerification />} />
+        <Route path="/change-password" element={<ChangePassword />} />
         <Route path="/role" element={<SelectRole />} />
         <Route path="/vendor-role" element={<RequireAuth role="vendor"><SelectVendorRole onNext={handleVendorRoleNext} onBack={handleBack} phoneNumber={phoneNumber} /></RequireAuth>} />
         <Route path="/profile" element={<RequireAuth role={['customer', 'vendor']}><CreateProfile onNext={handleProfileNext} onBack={handleBack} phoneNumber={phoneNumber} /></RequireAuth>} />

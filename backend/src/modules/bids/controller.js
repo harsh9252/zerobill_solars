@@ -197,7 +197,7 @@ export const customerListBids = asyncHandler(async (req, res) => {
 });
 
 export const unlockBids = asyncHandler(async (req, res) => {
-  const data = await bidService.unlockRequirementBids(req.user.id, req.params.requirementId);
+  const data = await bidService.unlockRequirementBids(req.user.id, req.params.requirementId, req.body || {});
   ok(res, data, data.alreadyUnlocked ? 'Bids already unlocked' : 'All bids unlocked');
 });
 

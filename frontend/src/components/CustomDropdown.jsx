@@ -9,9 +9,13 @@ export default function CustomDropdown({
   label = '',
   disabled = false,
   variant = 'light', // "light" or "default"
+  searchable = false,
+  searchPlaceholder = 'Search...',
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
   const dropdownRef = useRef(null);
+  const searchInputRef = useRef(null);
 
   const selectedOption = options.find((opt) => opt.value === value);
   const displayText = selectedOption ? selectedOption.label : placeholder;
@@ -37,10 +41,25 @@ export default function CustomDropdown({
     };
   }, []);
 
+  useEffect(() => {
+    if (isOpen && searchable) {
+      searchInputRef.current?.focus();
+    } else if (!isOpen) {
+      setSearchTerm('');
+    }
+  }, [isOpen, searchable]);
+
   const handleSelect = (optionValue) => {
     onChange(optionValue);
     setIsOpen(false);
+    setSearchTerm('');
   };
+
+  const filteredOptions = searchable && searchTerm.trim()
+    ? options.filter((opt) =>
+        opt.label.toLowerCase().includes(searchTerm.trim().toLowerCase())
+      )
+    : options;
 
   return (
     <div className="custom-dropdown-wrapper">
@@ -81,18 +100,35 @@ export default function CustomDropdown({
 
         {isOpen && (
           <div className="custom-dropdown-menu" role="listbox">
-            {options.map((option) => (
-              <button
-                type="button"
-                role="option"
-                aria-selected={value === option.value}
-                key={option.value}
-                className={`custom-dropdown-item ${value === option.value ? 'active' : ''}`}
-                onClick={() => handleSelect(option.value)}
-              >
-                {option.label}
-              </button>
-            ))}
+            {searchable && (
+              <div className="custom-dropdown-search-wrapper">
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  className="custom-dropdown-search-input"
+                  placeholder={searchPlaceholder}
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  onClick={(e) => e.stopPropagation()}
+                />
+              </div>
+            )}
+            {filteredOptions.length > 0 ? (
+              filteredOptions.map((option) => (
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={value === option.value}
+                  key={option.value}
+                  className={`custom-dropdown-item ${value === option.value ? 'active' : ''}`}
+                  onClick={() => handleSelect(option.value)}
+                >
+                  {option.label}
+                </button>
+              ))
+            ) : (
+              <div className="custom-dropdown-empty">No results found</div>
+            )}
           </div>
         )}
       </div>

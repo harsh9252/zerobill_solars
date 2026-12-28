@@ -425,7 +425,12 @@ export async function updateCustomerRequirement(customerId, requirementId, data,
   const nextCity = data.city ?? existing.city;
   const nextState = data.state ?? existing.state;
   const nextLocationText = data.locationText ?? existing.location_text ?? [nextCity, nextState].filter(Boolean).join(', ');
-  const nextStatus = nextCapacityPath === 'B' ? 'awaiting_estimation' : 'submitted';
+  const nextStatus =
+    existing.status === 'needs_changes'
+      ? 'under_review'
+      : nextCapacityPath === 'B'
+        ? 'awaiting_estimation'
+        : 'submitted';
   const fee = nextCapacityPath === 'B' ? await getNumber('capacity_estimation_fee', 0) : 0;
 
   await withTransaction(async (conn) => {
@@ -1020,7 +1025,7 @@ export async function adminEstimateCapacity(requirementId, adminId, { capacityKw
       );
     }
 
-    const nextStatus = existing.status === 'awaiting_estimation' ? 'submitted' : existing.status;
+    const nextStatus = existing.status === 'awaiting_estimation' ? 'under_review' : existing.status;
     await conn.query(
       'UPDATE requirements SET capacity_kw = ?, status = ?, updated_at = NOW() WHERE id = ?',
       [capacityKw, nextStatus, requirementId]
@@ -1053,6 +1058,30 @@ export async function adminEstimateCapacity(requirementId, adminId, { capacityKw
 
   const detail = await adminGetRequirementDetail(requirementId);
   return { before: { capacity_kw: existing.capacity_kw, status: existing.status }, after: detail };
+}
+
+export async function adminStartReview(requirementId, adminId) {
+  const existing = await queryOne('SELECT * FROM requirements WHERE id = ? AND deleted_at IS NULL', [requirementId]);
+  if (!existing) throw notFound('Requirement not found');
+
+  if (!['submitted', 'awaiting_estimation'].includes(existing.status)) {
+    throw badRequest(`Cannot start review while status is "${existing.status}"`);
+  }
+
+  await withTransaction(async (conn) => {
+    await conn.query("UPDATE requirements SET status = 'under_review', updated_at = NOW() WHERE id = ?", [requirementId]);
+    await addStatusHistory(conn, {
+      requirementId,
+      fromStatus: existing.status,
+      toStatus: 'under_review',
+      title: 'Under Review',
+      description: 'Admin started reviewing the requirement.',
+      actorId: adminId,
+    });
+  });
+
+  const detail = await adminGetRequirementDetail(requirementId);
+  return { before: { status: existing.status }, after: detail };
 }
 
 export async function adminApproveRequirement(requirementId, adminId, { biddingDays } = {}) {

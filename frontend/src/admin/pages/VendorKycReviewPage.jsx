@@ -6,6 +6,7 @@ import Toast from '../components/Toast.jsx';
 import { AuthImage, AuthFrame } from '../../components/AuthImage.jsx';
 import {
   getVendorById,
+  startVendorKycReview,
   approveVendorKyc,
   rejectVendorKyc,
   suspendVendor,
@@ -123,6 +124,19 @@ export default function VendorKycReviewPage() {
   const openModal = (type) => {
     setActionNote('');
     setActionModal({ type });
+  };
+
+  const handleStartReview = async () => {
+    try {
+      setSubmitting(true);
+      await startVendorKycReview(id);
+      setToast({ message: 'Vendor KYC is now under review.', type: 'success' });
+      await loadVendor();
+    } catch (err) {
+      setToast({ message: err.message || 'Failed to start KYC review.', type: 'error' });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleConfirmAction = async (e) => {
@@ -363,7 +377,39 @@ export default function VendorKycReviewPage() {
               {/* ---------- Documents ---------- */}
               {tab === 'documents' && (
                 <section className="admin-section">
-                  <h3 className="admin-section__title">KYC &amp; Profile Documents ({documents.length})</h3>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: documents.length === 0 ? 0 : 8 }}>
+                    <h3 className="admin-section__title" style={{ marginBottom: 0 }}>
+                      KYC &amp; Profile Documents ({documents.length})
+                    </h3>
+                    {documents.length > 0 && (
+                      <button
+                        type="button"
+                        className="admin-btn-secondary admin-btn-sm"
+                        onClick={async () => {
+                          let failed = 0;
+                          for (const doc of documents) {
+                            try {
+                              const url = getUploadUrl(doc.file_path);
+                              const blobUrl = await fetchAuthorizedFileUrl(url);
+                              const link = document.createElement('a');
+                              link.href = blobUrl;
+                              link.download = doc.original_name || doc.file_name || `${humanize(doc.doc_type) || 'document'}`;
+                              document.body.appendChild(link);
+                              link.click();
+                              document.body.removeChild(link);
+                            } catch {
+                              failed += 1;
+                            }
+                          }
+                          if (failed > 0) {
+                            setToast({ message: `Failed to download ${failed} document(s)`, type: 'error' });
+                          }
+                        }}
+                      >
+                        Download All
+                      </button>
+                    )}
+                  </div>
                   {documents.length === 0 ? (
                     <p className="admin-muted">No documents uploaded yet.</p>
                   ) : (
@@ -425,6 +471,25 @@ export default function VendorKycReviewPage() {
                                   }}
                                 >
                                   Open Tab
+                                </button>
+                                <button
+                                  type="button"
+                                  className="admin-btn-secondary admin-btn-sm"
+                                  onClick={async () => {
+                                    try {
+                                      const blobUrl = await fetchAuthorizedFileUrl(url);
+                                      const link = document.createElement('a');
+                                      link.href = blobUrl;
+                                      link.download = doc.original_name || doc.file_name || `${humanize(doc.doc_type) || 'document'}`;
+                                      document.body.appendChild(link);
+                                      link.click();
+                                      document.body.removeChild(link);
+                                    } catch (err) {
+                                      setToast({ message: err.message || 'Unable to download document', type: 'error' });
+                                    }
+                                  }}
+                                >
+                                  Download
                                 </button>
                               </div>
 
@@ -601,6 +666,11 @@ export default function VendorKycReviewPage() {
               <section className="admin-section">
                 <h3 className="admin-section__title">Actions</h3>
                 <div className="admin-action-stack">
+                  {status === 'submitted' && (
+                    <button type="button" className="admin-btn-secondary" disabled={submitting} onClick={handleStartReview}>
+                      Start review
+                    </button>
+                  )}
                   {status !== 'approved' && status !== 'suspended' && (
                     <button type="button" className="admin-btn-primary" onClick={() => openModal('approve')}>
                       Approve KYC

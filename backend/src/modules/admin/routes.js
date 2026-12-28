@@ -135,6 +135,14 @@ router.get(
 );
 
 router.post(
+  '/vendors/:id/kyc/start-review',
+  authenticate,
+  requirePermission('vendors.kyc.review'),
+  validate(schema.idParamSchema),
+  controller.startVendorKycReview
+);
+
+router.post(
   '/vendors/:id/kyc/approve',
   authenticate,
   requirePermission('vendors.kyc.review'),

@@ -86,6 +86,59 @@ export const payNonProjectFee = async (payload) => {
   });
 };
 
+export const createRazorpayOrder = async ({ amount, currency = 'INR', reference } = {}) => {
+  return await fetchApi('/payments/razorpay/order', {
+    method: 'POST',
+    body: { amount: Number(amount), currency, ...(reference ? { reference } : {}) },
+  });
+};
+
+export const verifyRazorpayPayment = async ({
+  razorpay_order_id,
+  razorpay_payment_id,
+  razorpay_signature,
+}) => {
+  return await fetchApi('/payments/razorpay/verify', {
+    method: 'POST',
+    body: { razorpay_order_id, razorpay_payment_id, razorpay_signature },
+  });
+};
+
+export const openRazorpayCheckout = ({
+  keyId,
+  amount,
+  currency = 'INR',
+  orderId,
+  name = 'ZeroBills Solar',
+  description = 'Payment',
+  prefill = {},
+}) => {
+  return new Promise((resolve, reject) => {
+    if (typeof window === 'undefined' || !window.Razorpay) {
+      reject(new Error('Razorpay Checkout SDK failed to load. Please refresh and try again.'));
+      return;
+    }
+    const rzp = new window.Razorpay({
+      key: keyId,
+      amount: Math.round(Number(amount) * 100),
+      currency,
+      name,
+      description,
+      order_id: orderId,
+      prefill,
+      theme: { color: '#16a34a' },
+      handler: (response) => resolve(response),
+      modal: {
+        ondismiss: () => reject(new Error('Payment cancelled by user')),
+      },
+    });
+    rzp.on('payment.failed', (resp) => {
+      reject(new Error(resp?.error?.description || 'Payment failed'));
+    });
+    rzp.open();
+  });
+};
+
 export const listMyInvoices = async (params = {}) => {
   return await fetchApi(`/payments/invoices${buildQuery(params)}`);
 };

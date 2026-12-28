@@ -537,11 +537,11 @@
 }
 
 .vendor-msg {
-  align-items: flex-end;
+  align-items: flex-start;
 }
 
 .user-msg {
-  align-items: flex-start;
+  align-items: flex-end;
 }
 
 .msg-bubble {
@@ -552,15 +552,15 @@
 }
 
 .vendor-bubble {
-  background-color: #007E3E;
-  border: none;
-  color: white;
-}
-
-.user-bubble {
   background-color: #F0F0F0;
   border: none;
   color: #111;
+}
+
+.user-bubble {
+  background-color: #007E3E;
+  border: none;
+  color: white;
 }
 
 .msg-text {

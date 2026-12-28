@@ -101,9 +101,10 @@ export const getRequirementBids = async (requirementId, params = {}) => {
   return await fetchApi(`/bids/requirement/${requirementId}${buildQuery(params)}`);
 };
 
-export const unlockRequirementBids = async (requirementId) => {
+export const unlockRequirementBids = async (requirementId, paymentData = {}) => {
   return await fetchApi(`/bids/requirement/${requirementId}/unlock`, {
     method: 'POST',
+    body: paymentData,
   });
 };
 

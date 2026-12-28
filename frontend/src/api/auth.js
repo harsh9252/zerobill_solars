@@ -2,15 +2,16 @@
 import { fetchApi, saveAuthTokens, saveLoginToken, getLoginToken } from './client.js';
 
 /**
- * Send OTP to phone number
+ * Send OTP to phone number or email address
  * POST /auth/send-otp
- * @param {string} phone - 10-digit phone number
+ * @param {string|{ phone?: string, email?: string }} target
  * @returns {Promise<{ resendInSeconds }>}
  */
-export async function sendOtp(phone) {
+export async function sendOtp(target) {
+  const body = typeof target === 'string' ? { phone: target } : target;
   const data = await fetchApi('/auth/send-otp', {
     method: 'POST',
-    body: { phone },
+    body,
   });
   return data;
 }
@@ -18,14 +19,15 @@ export async function sendOtp(phone) {
 /**
  * Verify OTP code
  * POST /auth/verify-otp
- * @param {string} phone - 10-digit phone number
- * @param {string} otp - OTP code
+ * @param {string|{ phone?: string, email?: string, otp: string, registerEmail?: string, registerPhone?: string }} payload
+ * @param {string} [otpArg]
  * @returns {Promise<{ loginToken, isNewUser, roles }>}
  */
-export async function verifyOtp(phone, otp) {
+export async function verifyOtp(payload, otpArg) {
+  const body = typeof payload === 'string' ? { phone: payload, otp: otpArg } : payload;
   const data = await fetchApi('/auth/verify-otp', {
     method: 'POST',
-    body: { phone, otp },
+    body,
   });
   // Save login token for next step
   saveLoginToken(data.loginToken);
@@ -129,4 +131,72 @@ export async function switchRole(role) {
   // Save new access token
   localStorage.setItem('zbe_access', data.accessToken);
   return data;
+}
+
+/**
+ * Register with mobile number, email, and password
+ * POST /auth/register
+ */
+export async function registerUser({ phone, email, password, fullName }) {
+  return fetchApi('/auth/register', {
+    method: 'POST',
+    body: { phone, email, password, fullName },
+  });
+}
+
+/**
+ * Login with registered credentials (email or phone + password)
+ * POST /auth/login
+ */
+export async function loginWithPassword({ identifier, password }) {
+  const data = await fetchApi('/auth/login', {
+    method: 'POST',
+    body: { identifier, password },
+  });
+  saveLoginToken(data.loginToken);
+  return data;
+}
+
+/**
+ * Request password reset OTP
+ * POST /auth/forgot-password
+ */
+export async function forgotPassword(identifier) {
+  return fetchApi('/auth/forgot-password', {
+    method: 'POST',
+    body: { identifier },
+  });
+}
+
+/**
+ * Reset password with OTP
+ * POST /auth/reset-password
+ */
+export async function resetPassword({ identifier, otp, newPassword }) {
+  return fetchApi('/auth/reset-password', {
+    method: 'POST',
+    body: { identifier, otp, newPassword },
+  });
+}
+
+/**
+ * Change password for logged-in user
+ * POST /auth/change-password
+ */
+export async function changePassword({ currentPassword, newPassword }) {
+  return fetchApi('/auth/change-password', {
+    method: 'POST',
+    body: { currentPassword, newPassword },
+  });
+}
+
+/**
+ * Deactivate or delete logged-in user's account
+ * POST /auth/deactivate-account
+ */
+export async function deactivateAccount(action = 'deactivate') {
+  return fetchApi('/auth/deactivate-account', {
+    method: 'POST',
+    body: { action },
+  });
 }

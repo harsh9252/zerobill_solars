@@ -9,6 +9,11 @@ import {
   updateMyRequirement,
   deleteRequirementFile,
 } from '../../api/customer';
+import {
+  createRazorpayOrder,
+  openRazorpayCheckout,
+  verifyRazorpayPayment,
+} from '../../api/payments';
 
 export default function PostRequirement({ onClose, onContinue }) {
   const { settings } = useSettings();
@@ -55,6 +60,7 @@ export default function PostRequirement({ onClose, onContinue }) {
   const [loadingEdit, setLoadingEdit] = useState(Boolean(editId));
   const [isPosted, setIsPosted] = useState(false);
   const [fetchingLocation, setFetchingLocation] = useState(false);
+  const [locationModal, setLocationModal] = useState(null);
 
   // Load existing requirement when editing (?edit=<id>)
   useEffect(() => {
@@ -75,7 +81,13 @@ export default function PostRequirement({ onClose, onContinue }) {
         setCity(req.city || '');
         setLocation(req.locationText || '');
         setCoords({ lat: req.latitude ?? null, lng: req.longitude ?? null });
-        setAdditionalNotes(req.notes || '');
+        const normalizedNotes = Array.isArray(req.notes)
+          ? req.notes
+              .map((n) => (typeof n === 'string' ? n : (n?.note ?? n?.text ?? '')))
+              .filter(Boolean)
+              .join('\n')
+          : (typeof req.notes === 'string' ? req.notes : '');
+        setAdditionalNotes(normalizedNotes);
         setExistingPhotos(req.photos || []);
         setExistingBills(req.electricityBills || []);
       })
@@ -440,9 +452,28 @@ export default function PostRequirement({ onClose, onContinue }) {
       },
       (error) => {
         console.error('Geolocation error:', error);
-        setErrors(prev => ({ 
-          ...prev, 
-          state: 'Unable to fetch GPS location. Please select state and city manually.' 
+        if (error.code === 1) {
+          setLocationModal({
+            title: 'Location Permission Needed',
+            message:
+              'Location access is blocked in your browser. Please allow location access from the browser address bar (lock/site-settings icon) and turn on device location, then try again.'
+          });
+        } else if (error.code === 2) {
+          setLocationModal({
+            title: 'Turn On Location',
+            message:
+              'Unable to detect your location. Please turn on your device/browser location services and try again.'
+          });
+        } else {
+          setLocationModal({
+            title: 'Location Request Timed Out',
+            message:
+              'Taking too long to fetch your location. Please make sure location is turned on and try again.'
+          });
+        }
+        setErrors(prev => ({
+          ...prev,
+          state: 'Unable to fetch GPS location. Please select state and city manually.'
         }));
         setFetchingLocation(false);
       },
@@ -519,6 +550,22 @@ export default function PostRequirement({ onClose, onContinue }) {
       uploadedFiles.forEach((file) => fd.append('photos', file));
       if (capacityKnown === 'no') {
         billFiles.forEach((file) => fd.append('electricityBills', file));
+      }
+
+      if (!editId && capacityKnown === 'no' && capacityEstimationFee > 0) {
+        const rzpOrder = await createRazorpayOrder({
+          amount: capacityEstimationFee,
+          reference: `est_fee_${Date.now()}`,
+        });
+        if (rzpOrder?.provider === 'razorpay' && rzpOrder?.gatewayOrderId && rzpOrder?.keyId) {
+          const rzpResp = await openRazorpayCheckout({
+            keyId: rzpOrder.keyId,
+            amount: rzpOrder.amount ?? capacityEstimationFee,
+            orderId: rzpOrder.gatewayOrderId,
+            description: 'Capacity Estimation Fee',
+          });
+          await verifyRazorpayPayment(rzpResp);
+        }
       }
 
       const saved = editId
@@ -656,7 +703,7 @@ export default function PostRequirement({ onClose, onContinue }) {
               <input
                 type="number"
                 className="capacity-input"
-                placeholder="e.g., 3"
+                placeholder="kWs"
                 value={capacity}
                 onChange={(e) => setCapacity(e.target.value)}
                 min="0"
@@ -695,6 +742,8 @@ export default function PostRequirement({ onClose, onContinue }) {
                 placeholder="Select state"
                 options={stateOptions}
                 value={state}
+                searchable
+                searchPlaceholder="Search state..."
                 onChange={(val) => {
                   setState(val);
                   setCity('');
@@ -711,6 +760,8 @@ export default function PostRequirement({ onClose, onContinue }) {
                 options={cityOptions}
                 value={city}
                 disabled={!state}
+                searchable
+                searchPlaceholder="Search city..."
                 onChange={(val) => {
                   setCity(val);
                   setErrors({});
@@ -804,7 +855,7 @@ export default function PostRequirement({ onClose, onContinue }) {
                 <i className="fa-solid fa-arrow-up-from-bracket"></i>
               </div>
               <p className="upload-text">Tap to upload</p>
-              <p className="upload-subtext">Supports PDF, JPG, PNG up to 10MB</p>
+              <p className="upload-subtext">Supports PDF, JPG, PNG up to 10MB • You can add multiple photos</p>
               <input
                 type="file"
                 multiple
@@ -1144,6 +1195,79 @@ export default function PostRequirement({ onClose, onContinue }) {
           </>
         )}
       </div>
+
+      {locationModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 2000,
+            padding: '16px'
+          }}
+          onClick={() => setLocationModal(null)}
+        >
+          <div
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: '14px',
+              padding: '24px',
+              maxWidth: '400px',
+              width: '100%',
+              boxShadow: '0 10px 30px rgba(0, 0, 0, 0.18)',
+              textAlign: 'center'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 style={{ margin: '0 0 10px', fontSize: '18px', fontWeight: 700, color: '#111827' }}>
+              {locationModal.title}
+            </h3>
+            <p style={{ margin: '0 0 20px', fontSize: '14px', lineHeight: 1.5, color: '#4B5563' }}>
+              {locationModal.message}
+            </p>
+            <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
+              <button
+                type="button"
+                onClick={() => setLocationModal(null)}
+                style={{
+                  padding: '10px 16px',
+                  borderRadius: '8px',
+                  border: '1px solid #D1D5DB',
+                  backgroundColor: '#FFFFFF',
+                  color: '#374151',
+                  fontSize: '14px',
+                  fontWeight: 600,
+                  cursor: 'pointer'
+                }}
+              >
+                Select Manually
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setLocationModal(null);
+                  handleUseCurrentLocation();
+                }}
+                style={{
+                  padding: '10px 16px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  backgroundColor: '#059669',
+                  color: '#FFFFFF',
+                  fontSize: '14px',
+                  fontWeight: 600,
+                  cursor: 'pointer'
+                }}
+              >
+                Try Again
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

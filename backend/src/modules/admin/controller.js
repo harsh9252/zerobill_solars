@@ -335,6 +335,24 @@ export const getVendorDetail = asyncHandler(async (req, res) => {
   ok(res, data, 'Vendor details retrieved');
 });
 
+/** POST /admin/vendors/:id/kyc/start-review */
+export const startVendorKycReview = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const result = await adminService.startVendorKycReview(id, req.user.id);
+
+  await audit({
+    actorId: req.user.id,
+    action: 'vendor.kyc.start_review',
+    entity: 'vendor',
+    entityId: String(id),
+    before: result.before,
+    after: result.after,
+    ip: req.ip,
+  });
+
+  ok(res, result.after, 'Vendor KYC is now under review');
+});
+
 /** POST /admin/vendors/:id/kyc/approve */
 export const approveVendorKyc = asyncHandler(async (req, res) => {
   const { id } = req.params;

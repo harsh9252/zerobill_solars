@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import { query, queryOne } from '../../config/db.js';
 import { env } from '../../config/env.js';
 import { sendOtp as sendOtpAdapter } from '../../adapters/sms.js';
+import { sendEmail } from '../../adapters/email.js';
 import { badRequest, unauthorized, forbidden } from '../../utils/response.js';
 import { canResendOtp, resetPhoneCooldown } from '../../middlewares/rateLimit.js';
 
@@ -14,13 +15,16 @@ const getSetting = async (key) => {
 };
 
 /** Generate and send OTP */
-export const sendOtpService = async (phone) => {
+export const sendOtpService = async ({ phone, email }) => {
+  const identifier = phone || email?.toLowerCase().trim();
+  const isEmail = !phone && Boolean(email);
+
   const otpLength = Number(await getSetting('otp_length'));
   const otpExpiry = Number(await getSetting('otp_expiry_minutes'));
   const resendCooldown = Number(await getSetting('otp_resend_cooldown_seconds'));
 
   // Check resend cooldown
-  const { allowed, resendInSeconds } = canResendOtp(phone, resendCooldown);
+  const { allowed, resendInSeconds } = canResendOtp(identifier, resendCooldown);
   if (!allowed) {
     throw badRequest(`Please wait ${resendInSeconds} seconds before resending`, {
       resendInSeconds,
@@ -41,25 +45,43 @@ export const sendOtpService = async (phone) => {
   const maxAttempts = Number(await getSetting('otp_max_attempts'));
 
   await query(
-    `INSERT INTO otp_codes (phone, code_hash, expires_at, max_attempts) 
-     VALUES (?, ?, ?, ?)`,
-    [phone, codeHash, expiresAt, maxAttempts]
+    `INSERT INTO otp_codes (phone, email, code_hash, expires_at, max_attempts) 
+     VALUES (?, ?, ?, ?, ?)`,
+    [phone || null, isEmail ? identifier : null, codeHash, expiresAt, maxAttempts]
   );
 
-  // Send OTP via SMS
-  await sendOtpAdapter(phone, otp, 'login');
+  // Send OTP via Email or SMS
+  if (isEmail) {
+    await sendEmail({
+      to: identifier,
+      subject: 'Your Zero Bills Login OTP',
+      text: `Your Zero Bills verification code is ${otp}. It expires in ${otpExpiry} minutes.`,
+      html: `<p>Your Zero Bills verification code is <strong>${otp}</strong>. It expires in ${otpExpiry} minutes.</p>`,
+    });
+  } else {
+    await sendOtpAdapter(phone, otp, 'login');
+  }
 
   return { resendInSeconds: 0 };
 };
 
 /** Verify OTP and return login token */
-export const verifyOtpService = async (phone, otp) => {
-  // Find latest unconsumed OTP for this phone
+export const verifyOtpService = async ({ phone, email, otp, registerEmail, registerPhone }) => {
+  const normalizedEmail = email ? email.toLowerCase().trim() : null;
+  const normalizedRegisterEmail = registerEmail ? registerEmail.toLowerCase().trim() : null;
+  const isEmail = !phone && Boolean(normalizedEmail);
+  const identifier = phone || normalizedEmail;
+
+  // Find latest unconsumed OTP for this phone or email
   const otpRecord = await queryOne(
-    `SELECT * FROM otp_codes 
-     WHERE phone = ? AND purpose = 'login' AND consumed_at IS NULL 
-     ORDER BY created_at DESC LIMIT 1`,
-    [phone]
+    isEmail
+      ? `SELECT * FROM otp_codes 
+         WHERE email = ? AND purpose = 'login' AND consumed_at IS NULL 
+         ORDER BY created_at DESC LIMIT 1`
+      : `SELECT * FROM otp_codes 
+         WHERE phone = ? AND purpose = 'login' AND consumed_at IS NULL 
+         ORDER BY created_at DESC LIMIT 1`,
+    [identifier]
   );
 
   if (!otpRecord) {
@@ -88,7 +110,10 @@ export const verifyOtpService = async (phone, otp) => {
   await query('UPDATE otp_codes SET consumed_at = NOW() WHERE id = ?', [otpRecord.id]);
 
   // Upsert user
-  const existingUser = await queryOne('SELECT * FROM users WHERE phone = ?', [phone]);
+  const existingUser = await queryOne(
+    isEmail ? 'SELECT * FROM users WHERE email = ?' : 'SELECT * FROM users WHERE phone = ?',
+    [identifier]
+  );
   let user;
 
   if (existingUser) {
@@ -98,21 +123,56 @@ export const verifyOtpService = async (phone, otp) => {
     }
 
     user = existingUser;
-    // Update phone_verified_at and last_login_at
-    await query(
-      `UPDATE users 
-       SET phone_verified_at = NOW(), last_login_at = NOW() 
-       WHERE id = ?`,
-      [user.id]
-    );
+    if (isEmail) {
+      await query(
+        `UPDATE users 
+         SET email_verified_at = NOW(), last_login_at = NOW() 
+         WHERE id = ?`,
+        [user.id]
+      );
+    } else {
+      await query(
+        `UPDATE users 
+         SET phone_verified_at = NOW(), last_login_at = NOW() 
+         WHERE id = ?`,
+        [user.id]
+      );
+      if (normalizedRegisterEmail && !user.email) {
+        const emailOwner = await queryOne('SELECT id FROM users WHERE email = ?', [normalizedRegisterEmail]);
+        if (!emailOwner) {
+          await query('UPDATE users SET email = ? WHERE id = ?', [normalizedRegisterEmail, user.id]);
+        }
+      }
+    }
   } else {
-    // Create new user
+    // Create new user with both phone and email if provided
+    const finalPhone = phone || registerPhone || null;
+    const finalEmail = isEmail ? normalizedEmail : (normalizedRegisterEmail || null);
+
+    if (finalEmail) {
+      const emailOwner = await queryOne('SELECT id FROM users WHERE email = ?', [finalEmail]);
+      if (emailOwner) {
+        throw badRequest('An account with this email already exists. Please log in with email.');
+      }
+    }
+    if (finalPhone) {
+      const phoneOwner = await queryOne('SELECT id FROM users WHERE phone = ?', [finalPhone]);
+      if (phoneOwner) {
+        throw badRequest('An account with this phone number already exists. Please log in with phone.');
+      }
+    }
+
     const result = await query(
-      `INSERT INTO users (phone, phone_verified_at, last_login_at) 
-       VALUES (?, NOW(), NOW())`,
-      [phone]
+      `INSERT INTO users (phone, email, phone_verified_at, email_verified_at, last_login_at) 
+       VALUES (?, ?, ?, ?, NOW())`,
+      [
+        finalPhone,
+        finalEmail,
+        !isEmail && finalPhone ? new Date() : null,
+        isEmail && finalEmail ? new Date() : null,
+      ]
     );
-    user = { id: result.insertId, phone, profile_completed: 0 };
+    user = { id: result.insertId, phone: finalPhone, email: finalEmail, profile_completed: 0 };
   }
 
   // Get user roles
@@ -142,8 +202,8 @@ export const verifyOtpService = async (phone, otp) => {
     { expiresIn: '10m' }
   );
 
-  // Reset phone cooldown after successful verification
-  resetPhoneCooldown(phone);
+  // Reset cooldown after successful verification
+  resetPhoneCooldown(identifier);
 
   return {
     loginToken,
@@ -567,4 +627,221 @@ export const adminLoginService = async (email, password) => {
     activeRole: adminRole.code,
     permissions: permissions.map((p) => p.code),
   };
+};
+
+/** Register using mobile number, email address, and password, then send mobile OTP */
+export const registerService = async ({ phone, email, password, fullName }) => {
+  const normalizedEmail = email.toLowerCase().trim();
+
+  const existingPhone = await queryOne('SELECT id, phone_verified_at FROM users WHERE phone = ?', [phone]);
+  if (existingPhone && existingPhone.phone_verified_at) {
+    throw badRequest('An account with this mobile number already exists. Please login.');
+  }
+
+  const existingEmail = await queryOne('SELECT id, phone FROM users WHERE email = ?', [normalizedEmail]);
+  if (existingEmail && (!existingPhone || existingEmail.id !== existingPhone.id)) {
+    throw badRequest('An account with this email address already exists. Please login.');
+  }
+
+  const passwordHash = await bcrypt.hash(password, 10);
+
+  if (existingPhone && !existingPhone.phone_verified_at) {
+    await query(
+      `UPDATE users SET email = ?, password_hash = ?, full_name = COALESCE(?, full_name) WHERE id = ?`,
+      [normalizedEmail, passwordHash, fullName || null, existingPhone.id]
+    );
+  } else {
+    await query(
+      `INSERT INTO users (phone, email, password_hash, full_name) VALUES (?, ?, ?, ?)`,
+      [phone, normalizedEmail, passwordHash, fullName || null]
+    );
+  }
+
+  await sendOtpService({ phone });
+  return { phone, email: normalizedEmail };
+};
+
+/** Secure login using registered credentials (email or mobile number + password) */
+export const loginWithPasswordService = async ({ identifier, password }) => {
+  const trimmed = identifier.trim();
+  const isPhone = /^[6-9]\d{9}$/.test(trimmed);
+  const user = await queryOne(
+    isPhone ? 'SELECT * FROM users WHERE phone = ?' : 'SELECT * FROM users WHERE email = ?',
+    [isPhone ? trimmed : trimmed.toLowerCase()]
+  );
+
+  if (!user || !user.password_hash) {
+    throw unauthorized('Invalid credentials');
+  }
+
+  if (user.status !== 'active') {
+    throw forbidden(`Your account is ${user.status}`);
+  }
+
+  const isMatch = await bcrypt.compare(password, user.password_hash);
+  if (!isMatch) {
+    throw unauthorized('Invalid credentials');
+  }
+
+  await query('UPDATE users SET last_login_at = NOW() WHERE id = ?', [user.id]);
+
+  const userRoles = await query(
+    `SELECT r.code FROM user_roles ur 
+     JOIN roles r ON ur.role_id = r.id 
+     WHERE ur.user_id = ?`,
+    [user.id]
+  );
+
+  const hasVendorRole = userRoles.some(r => r.code === 'vendor');
+  if (hasVendorRole) {
+    const vendor = await queryOne('SELECT kyc_status FROM vendors WHERE user_id = ?', [user.id]);
+    if (vendor && vendor.kyc_status === 'suspended') {
+      throw forbidden('Your vendor account has been suspended. Please contact support.');
+    }
+  }
+
+  const loginToken = jwt.sign(
+    { sub: user.id, purpose: 'role_select' },
+    env.jwtSecret,
+    { expiresIn: '10m' }
+  );
+
+  return {
+    loginToken,
+    isNewUser: false,
+    roles: userRoles.map(r => r.code),
+  };
+};
+
+/** Forgot password: send OTP with purpose='reset' to registered phone or email */
+export const forgotPasswordService = async ({ identifier }) => {
+  const trimmed = identifier.trim();
+  const isPhone = /^[6-9]\d{9}$/.test(trimmed);
+  const normalized = isPhone ? trimmed : trimmed.toLowerCase();
+
+  const user = await queryOne(
+    isPhone ? 'SELECT id, phone, email, status FROM users WHERE phone = ?' : 'SELECT id, phone, email, status FROM users WHERE email = ?',
+    [normalized]
+  );
+
+  if (!user) {
+    throw badRequest('No account found with this mobile number or email');
+  }
+  if (user.status !== 'active') {
+    throw forbidden(`Your account is ${user.status}`);
+  }
+
+  const otpLength = Number(await getSetting('otp_length'));
+  const otpExpiry = Number(await getSetting('otp_expiry_minutes'));
+  const resendCooldown = Number(await getSetting('otp_resend_cooldown_seconds'));
+
+  const { allowed, resendInSeconds } = canResendOtp(`reset:${normalized}`, resendCooldown);
+  if (!allowed) {
+    throw badRequest(`Please wait ${resendInSeconds} seconds before resending`, { resendInSeconds });
+  }
+
+  const otp = (env.nodeEnv !== 'production' && process.env.DEV_FIXED_OTP)
+    ? process.env.DEV_FIXED_OTP
+    : crypto.randomInt(10 ** (otpLength - 1), 10 ** otpLength).toString().padStart(otpLength, '0');
+
+  const codeHash = await bcrypt.hash(otp, 10);
+  const expiresAt = new Date(Date.now() + otpExpiry * 60 * 1000);
+  const maxAttempts = Number(await getSetting('otp_max_attempts'));
+
+  await query(
+    `INSERT INTO otp_codes (phone, email, purpose, code_hash, expires_at, max_attempts) 
+     VALUES (?, ?, 'reset', ?, ?, ?)`,
+    [isPhone ? normalized : null, isPhone ? null : normalized, codeHash, expiresAt, maxAttempts]
+  );
+
+  if (isPhone) {
+    await sendOtpAdapter(normalized, otp, 'reset');
+  } else {
+    await sendEmail({
+      to: normalized,
+      subject: 'Zero Bills Password Reset OTP',
+      text: `Your password reset OTP is ${otp}. It expires in ${otpExpiry} minutes.`,
+      html: `<p>Your password reset OTP is <strong>${otp}</strong>. It expires in ${otpExpiry} minutes.</p>`,
+    });
+  }
+
+  return { channel: isPhone ? 'phone' : 'email' };
+};
+
+/** Reset password after verifying OTP */
+export const resetPasswordService = async ({ identifier, otp, newPassword }) => {
+  const trimmed = identifier.trim();
+  const isPhone = /^[6-9]\d{9}$/.test(trimmed);
+  const normalized = isPhone ? trimmed : trimmed.toLowerCase();
+
+  const otpRecord = await queryOne(
+    isPhone
+      ? `SELECT * FROM otp_codes WHERE phone = ? AND purpose = 'reset' AND consumed_at IS NULL ORDER BY created_at DESC LIMIT 1`
+      : `SELECT * FROM otp_codes WHERE email = ? AND purpose = 'reset' AND consumed_at IS NULL ORDER BY created_at DESC LIMIT 1`,
+    [normalized]
+  );
+
+  if (!otpRecord) {
+    throw badRequest('No password reset OTP found. Please request a new one.');
+  }
+  if (new Date(otpRecord.expires_at) < new Date()) {
+    throw badRequest('OTP has expired. Please request a new one.');
+  }
+  if (otpRecord.attempts >= otpRecord.max_attempts) {
+    throw badRequest('Maximum OTP attempts exceeded. Please request a new one.');
+  }
+
+  const isValid = await bcrypt.compare(otp, otpRecord.code_hash);
+  if (!isValid) {
+    await query('UPDATE otp_codes SET attempts = attempts + 1 WHERE id = ?', [otpRecord.id]);
+    throw badRequest('Invalid OTP. Please try again.');
+  }
+
+  await query('UPDATE otp_codes SET consumed_at = NOW() WHERE id = ?', [otpRecord.id]);
+
+  const passwordHash = await bcrypt.hash(newPassword, 10);
+  await query(
+    isPhone ? 'UPDATE users SET password_hash = ? WHERE phone = ?' : 'UPDATE users SET password_hash = ? WHERE email = ?',
+    [passwordHash, normalized]
+  );
+
+  return { reset: true };
+};
+
+/** Change password for authenticated user */
+export const changePasswordService = async (userId, { currentPassword, newPassword }) => {
+  const user = await queryOne('SELECT id, password_hash FROM users WHERE id = ?', [userId]);
+  if (!user) {
+    throw unauthorized('User not found');
+  }
+
+  if (user.password_hash) {
+    const isMatch = await bcrypt.compare(currentPassword, user.password_hash);
+    if (!isMatch) {
+      throw badRequest('Current password is incorrect');
+    }
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, 10);
+  await query('UPDATE users SET password_hash = ? WHERE id = ?', [passwordHash, userId]);
+
+  return { changed: true };
+};
+
+/** Deactivate or soft-delete authenticated user's account and revoke all sessions */
+export const deactivateAccountService = async (userId, action = 'deactivate') => {
+  if (action === 'delete') {
+    await query(
+      `UPDATE users SET status = 'deactivated', deleted_at = NOW() WHERE id = ?`,
+      [userId]
+    );
+  } else {
+    await query(
+      `UPDATE users SET status = 'deactivated' WHERE id = ?`,
+      [userId]
+    );
+  }
+
+  await query('DELETE FROM sessions WHERE user_id = ?', [userId]);
+  return { action, status: 'deactivated' };
 };

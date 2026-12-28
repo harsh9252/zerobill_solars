@@ -664,3 +664,131 @@
   width: 100%; max-width: 420px; padding: 13px; border: 0; border-radius: 999px;
   background: #fff; color: #007E3E; font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer;
 }
+
+/* ---------- Service Area Management ---------- */
+.ma-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.ma-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ma-field > label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+.ma-inline-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+}
+.ma-inline-row .ma-input,
+.ma-inline-row .ma-field {
+  flex: 1;
+  min-width: 0;
+}
+.ma-form .ma-input {
+  height: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+.ma-inline-row .ma-input {
+  height: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  box-sizing: border-box;
+}
+.ma-inline-row .ma-field .ma-input {
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  box-sizing: border-box;
+}
+.ma-inline-row .custom-dropdown-trigger,
+.ma-inline-row .cd-trigger {
+  width: 100%;
+  padding-right: 14px;
+  justify-content: space-between;
+}
+.ma-add-chip-btn {
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 10px;
+  border: 1px solid #007E3E;
+  background: #007E3E;
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease;
+}
+.ma-add-chip-btn:hover {
+  background: #006632;
+}
+.ma-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.ma-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+  font-size: 13px;
+  font-weight: 500;
+}
+.ma-tag button {
+  background: none;
+  border: none;
+  color: #065f46;
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+  padding: 0 2px;
+}
+.ma-toggle-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+  cursor: pointer;
+}
+.ma-toggle-row input[type="checkbox"] {
+  margin-top: 3px;
+  width: 18px;
+  height: 18px;
+  accent-color: #0f9d58;
+}
+.ma-toggle-row span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ma-toggle-row small {
+  color: #64748b;
+  font-size: 12.5px;
+}
+.ma-field-err {
+  color: #dc2626;
+  font-size: 12.5px;
+  font-weight: 500;
+  margin-top: 2px;
+}
