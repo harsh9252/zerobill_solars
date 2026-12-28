@@ -12,8 +12,8 @@ import {
 
 const router = Router();
 
-// Rate limit: 20 requests per minute per IP
-router.use(rateLimit({ windowMs: 60000, maxRequests: 20 }));
+// Rate limit: 100 requests per minute per IP
+router.use(rateLimit({ windowMs: 60000, maxRequests: 100 }));
 
 // All endpoints require authentication
 router.use(authenticate);

@@ -38,8 +38,8 @@ import {
 const router = Router();
 const avatarUpload = uploader({ folder: 'avatars', types: 'image', maxMB: 2 });
 
-// Rate limit: 20 requests per minute per IP
-router.use(rateLimit({ windowMs: 60000, maxRequests: 20 }));
+// Rate limit: 100 requests per minute per IP
+router.use(rateLimit({ windowMs: 60000, maxRequests: 100 }));
 
 // All endpoints require authentication + customer role
 router.use(authenticate, requireRole('customer'));

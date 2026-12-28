@@ -1,9 +1,9 @@
 // In-memory rate limiter for OTP resend per IP and per phone
-const ipLimiters = new Map(); // { ip: { count, resetAt } }
 const phoneLimiters = new Map(); // { phone: { resetAt } }
 
 export const rateLimit = (options = {}) => {
-  const { windowMs = 60000, maxRequests = 10 } = options;
+  const { windowMs = 60000, maxRequests = 60 } = options;
+  const ipLimiters = new Map(); // { ip: { count, resetAt } } - isolated per limiter instance
 
   return (req, res, next) => {
     const ip = req.ip || req.socket.remoteAddress;

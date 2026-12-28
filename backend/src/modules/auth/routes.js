@@ -37,8 +37,8 @@ import {
 
 const router = Router();
 
-// Rate limit: 10 requests per minute per IP
-router.use(rateLimit({ windowMs: 60000, maxRequests: 10 }));
+// Rate limit: 60 requests per minute per IP
+router.use(rateLimit({ windowMs: 60000, maxRequests: 60 }));
 
 // Public endpoints
 router.post('/send-otp', validate(sendOtpSchema), sendOtp);
