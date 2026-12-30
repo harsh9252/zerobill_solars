@@ -71,6 +71,37 @@ const providers = {
       return { provider: 'resend', delivered: true, messageId: data.id };
     },
   },
+  brevo: {
+    async sendEmail({ to, subject, html, text }) {
+      if (!env.email.brevoApiKey) {
+        throw new Error('BREVO_API_KEY must be set when EMAIL_PROVIDER=brevo');
+      }
+      const senderEmail = env.email.from || env.email.user;
+      if (!senderEmail) {
+        throw new Error('EMAIL_FROM (or EMAIL_USER) must be set when EMAIL_PROVIDER=brevo');
+      }
+      const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'api-key': env.email.brevoApiKey,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          sender: { name: 'Zero Bills', email: senderEmail },
+          to: (Array.isArray(to) ? to : [to]).map((email) => ({ email })),
+          subject,
+          htmlContent: html,
+          textContent: text,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.message || `Brevo API error (${res.status})`);
+      }
+      return { provider: 'brevo', delivered: true, messageId: data.messageId };
+    },
+  },
 };
 
 const impl = providers[env.providers.email];
