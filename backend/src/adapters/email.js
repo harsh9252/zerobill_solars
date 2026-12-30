@@ -8,7 +8,14 @@ const getGmailTransporter = () => {
       throw new Error('EMAIL_USER and EMAIL_APP_PASSWORD must be set when EMAIL_PROVIDER=gmail');
     }
     gmailTransporter = nodemailer.createTransport({
-      service: 'gmail',
+      host: 'smtp.gmail.com',
+      port: 587,
+      secure: false,
+      requireTLS: true,
+      family: 4,
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
       auth: {
         user: env.email.user,
         pass: env.email.pass,
