@@ -56,7 +56,53 @@ export const sendOtpService = async ({ phone, email }) => {
       to: identifier,
       subject: 'Your Zero Bills Login OTP',
       text: `Your Zero Bills verification code is ${otp}. It expires in ${otpExpiry} minutes.`,
-      html: `<p>Your Zero Bills verification code is <strong>${otp}</strong>. It expires in ${otpExpiry} minutes.</p>`,
+      html: `
+        <div style="margin:0;padding:0;background-color:#f4f7f5;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:36px 16px;">
+            <tr>
+              <td align="center">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:480px;background-color:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 8px 24px rgba(15,23,42,0.08);border:1px solid #e2e8f0;">
+                  <tr>
+                    <td style="background:linear-gradient(135deg,#0f766e 0%,#059669 100%);padding:28px 32px;text-align:center;">
+                      <div style="font-size:22px;font-weight:700;color:#ffffff;letter-spacing:0.3px;">Zero Bills</div>
+                      <div style="font-size:13px;color:#d1fae5;margin-top:4px;">Solar &amp; Battery Marketplace</div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding:32px;">
+                      <h1 style="margin:0 0 12px;font-size:20px;font-weight:700;color:#0f172a;">Verify your login</h1>
+                      <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#475569;">
+                        Use the one-time password (OTP) below to sign in to your Zero Bills account.
+                      </p>
+                      <div style="background-color:#f0fdf4;border:1.5px dashed #10b981;border-radius:12px;padding:20px;text-align:center;margin-bottom:24px;">
+                        <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1.2px;color:#047857;margin-bottom:8px;">
+                          Your Verification Code
+                        </div>
+                        <div style="font-size:34px;font-weight:800;letter-spacing:8px;color:#064e3b;font-family:'Courier New',Courier,monospace;">
+                          ${otp}
+                        </div>
+                      </div>
+                      <p style="margin:0 0 8px;font-size:14px;color:#475569;">
+                        ⏱️ This code expires in <strong>${otpExpiry} minutes</strong>.
+                      </p>
+                      <p style="margin:0;font-size:13px;line-height:1.5;color:#64748b;">
+                        If you didn't request this code, you can safely ignore this email. Never share your OTP with anyone.
+                      </p>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="background-color:#f8fafc;padding:18px 32px;text-align:center;border-top:1px solid #e2e8f0;">
+                      <div style="font-size:12px;color:#94a3b8;">
+                        © ${new Date().getFullYear()} Zero Bills Energy. All rights reserved.
+                      </div>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+        </div>
+      `,
     });
   } else {
     await sendOtpAdapter(phone, otp, 'login');

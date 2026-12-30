@@ -1,6 +1,10 @@
 import React from 'react';
+import Spinner from '../../components/Spinner.jsx';
 
 export default function VendorEmptyState({ title, description, loading = false }) {
+  if (loading) {
+    return <Spinner label="Loading..." />;
+  }
   return (
     <div className="vm-empty-state">
       <div className="vm-empty-state__icon" aria-hidden="true">

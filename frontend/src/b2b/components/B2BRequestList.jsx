@@ -65,7 +65,9 @@ export default function B2BRequestList({ items = [], loading = false, onViewDeta
             {r.status === 'awaiting' && (
               <div className="vm-card-row">
                 <BidsInfo bidders={r.bidders} bids={r.bids} suffix=" received" />
-                <span className="b2b-row-price">{r.price}</span>
+                {r.price && r.price !== '—' && r.price !== '-' && (
+                  <span className="b2b-row-price">{r.price}</span>
+                )}
               </div>
             )}
 

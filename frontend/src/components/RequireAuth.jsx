@@ -1,6 +1,7 @@
 // RequireAuth: protects routes by role
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext.jsx';
+import Spinner from './Spinner.jsx';
 
 /**
  * Protect route by required role(s)
@@ -11,7 +12,7 @@ export function RequireAuth({ children, role }) {
   const { user, activeRole, isLoading } = useAuth();
 
   if (isLoading) {
-    return <div>Loading...</div>;
+    return <Spinner fullScreen label="Loading..." />;
   }
 
   if (!user || !activeRole) {

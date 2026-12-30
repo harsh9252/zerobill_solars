@@ -5,14 +5,23 @@ import '../styles/Responsive.css';
 import '../styles/CustomerTheme.css';   
 import { getProfile, updateProfile, uploadAvatar, changeEmail } from '../../api/customer.js';
 import { fetchAuthorizedFileUrl } from '../../api/client.js';
+import { INDIA_STATES, getCitiesForState } from '../../data/indiaLocations.js';
 
 export default function ProfileInformation({ onBack }) {
   const { user } = useAuth();
   const [profile, setProfile] = useState(null);
   const [formData, setFormData] = useState({
+    accountType: 'individual',
     fullName: '',
     email: '',
-    phone: ''
+    phone: '',
+    companyName: '',
+    gstNumber: '',
+    businessEmail: '',
+    address: '',
+    state: '',
+    city: '',
+    pincode: ''
   });
   const [avatarBlobUrl, setAvatarBlobUrl] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -36,10 +45,19 @@ export default function ProfileInformation({ onBack }) {
       setLoading(true);
       const data = await getProfile();
       setProfile(data);
+      const accountType = data.profile?.profileType || data.user?.accountType || 'individual';
       setFormData({
+        accountType,
         fullName: data.user.fullName || '',
         email: data.user.email || '',
-        phone: data.user.phone || ''
+        phone: data.user.phone || '',
+        companyName: data.profile?.companyName || (accountType === 'company' ? data.user.fullName || '' : ''),
+        gstNumber: data.profile?.gstNumber || '',
+        businessEmail: data.profile?.businessEmail || (accountType === 'company' ? data.user.email || '' : ''),
+        address: data.profile?.address || '',
+        state: data.profile?.state || '',
+        city: data.profile?.city || '',
+        pincode: data.profile?.pincode || ''
       });
       
       // Load avatar if exists
@@ -61,10 +79,24 @@ export default function ProfileInformation({ onBack }) {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData({
-      ...formData,
-      [name]: value
-    });
+    if (name === 'state') {
+      const validCities = getCitiesForState(value);
+      setFormData({
+        ...formData,
+        state: value,
+        city: validCities.includes(formData.city) ? formData.city : ''
+      });
+    } else if (name === 'gstNumber') {
+      setFormData({
+        ...formData,
+        gstNumber: value.toUpperCase()
+      });
+    } else {
+      setFormData({
+        ...formData,
+        [name]: value
+      });
+    }
     setSuccess('');
   };
 
@@ -95,15 +127,29 @@ export default function ProfileInformation({ onBack }) {
       setSaving(true);
       setError('');
       
-      await updateProfile({
-        accountType: profile?.profile?.profileType || 'individual',
-        fullName: formData.fullName,
-        email: formData.email,
-        address: profile?.profile?.address || '',
-        city: profile?.profile?.city || '',
-        state: profile?.profile?.state || '',
-        pincode: profile?.profile?.pincode || '',
-      });
+      const payload =
+        formData.accountType === 'company'
+          ? {
+              accountType: 'company',
+              companyName: formData.companyName,
+              gstNumber: formData.gstNumber.trim().toUpperCase(),
+              businessEmail: formData.businessEmail,
+              address: formData.address,
+              city: formData.city,
+              state: formData.state,
+              pincode: formData.pincode,
+            }
+          : {
+              accountType: 'individual',
+              fullName: formData.fullName,
+              email: formData.email,
+              address: formData.address,
+              city: formData.city,
+              state: formData.state,
+              pincode: formData.pincode,
+            };
+
+      await updateProfile(payload);
       
       setSuccess('Profile updated successfully');
       await loadProfile();
@@ -122,8 +168,9 @@ export default function ProfileInformation({ onBack }) {
 
   // Get initials for avatar
   const getInitials = () => {
-    if (!formData.fullName) return '?';
-    const names = formData.fullName.trim().split(' ');
+    const displayName = formData.accountType === 'company' ? formData.companyName : formData.fullName;
+    if (!displayName) return '?';
+    const names = displayName.trim().split(' ');
     return names.map(n => n[0]).join('').toUpperCase().slice(0, 2);
   };
 
@@ -196,40 +243,103 @@ export default function ProfileInformation({ onBack }) {
 
       {/* Form Fields */}
       <div className="profile-form">
-        {/* Full Name */}
-        <div className="form-field">
-          <label className="form-label">Full Name</label>
-          <div className="input-wrapper">
-            <svg className="input-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-            <input
-              type="text"
-              name="fullName"
-              value={formData.fullName}
-              onChange={handleChange}
-              className="form-input"
-            />
-          </div>
-        </div>
+        {formData.accountType === 'company' ? (
+          <>
+            {/* Company Name */}
+            <div className="form-field">
+              <label className="form-label">Company Name</label>
+              <div className="input-wrapper">
+                <svg className="input-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4M9 9v.01M9 12v.01M9 15v.01M9 18v.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+                <input
+                  type="text"
+                  name="companyName"
+                  value={formData.companyName}
+                  onChange={handleChange}
+                  className="form-input"
+                  placeholder="Enter company name"
+                />
+              </div>
+            </div>
 
-        {/* Email Address */}
-        <div className="form-field">
-          <label className="form-label">Email Address (optional)</label>
-          <div className="input-wrapper">
-            <svg className="input-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              <path d="m22 6-10 7L2 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-            <input
-              type="email"
-              name="email"
-              value={formData.email}
-              onChange={handleChange}
-              className="form-input"
-            />
-          </div>
-        </div>
+            {/* GST Number */}
+            <div className="form-field">
+              <label className="form-label">GST Number (GSTIN)</label>
+              <div className="input-wrapper">
+                <svg className="input-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+                <input
+                  type="text"
+                  name="gstNumber"
+                  value={formData.gstNumber}
+                  onChange={handleChange}
+                  className="form-input"
+                  maxLength={15}
+                  placeholder="15-character GSTIN"
+                />
+              </div>
+            </div>
+
+            {/* Business Email */}
+            <div className="form-field">
+              <label className="form-label">Business Email</label>
+              <div className="input-wrapper">
+                <svg className="input-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="m22 6-10 7L2 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+                <input
+                  type="email"
+                  name="businessEmail"
+                  value={formData.businessEmail}
+                  onChange={handleChange}
+                  className="form-input"
+                  placeholder="Enter business email"
+                />
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            {/* Full Name */}
+            <div className="form-field">
+              <label className="form-label">Full Name</label>
+              <div className="input-wrapper">
+                <svg className="input-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+                <input
+                  type="text"
+                  name="fullName"
+                  value={formData.fullName}
+                  onChange={handleChange}
+                  className="form-input"
+                />
+              </div>
+            </div>
+
+            {/* Email Address */}
+            <div className="form-field">
+              <label className="form-label">Email Address (optional)</label>
+              <div className="input-wrapper">
+                <svg className="input-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="m22 6-10 7L2 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+                <input
+                  type="email"
+                  name="email"
+                  value={formData.email}
+                  onChange={handleChange}
+                  className="form-input"
+                />
+              </div>
+            </div>
+          </>
+        )}
 
         {/* Phone Number */}
         <div className="form-field">
@@ -245,6 +355,88 @@ export default function ProfileInformation({ onBack }) {
               onChange={handleChange}
               className="form-input"
               disabled
+            />
+          </div>
+        </div>
+
+        {/* Address */}
+        <div className="form-field">
+          <label className="form-label">Address</label>
+          <div className="input-wrapper">
+            <svg className="input-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+              <circle cx="12" cy="10" r="3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+            <input
+              type="text"
+              name="address"
+              value={formData.address}
+              onChange={handleChange}
+              className="form-input"
+              placeholder="Enter street address"
+            />
+          </div>
+        </div>
+
+        {/* State */}
+        <div className="form-field">
+          <label className="form-label">State</label>
+          <div className="input-wrapper">
+            <svg className="input-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+            <select
+              name="state"
+              value={formData.state}
+              onChange={handleChange}
+              className="form-input"
+            >
+              <option value="">Select State</option>
+              {INDIA_STATES.map((st) => (
+                <option key={st} value={st}>{st}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* City */}
+        <div className="form-field">
+          <label className="form-label">City</label>
+          <div className="input-wrapper">
+            <svg className="input-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M3 21h18M9 8h1M9 12h1M9 16h1M14 8h1M14 12h1M14 16h1M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+            <select
+              name="city"
+              value={formData.city}
+              onChange={handleChange}
+              className="form-input"
+              disabled={!formData.state}
+            >
+              <option value="">{formData.state ? 'Select City' : 'Select State first'}</option>
+              {getCitiesForState(formData.state).map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Pincode */}
+        <div className="form-field">
+          <label className="form-label">Pincode</label>
+          <div className="input-wrapper">
+            <svg className="input-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M4 4h16v16H4z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+              <path d="M9 9h6v6H9z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+            <input
+              type="text"
+              name="pincode"
+              value={formData.pincode}
+              onChange={handleChange}
+              className="form-input"
+              maxLength={6}
+              placeholder="6-digit pincode"
             />
           </div>
         </div>

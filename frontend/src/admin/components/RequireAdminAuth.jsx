@@ -2,6 +2,7 @@ import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { isAuthenticated } from '../../api/client.js';
 import { useAdminAuth } from '../../contexts/AdminAuthContext.jsx';
+import Spinner from '../../components/Spinner.jsx';
 
 export default function RequireAdminAuth({ children, permission }) {
   const { adminUser, hasPermission, isLoading } = useAdminAuth();
@@ -11,7 +12,7 @@ export default function RequireAdminAuth({ children, permission }) {
   }
 
   if (isLoading) {
-    return <div className="admin-loading">Checking access…</div>;
+    return <Spinner fullScreen label="Checking access…" />;
   }
 
   if (!adminUser) {

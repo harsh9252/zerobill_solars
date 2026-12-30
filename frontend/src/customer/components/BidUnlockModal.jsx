@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSetting } from '../../hooks/useSettings.js';
+import Spinner from '../../components/Spinner.jsx';
 import '../styles/BidUnlockModal.css';
 
 /**
@@ -101,7 +102,7 @@ export default function BidUnlockModal({ isOpen, onClose, onConfirm, selectedBid
             onClick={handleConfirm}
             disabled={!agreed || loading}
           >
-            {loading ? 'Loading...' : 'Proceed to Payment'}
+            {loading ? <Spinner size="sm" inline light label="Processing..." /> : 'Proceed to Payment'}
           </button>
         </div>
       </div>

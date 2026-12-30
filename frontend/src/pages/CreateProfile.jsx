@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import '../styles/CreateProfile.css';
 import BrandLogo from '../components/BrandLogo';
+import Spinner from '../components/Spinner.jsx';
 import { setProfileType } from '../api/customer.js';
 
 export default function CreateProfile({ onNext, onBack, phoneNumber }) {
@@ -78,7 +79,7 @@ export default function CreateProfile({ onNext, onBack, phoneNumber }) {
               onClick={handleContinue}
               disabled={loading}
             >
-              {loading ? 'Loading...' : `Continue ${!loading ? '→' : ''}`}
+              {loading ? <Spinner size="sm" inline light label="Loading..." /> : 'Continue →'}
             </button>
             {error && <div className="error-message" style={{ marginTop: '1rem', color: '#d32f2f' }}>{error}</div>}
           </div>

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import '../styles/VendorDashboard.css';
 import '../styles/VendorResponsive.css';
+import Spinner from '../../components/Spinner.jsx';
 import VendorLeftSidebar from './VendorLeftSidebar';
 import VendorHeader from './VendorHeader';
 import VendorMain from './VendorMain';
@@ -138,7 +139,7 @@ export default function VendorDashboard() {
   // Mid section: activeSection ke hisaab se (only approved vendors reach bidding screens)
   const renderMain = () => {
     if (profileLoading) {
-      return <div style={{ padding: '24px', textAlign: 'center', color: '#6b7280' }}>Loading...</div>;
+      return <Spinner label="Loading..." />;
     }
 
     switch (activeSection) {

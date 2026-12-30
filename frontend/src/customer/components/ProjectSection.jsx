@@ -3,6 +3,7 @@ import '../styles/ProjectSection.css';
 import '../styles/Responsive.css'; 
 import '../styles/CustomerTheme.css';   
 import ProjectCard from '../../components/ProjectCard';
+import Spinner from '../../components/Spinner.jsx';
 import VendorBidCard from './VendorBidCard';
 import DetailSection from './DetailSection';
 import BackButton from './BackButton';
@@ -103,7 +104,7 @@ const EmptyStateCard = ({ title, description, loading = false }) => (
         />
       </svg>
     </div>
-    <h3 className="zb-empty-state__title">{loading ? 'Loading...' : title}</h3>
+    <h3 className="zb-empty-state__title">{loading ? <Spinner label="Loading..." /> : title}</h3>
     {description && !loading && (
       <p className="zb-empty-state__desc">{description}</p>
     )}

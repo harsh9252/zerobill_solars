@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { getPage } from '../../api/public.js';
+import Spinner from '../../components/Spinner.jsx';
 import '../styles/TermsConditions.css';
 import '../styles/Responsive.css'; 
 import '../styles/CustomerTheme.css';
@@ -50,7 +51,7 @@ export default function TermsConditions({ onBack, slug = 'terms' }) {
 
       {/* Content */}
       <div className="terms-content">
-        {loading && <p className="terms-loading">Loading...</p>}
+        {loading && <Spinner label="Loading..." />}
         {error && <p className="terms-error">{error}</p>}
         {!loading && pageContent && (
           paragraphs.length > 0 ? (

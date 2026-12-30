@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import Spinner from '../../components/Spinner.jsx';
 import '../styles/DataTable.css';
 
 const svgProps = {
@@ -91,7 +92,7 @@ export default function DataTable({
                   colSpan={columns.length + (onEdit || onDelete ? 1 : 0)}
                   className="data-table-loading"
                 >
-                  Loading records…
+                  <Spinner size="sm" inline label="Loading records…" />
                 </td>
               </tr>
             ) : filteredData.length === 0 ? (

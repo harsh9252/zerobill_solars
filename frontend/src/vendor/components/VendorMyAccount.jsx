@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import CustomDropdown from '../../components/CustomDropdown';
 import { AuthImage } from '../../components/AuthImage.jsx';
+import Spinner from '../../components/Spinner.jsx';
 import { useLanguage } from '../../contexts/LanguageContext';
 import {
   getProfile,
@@ -31,6 +32,7 @@ import {
   updateServiceAreas,
 } from '../../api/vendor.js';
 import { getPage } from '../../api/public.js';
+import { listB2bRequirements, unsaveB2bRequirement } from '../../api/b2b.js';
 import {
   getVendorPaymentSummary,
   confirmVendorSettlement,
@@ -494,19 +496,31 @@ function CompanyInfo({ onBack, onSave, profileData, onProfileUpdated }) {
 /* ---------- Saved Bids ---------- */
 function SavedBids({ onBack, onSubmitBid, onViewDetails }) {
   const [tab, setTab] = useState('opportunity');
-  const [saved, setSaved] = useState({ opportunity: [], amc: [] });
+  const [saved, setSaved] = useState({ opportunity: [], amc: [], b2b: [] });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
-    getSavedOpportunities()
-      .then((data) => {
-        if (active && data) {
-          setSaved({
-            opportunity: data.opportunity || [],
-            amc: data.amc || [],
-          });
-        }
+    Promise.all([
+      getSavedOpportunities().catch(() => ({ opportunity: [], amc: [] })),
+      listB2bRequirements({ scope: 'opportunities', limit: 100 }).catch(() => ({ items: [] })),
+    ])
+      .then(([b2cData, b2bData]) => {
+        if (!active) return;
+        const b2bList = (Array.isArray(b2bData) ? b2bData : b2bData?.items || [])
+          .filter((r) => r.isSaved)
+          .map((r) => ({
+            ...r,
+            when: r.when || r.timeAgo || 'Recently',
+            meta: r.meta || `${r.totalQty || r.items?.[0]?.qty || 1} Unit • ${r.city || ''}`,
+            bids: r.bids ?? r.bidsCount ?? 0,
+            isB2b: true,
+          }));
+        setSaved({
+          opportunity: b2cData?.opportunity || [],
+          amc: b2cData?.amc || [],
+          b2b: b2bList,
+        });
       })
       .catch((err) => console.error('Failed to load saved opportunities:', err))
       .finally(() => { if (active) setLoading(false); });
@@ -515,9 +529,14 @@ function SavedBids({ onBack, onSubmitBid, onViewDetails }) {
 
   const unsave = async (id) => {
     try {
+      if (tab === 'b2b') {
+        await unsaveB2bRequirement(id);
+        setSaved((prev) => ({ ...prev, b2b: prev.b2b.filter((item) => item.id !== id) }));
+        return;
+      }
       const data = await unsaveOpportunity(id);
       if (data) {
-        setSaved({ opportunity: data.opportunity || [], amc: data.amc || [] });
+        setSaved((prev) => ({ ...prev, opportunity: data.opportunity || [], amc: data.amc || [] }));
       }
     } catch (err) {
       console.error('Failed to remove saved bid:', err);
@@ -532,6 +551,7 @@ function SavedBids({ onBack, onSubmitBid, onViewDetails }) {
         tabs={[
           { key: 'opportunity', label: 'New Opportunity', count: saved.opportunity.length },
           { key: 'amc', label: 'New AMC', count: saved.amc.length },
+          { key: 'b2b', label: 'B2B Marketplace', count: saved.b2b.length },
         ]}
       />
 
@@ -1862,7 +1882,7 @@ function LegalPage({ kind, onBack }) {
   return (
     <PageShell title={title} onBack={onBack}>
       <div className="ma-legal">
-        {loading && <p className="ma-empty">Loading...</p>}
+        {loading && <Spinner label="Loading..." />}
         {!loading && paragraphs.length === 0 && (
           <p className="ma-empty">Content not configured yet.</p>
         )}
