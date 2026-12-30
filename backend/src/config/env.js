@@ -32,6 +32,7 @@ export const env = {
     user: process.env.EMAIL_USER || '',
     pass: process.env.EMAIL_APP_PASSWORD || '',
     from: process.env.EMAIL_FROM || process.env.EMAIL_USER || '',
+    resendApiKey: process.env.RESEND_API_KEY || '',
   },
   razorpay: {
     keyId: process.env.RAZORPAY_KEY_ID || '',

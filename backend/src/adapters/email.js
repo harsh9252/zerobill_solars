@@ -45,6 +45,32 @@ const providers = {
       return { provider: 'gmail', delivered: true, messageId: info.messageId };
     },
   },
+  resend: {
+    async sendEmail({ to, subject, html, text }) {
+      if (!env.email.resendApiKey) {
+        throw new Error('RESEND_API_KEY must be set when EMAIL_PROVIDER=resend');
+      }
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.email.resendApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: env.email.from || 'Zero Bills <onboarding@resend.dev>',
+          to: Array.isArray(to) ? to : [to],
+          subject,
+          html,
+          text,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.message || `Resend API error (${res.status})`);
+      }
+      return { provider: 'resend', delivered: true, messageId: data.id };
+    },
+  },
 };
 
 const impl = providers[env.providers.email];
