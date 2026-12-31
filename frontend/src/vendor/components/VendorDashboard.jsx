@@ -13,6 +13,7 @@ import VendorNotifications from './VendorNotifications';
 import VendorMyAccount from './VendorMyAccount';
 import B2BDashboard from '../../b2b/components/B2BDashboard';
 import VendorBottomNav from './VendorBottomNav'; // IMPORTANT: sabse last import (CSS order)
+import Toast from '../../admin/components/Toast.jsx';
 import { getProfile, getDashboardSummary, getUploadUrl } from '../../api/vendor.js';
 import { getNotifications } from '../../api/notifications.js';
 import { switchRole, getMe } from '../../api/auth.js';
@@ -26,6 +27,7 @@ export default function VendorDashboard() {
   const [activeSection, setActiveSection] = useState('dashboard');
   const [pendingChatTarget, setPendingChatTarget] = useState(null);
   const [mode, setMode] = useState('B2C'); // 'B2C' | 'B2B'
+  const [toast, setToast] = useState({ message: '', type: 'error' });
   const [vendorAvatar, setVendorAvatar] = useState('');
   const [vendorProfile, setVendorProfile] = useState(null);
   const [vendorSummary, setVendorSummary] = useState(null);
@@ -84,7 +86,10 @@ export default function VendorDashboard() {
       setAuthUser(me.user, me.activeRole);
       navigate('/customer-dashboard');
     } catch (err) {
-      alert(err.message || 'Customer account is not linked to this phone number.');
+      setToast({
+        message: err.message || 'Customer account is not linked to this phone number.',
+        type: 'error',
+      });
     }
   };
 
@@ -300,6 +305,12 @@ export default function VendorDashboard() {
 
       {/* Mobile bottom nav (<= 800px par hi dikhta hai) */}
       <VendorBottomNav activeKey={activeSection} onNavigate={handleNavigate} />
+
+      <Toast
+        message={toast.message}
+        type={toast.type}
+        onClose={() => setToast({ message: '', type: 'error' })}
+      />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { authenticate, requireRole } from '../../middlewares/auth.js';
-import { loadVendor, checkVendorSuspension, requireApprovedVendor } from '../../middlewares/vendor.js';
+import { loadVendor, checkVendorSuspension, requireApprovedVendor, requireBusinessAdmin } from '../../middlewares/vendor.js';
 import { uploader } from '../../middlewares/upload.js';
 import * as ctrl from './controller.js';
 
@@ -74,5 +74,11 @@ router.post('/support-tickets', ctrl.createSupportTicket);
 
 // Dashboard
 router.get('/dashboard-summary', ctrl.getDashboardSummary);
+
+// Internal employees (verified business accounts only)
+router.get('/employees', requireApprovedVendor, ctrl.listEmployees);
+router.post('/employees', requireApprovedVendor, requireBusinessAdmin, ctrl.addEmployee);
+router.patch('/employees/:id', requireApprovedVendor, requireBusinessAdmin, ctrl.updateEmployee);
+router.delete('/employees/:id', requireApprovedVendor, requireBusinessAdmin, ctrl.removeEmployee);
 
 export default router;

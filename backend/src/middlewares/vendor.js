@@ -17,23 +17,45 @@ export const loadVendor = async (req, res, next) => {
       [req.user.id]
     );
 
-    if (!vendor) {
-      // Create vendor record if it doesn't exist
-      const result = await query(
-        `INSERT INTO vendors (user_id, company_name, kyc_status, created_at, updated_at)
-         VALUES (?, '', 'draft', NOW(), NOW())`,
-        [req.user.id]
-      );
-      
-      const newVendor = await queryOne(
-        'SELECT * FROM vendors WHERE id = ?',
-        [result.insertId]
-      );
-      
-      req.vendor = newVendor;
-    } else {
+    if (vendor) {
       req.vendor = vendor;
+      req.isBusinessOwner = true;
+      req.employeeRole = 'owner';
+      return next();
     }
+
+    // Check if user is an active internal employee of a verified business
+    const employeeVendor = await queryOne(
+      `SELECT v.*, ve.id AS employee_id, ve.role AS employee_role
+       FROM vendor_employees ve
+       JOIN vendors v ON v.id = ve.vendor_id
+       WHERE ve.user_id = ? AND ve.is_active = 1
+       LIMIT 1`,
+      [req.user.id]
+    );
+
+    if (employeeVendor) {
+      req.vendor = employeeVendor;
+      req.isBusinessOwner = false;
+      req.employeeRole = employeeVendor.employee_role;
+      return next();
+    }
+
+    // Create vendor record if it doesn't exist
+    const result = await query(
+      `INSERT INTO vendors (user_id, company_name, kyc_status, created_at, updated_at)
+       VALUES (?, '', 'draft', NOW(), NOW())`,
+      [req.user.id]
+    );
+    
+    const newVendor = await queryOne(
+      'SELECT * FROM vendors WHERE id = ?',
+      [result.insertId]
+    );
+    
+    req.vendor = newVendor;
+    req.isBusinessOwner = true;
+    req.employeeRole = 'owner';
 
     next();
   } catch (err) {
@@ -78,4 +100,14 @@ export const checkVendorSuspension = async (req, res, next) => {
   } catch (err) {
     next(err);
   }
+};
+
+/**
+ * Require business owner or internal admin role
+ */
+export const requireBusinessAdmin = (req, res, next) => {
+  if (!req.isBusinessOwner && req.employeeRole !== 'admin') {
+    return next(forbidden('Only the business owner or an internal admin can perform this action'));
+  }
+  return next();
 };

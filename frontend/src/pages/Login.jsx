@@ -272,14 +272,14 @@ export default function Login() {
                   <button
                     type="button"
                     onClick={() => switchView('otp-login')}
-                    style={{ background: 'none', border: 'none', color: '#047857', cursor: 'pointer', padding: 0, fontWeight: 500 }}
+                    style={{ background: 'none', border: 'none', color: '#047857', cursor: 'pointer', padding: 0, fontWeight: 700 }}
                   >
                     Login with OTP
                   </button>
                   <button
                     type="button"
                     onClick={() => switchView('forgot')}
-                    style={{ background: 'none', border: 'none', color: '#047857', cursor: 'pointer', padding: 0, fontWeight: 500 }}
+                    style={{ background: 'none', border: 'none', color: '#047857', cursor: 'pointer', padding: 0, fontWeight: 700 }}
                   >
                     Forgot Password?
                   </button>

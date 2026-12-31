@@ -1088,3 +1088,139 @@ export async function getDashboardSummary(vendorId) {
     customerSatisfactionPct: rating > 0 ? Math.round((rating / 5) * 100) : 0,
   };
 }
+
+// ============================================================
+// Internal Employees Management (Verified Business Accounts)
+// ============================================================
+
+export async function listEmployees(vendorId) {
+  return query(
+    `SELECT ve.id, ve.vendor_id, ve.user_id, ve.role, ve.is_active, ve.added_by, ve.created_at,
+            u.full_name AS name, u.phone, u.email, u.status AS user_status
+     FROM vendor_employees ve
+     JOIN users u ON u.id = ve.user_id
+     WHERE ve.vendor_id = ?
+     ORDER BY ve.is_active DESC, ve.created_at DESC`,
+    [vendorId]
+  );
+}
+
+export async function addEmployee(vendorId, addedByUserId, { name, phone, email, role = 'member' }) {
+  const cleanPhone = phone ? String(phone).trim() : null;
+  const cleanEmail = email ? String(email).toLowerCase().trim() : null;
+  const cleanName = name ? String(name).trim() : '';
+
+  if (!cleanPhone && !cleanEmail) {
+    throw badRequest('Either phone number or email is required');
+  }
+  if (!['admin', 'member'].includes(role)) {
+    throw badRequest('Role must be admin or member');
+  }
+
+  let user = null;
+  if (cleanPhone && cleanEmail) {
+    user = await queryOne('SELECT * FROM users WHERE phone = ? OR email = ? LIMIT 1', [cleanPhone, cleanEmail]);
+  } else if (cleanPhone) {
+    user = await queryOne('SELECT * FROM users WHERE phone = ? LIMIT 1', [cleanPhone]);
+  } else {
+    user = await queryOne('SELECT * FROM users WHERE email = ? LIMIT 1', [cleanEmail]);
+  }
+
+  let userId;
+  if (user) {
+    const ownsOther = await queryOne('SELECT id FROM vendors WHERE user_id = ? LIMIT 1', [user.id]);
+    if (ownsOther) {
+      throw badRequest('This user already owns a business account');
+    }
+    const otherEmp = await queryOne(
+      'SELECT id FROM vendor_employees WHERE user_id = ? AND vendor_id != ? AND is_active = 1 LIMIT 1',
+      [user.id, vendorId]
+    );
+    if (otherEmp) {
+      throw badRequest('This user is already an active employee of another business');
+    }
+    await query("INSERT IGNORE INTO user_roles (user_id, role_id) SELECT ?, id FROM roles WHERE name = 'vendor' LIMIT 1", [user.id]);
+    if (cleanName && !user.full_name) {
+      await query('UPDATE users SET full_name = ? WHERE id = ?', [cleanName, user.id]);
+    }
+    userId = user.id;
+  } else {
+    const res = await query(
+      `INSERT INTO users (full_name, phone, email, status, profile_completed, created_at, updated_at)
+       VALUES (?, ?, ?, 'active', 1, NOW(), NOW())`,
+      [cleanName || 'Team Member', cleanPhone, cleanEmail]
+    );
+    userId = res.insertId;
+    await query("INSERT IGNORE INTO user_roles (user_id, role_id) SELECT ?, id FROM roles WHERE name = 'vendor' LIMIT 1", [userId]);
+  }
+
+  await query(
+    `INSERT INTO vendor_employees (vendor_id, user_id, role, is_active, added_by, created_at, updated_at)
+     VALUES (?, ?, ?, 1, ?, NOW(), NOW())
+     ON DUPLICATE KEY UPDATE role = VALUES(role), is_active = 1, added_by = VALUES(added_by), updated_at = NOW()`,
+    [vendorId, userId, role, addedByUserId]
+  );
+
+  return queryOne(
+    `SELECT ve.id, ve.vendor_id, ve.user_id, ve.role, ve.is_active, ve.added_by, ve.created_at,
+            u.full_name AS name, u.phone, u.email, u.status AS user_status
+     FROM vendor_employees ve
+     JOIN users u ON u.id = ve.user_id
+     WHERE ve.vendor_id = ? AND ve.user_id = ?`,
+    [vendorId, userId]
+  );
+}
+
+export async function updateEmployee(vendorId, employeeId, { role, isActive }) {
+  const existing = await queryOne(
+    'SELECT * FROM vendor_employees WHERE id = ? AND vendor_id = ?',
+    [employeeId, vendorId]
+  );
+  if (!existing) {
+    throw notFound('Employee not found');
+  }
+
+  const updates = [];
+  const params = [];
+  if (role !== undefined) {
+    if (!['admin', 'member'].includes(role)) {
+      throw badRequest('Role must be admin or member');
+    }
+    updates.push('role = ?');
+    params.push(role);
+  }
+  if (isActive !== undefined) {
+    updates.push('is_active = ?');
+    params.push(isActive ? 1 : 0);
+  }
+  if (updates.length === 0) {
+    return existing;
+  }
+
+  params.push(employeeId, vendorId);
+  await query(
+    `UPDATE vendor_employees SET ${updates.join(', ')}, updated_at = NOW() WHERE id = ? AND vendor_id = ?`,
+    params
+  );
+
+  return queryOne(
+    `SELECT ve.id, ve.vendor_id, ve.user_id, ve.role, ve.is_active, ve.added_by, ve.created_at,
+            u.full_name AS name, u.phone, u.email, u.status AS user_status
+     FROM vendor_employees ve
+     JOIN users u ON u.id = ve.user_id
+     WHERE ve.id = ? AND ve.vendor_id = ?`,
+    [employeeId, vendorId]
+  );
+}
+
+export async function removeEmployee(vendorId, employeeId) {
+  const existing = await queryOne(
+    'SELECT id FROM vendor_employees WHERE id = ? AND vendor_id = ?',
+    [employeeId, vendorId]
+  );
+  if (!existing) {
+    throw notFound('Employee not found');
+  }
+  await query('DELETE FROM vendor_employees WHERE id = ? AND vendor_id = ?', [employeeId, vendorId]);
+  return { deleted: true };
+}

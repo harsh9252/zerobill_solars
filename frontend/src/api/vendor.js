@@ -249,3 +249,30 @@ export const createSupportTicket = async (subject, message) => {
     body: { subject, message },
   });
 };
+
+/**
+ * Internal Employees (Verified Business Accounts)
+ */
+export const getEmployees = async () => {
+  return await fetchApi('/vendor/employees');
+};
+
+export const addEmployee = async (data) => {
+  return await fetchApi('/vendor/employees', {
+    method: 'POST',
+    body: data,
+  });
+};
+
+export const updateEmployee = async (id, data) => {
+  return await fetchApi(`/vendor/employees/${id}`, {
+    method: 'PATCH',
+    body: data,
+  });
+};
+
+export const removeEmployee = async (id) => {
+  return await fetchApi(`/vendor/employees/${id}`, {
+    method: 'DELETE',
+  });
+};

@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import BusinessEmployeesSection from './BusinessEmployeesSection.jsx';
 import CustomDropdown from '../../components/CustomDropdown';
 import { AuthImage } from '../../components/AuthImage.jsx';
 import Spinner from '../../components/Spinner.jsx';
@@ -2830,6 +2831,8 @@ export default function VendorMyAccount({
         {loading && !profileData && (
           <p className="ma-empty" style={{ padding: '8px 0' }}>Loading account...</p>
         )}
+
+        <BusinessEmployeesSection />
 
         <MenuList title="ACCOUNT & PREFERENCES" items={ACCOUNT_ITEMS} onItem={handleItem} />
 

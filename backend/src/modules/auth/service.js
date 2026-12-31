@@ -8,6 +8,20 @@ import { sendEmail } from '../../adapters/email.js';
 import { badRequest, unauthorized, forbidden } from '../../utils/response.js';
 import { canResendOtp, resetPhoneCooldown } from '../../middlewares/rateLimit.js';
 
+/** Get vendor KYC status for owner or active internal employee */
+const getVendorKycStatus = async (userId) => {
+  const ownVendor = await queryOne('SELECT kyc_status FROM vendors WHERE user_id = ?', [userId]);
+  if (ownVendor) return ownVendor;
+  return queryOne(
+    `SELECT v.kyc_status
+     FROM vendor_employees ve
+     JOIN vendors v ON v.id = ve.vendor_id
+     WHERE ve.user_id = ? AND ve.is_active = 1
+     LIMIT 1`,
+    [userId]
+  );
+};
+
 /** Get platform settings */
 const getSetting = async (key) => {
   const setting = await queryOne('SELECT setting_value FROM platform_settings WHERE setting_key = ?', [key]);
@@ -232,7 +246,7 @@ export const verifyOtpService = async ({ phone, email, otp, registerEmail, regis
   // Check if user has vendor role and vendor is suspended
   const hasVendorRole = userRoles.some(r => r.code === 'vendor');
   if (hasVendorRole) {
-    const vendor = await queryOne('SELECT kyc_status FROM vendors WHERE user_id = ?', [user.id]);
+    const vendor = await getVendorKycStatus(user.id);
     if (vendor && vendor.kyc_status === 'suspended') {
       throw forbidden('Your vendor account has been suspended. Please contact support.');
     }
@@ -314,7 +328,7 @@ export const googleLoginService = async (accessToken) => {
 
   const hasVendorRole = userRoles.some((r) => r.code === 'vendor');
   if (hasVendorRole) {
-    const vendor = await queryOne('SELECT kyc_status FROM vendors WHERE user_id = ?', [user.id]);
+    const vendor = await getVendorKycStatus(user.id);
     if (vendor && vendor.kyc_status === 'suspended') {
       throw forbidden('Your vendor account has been suspended. Please contact support.');
     }
@@ -367,7 +381,7 @@ export const selectRoleService = async (userId, role) => {
 
   // If selecting vendor role, check if vendor account is suspended
   if (role === 'vendor') {
-    const vendor = await queryOne('SELECT kyc_status FROM vendors WHERE user_id = ?', [userId]);
+    const vendor = await getVendorKycStatus(userId);
     if (vendor && vendor.kyc_status === 'suspended') {
       throw forbidden('Your vendor account has been suspended. Please contact support.');
     }
@@ -404,10 +418,7 @@ export const selectRoleService = async (userId, role) => {
     }
   } else if (role === 'vendor') {
     // Check if vendor profile exists and is verified
-    const vendorProfile = await queryOne(
-      'SELECT kyc_status FROM vendors WHERE user_id = ?',
-      [userId]
-    );
+    const vendorProfile = await getVendorKycStatus(userId);
     if (!vendorProfile) {
       nextStep = 'vendor_onboarding';
     } else if (vendorProfile.kyc_status === 'pending') {
@@ -548,7 +559,7 @@ export const switchRoleService = async (userId, role) => {
   );
 
   if (!userRole) {
-    throw forbidden('User does not have this role');
+    throw forbidden(`You do not have permission to switch to the ${role} role.`);
   }
 
   // Update active role in current session
@@ -740,7 +751,7 @@ export const loginWithPasswordService = async ({ identifier, password }) => {
 
   const hasVendorRole = userRoles.some(r => r.code === 'vendor');
   if (hasVendorRole) {
-    const vendor = await queryOne('SELECT kyc_status FROM vendors WHERE user_id = ?', [user.id]);
+    const vendor = await getVendorKycStatus(user.id);
     if (vendor && vendor.kyc_status === 'suspended') {
       throw forbidden('Your vendor account has been suspended. Please contact support.');
     }

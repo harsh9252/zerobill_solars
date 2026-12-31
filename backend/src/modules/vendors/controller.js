@@ -1,5 +1,5 @@
 // Vendor onboarding, KYC, and profile management controllers
-import { badRequest } from '../../utils/response.js';
+import { badRequest, ok, created } from '../../utils/response.js';
 import * as vendorService from './service.js';
 import * as schema from './schema.js';
 
@@ -367,3 +367,47 @@ export async function createSupportTicket(req, res, next) {
     next(err);
   }
 }
+
+// ============================================================
+// Internal Employees
+// ============================================================
+
+export const listEmployees = async (req, res, next) => {
+  try {
+    const employees = await vendorService.listEmployees(req.vendor.id);
+    return ok(res, {
+      employees,
+      isBusinessOwner: Boolean(req.isBusinessOwner),
+      employeeRole: req.employeeRole || 'owner',
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const addEmployee = async (req, res, next) => {
+  try {
+    const employee = await vendorService.addEmployee(req.vendor.id, req.user.id, req.body);
+    return created(res, { employee }, 'Employee added successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const updateEmployee = async (req, res, next) => {
+  try {
+    const employee = await vendorService.updateEmployee(req.vendor.id, req.params.id, req.body);
+    return ok(res, { employee }, 'Employee updated');
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const removeEmployee = async (req, res, next) => {
+  try {
+    const result = await vendorService.removeEmployee(req.vendor.id, req.params.id);
+    return ok(res, result, 'Employee removed');
+  } catch (err) {
+    next(err);
+  }
+};
