@@ -26,13 +26,7 @@
   box-sizing: border-box;
 }
 
-html, body {
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  font-family: var(--font-primary);
-  background-color: var(--color-bg-white);
-}
+/* html, body layout handled globally in index.css and auth-common.css */
 
 /* Main KYC Container */
 .kyc-container {

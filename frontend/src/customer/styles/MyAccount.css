@@ -13,7 +13,8 @@
   padding: 16px;
   max-width: 100%;
   max-height: 100%;
-  overflow-y: auto;
+  min-height: 0;
+  overflow: hidden;
   background: #fff;
   border: 1px solid #ECEEF1;
   border-radius: 14px;
@@ -22,7 +23,36 @@
   font-family: 'Manrope', sans-serif;
 }
 
-.my-account-container:not(.pi-container) > * {
+.my-account-container.pi-container {
+  overflow-y: auto;
+}
+
+.my-account-container:not(.pi-container) > :not(.my-account-body) {
+  flex-shrink: 0;
+}
+
+.my-account-container .account-title {
+  padding-bottom: 12px;
+  border-bottom: 1px solid #F0F1F3;
+  background: #fff;
+}
+
+.my-account-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.my-account-body::-webkit-scrollbar {
+  display: none;
+}
+
+.my-account-body > * {
   flex-shrink: 0;
 }
 

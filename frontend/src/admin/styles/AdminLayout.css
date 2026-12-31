@@ -79,3 +79,21 @@ body:has(.admin-layout) {
     padding: 12px;
   }
 }
+
+@media (max-width: 374px) {
+  .admin-layout-content {
+    padding: 8px;
+  }
+}
+
+@media (min-width: 1536px) {
+  .admin-layout-container {
+    max-width: 1560px;
+  }
+}
+
+@media (min-width: 1920px) {
+  .admin-layout-container {
+    max-width: 1800px;
+  }
+}

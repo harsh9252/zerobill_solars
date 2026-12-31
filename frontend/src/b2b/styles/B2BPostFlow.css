@@ -306,3 +306,9 @@
   .b2b-pf-sub { font-size: 12px; margin-bottom: 4px; }
   .b2b-pf-question { font-size: 26px; line-height: 1.15; margin: 8px 0 12px; }
 }
+
+@media (max-width: 374px) {
+  .b2b-pf-top { margin: 0 -14px; padding: 10px 14px 8px; }
+  .b2b-pf-inner { padding: 0 14px 20px; }
+  .b2b-pf-question { font-size: 22px; }
+}

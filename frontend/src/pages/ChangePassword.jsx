@@ -28,10 +28,13 @@ export default function ChangePassword() {
     setIsLoading(true);
     try {
       await changePassword({ currentPassword, newPassword });
-      setSuccessMsg('Password changed successfully!');
+      setSuccessMsg('Password changed successfully! Redirecting to dashboard...');
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
+      setTimeout(() => {
+        navigate('/dashboard', { replace: true });
+      }, 1200);
     } catch (err) {
       setError(err.message || 'Failed to change password');
     } finally {

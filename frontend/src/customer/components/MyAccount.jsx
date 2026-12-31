@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { deactivateAccount } from '../../api/auth.js';
+import { deactivateAccount, switchRole, getMe } from '../../api/auth.js';
 import '../styles/MyAccount.css';
 import '../styles/Responsive.css'; 
 import '../styles/CustomerTheme.css';   
@@ -144,11 +144,28 @@ function CustomerPaymentsView({ onBack }) {
 
 export default function MyAccount() {
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { logout, setAuthUser } = useAuth();
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isDeactivating, setIsDeactivating] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+  const [switchingRole, setSwitchingRole] = useState(false);
+  const [switchError, setSwitchError] = useState('');
   const [activeSection, setActiveSection] = useState(null);
+
+  const handleSwitchToVendor = async () => {
+    setSwitchingRole(true);
+    setSwitchError('');
+    try {
+      await switchRole('vendor');
+      const me = await getMe();
+      setAuthUser(me.user, me.activeRole);
+      navigate('/vendor-dashboard');
+    } catch (err) {
+      setSwitchError(err.message || 'Vendor account is not linked to this account.');
+    } finally {
+      setSwitchingRole(false);
+    }
+  };
 
   const handleLogout = async () => {
     try {
@@ -194,7 +211,8 @@ if (activeSection === 'payments') {
     <div className="my-account-container">
       <h1 className="account-title">My Account</h1>
 
-      {/* Account & Preferences Section */}
+      <div className="my-account-body">
+        {/* Account & Preferences Section */}
       <section className="account-section">
         <h2 className="section-title">ACCOUNT & PREFERENCES</h2>
         
@@ -296,8 +314,18 @@ if (activeSection === 'payments') {
           <h3>Switch to Vendor</h3>
           <p>Manage your services and orders as a vendor</p>
         </div>
-        <button className="vendor-switch-btn">Switch →</button>
+        <button
+          type="button"
+          className="vendor-switch-btn"
+          onClick={handleSwitchToVendor}
+          disabled={switchingRole}
+        >
+          {switchingRole ? 'Switching...' : 'Switch →'}
+        </button>
       </div>
+      {switchError && (
+        <p style={{ color: '#dc2626', fontSize: '13px', margin: '6px 4px 0' }}>{switchError}</p>
+      )}
 
       {/* Legal Section */}
       <section className="account-section">
@@ -394,6 +422,7 @@ if (activeSection === 'payments') {
           </svg>
         </button>
       </section>
+      </div>
 
       {showDeleteModal && (
         <div

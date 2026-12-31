@@ -303,3 +303,19 @@
     padding: 3px;
   }
 }
+
+@media (max-width: 374px) {
+  .admin-topbar {
+    padding: 0 10px;
+    gap: 8px;
+  }
+
+  .admin-topbar-actions {
+    gap: 6px;
+  }
+
+  .admin-topbar-dropdown {
+    min-width: 190px;
+    max-width: calc(100vw - 20px);
+  }
+}

@@ -563,5 +563,23 @@
 @media (max-width: 600px) {
   .b2b-page-head { padding: 12px; }
   .b2b-page-body { padding: 12px; }
-  .b2b-modal { padding: 18px 16px; }
+  .b2b-modal { padding: 18px 16px; max-height: 92dvh; overflow-y: auto; }
+}
+
+@media (max-width: 374px) {
+  .b2b-delete-actions {
+    flex-direction: column;
+  }
+  .b2b-delete-actions .vm-btn.outline,
+  .b2b-delete-actions .vm-btn.solid {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+}
+
+@media (max-height: 540px) {
+  .b2b-modal {
+    max-height: 94dvh;
+    overflow-y: auto;
+  }
 }

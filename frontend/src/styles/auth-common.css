@@ -732,3 +732,62 @@
     margin-bottom: var(--gap);
   }
 }
+
+/* Small mobile (320px - 374px) */
+@media (max-width: 374px) {
+  .app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) > [class$="-right"] {
+    padding: max(14px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom));
+  }
+
+  .app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .otp-inputs {
+    gap: 6px;
+  }
+
+  .app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .profile-options {
+    grid-template-columns: 1fr;
+  }
+
+  .app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .work-gallery {
+    flex-wrap: wrap;
+  }
+}
+
+/* Landscape mobile / short viewports: unstick logo & title so form remains accessible */
+@media (max-height: 540px) {
+  .app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) {
+    --logo-size: 72px;
+    --brand-size: 18px;
+    --tagline-size: 11px;
+    --title-size: 18px;
+  }
+
+  .app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) [class$="-logo-section"] {
+    position: static;
+    height: auto;
+    margin: 0 0 12px;
+    padding: 0;
+  }
+
+  .app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) :is(.login-title, .otp-title, .role-title, .vendor-role-title, .profile-title, .individual-title, .company-title, .kyc-title, .bank-title) {
+    position: static;
+  }
+}
+
+/* Large desktop & 4K (1536px+) */
+@media (min-width: 1536px) {
+  .app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) :is([class$="-form-wrapper"], .success-wrapper) {
+    max-width: 500px;
+  }
+  .app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .company-form-wrapper {
+    max-width: 580px;
+  }
+}
+
+@media (min-width: 1920px) {
+  .app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) :is([class$="-form-wrapper"], .success-wrapper) {
+    max-width: 560px;
+  }
+  .app :is(.login-container, .otp-container, .role-container, .vendor-role-container, .profile-container, .individual-container, .company-container, .kyc-container, .bank-container, .success-container) .company-form-wrapper {
+    max-width: 640px;
+  }
+}

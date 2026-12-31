@@ -69,6 +69,12 @@
   }
 }
 
+@media (min-width: 1920px) {
+  .vd-layout {
+    max-width: 1920px;
+  }
+}
+
 /* =====================================================================
    <= 1280 : small laptop
    ===================================================================== */
@@ -93,31 +99,80 @@
    <= 1100 : tablet landscape (dashboard 2 column, right sidebar neeche)
    ===================================================================== */
 @media (max-width: 1100px) {
+  .vd-page {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .dashboard-header {
+    padding: 10px 16px;
+  }
+
   .vd-layout {
-    --vd-left-width: 240px;
-    padding: 16px 16px 24px;
+    --vd-left-width: 280px;
+    flex: 1 1 auto;
+    padding: 16px;
+    column-gap: 16px;
+    row-gap: 12px;
     -webkit-overflow-scrolling: touch;
-    /* FIX: pehle rows container ki fixed height mein sikud jaati thi,
-       isse left/main/right ek doosre ke upar overlap hote the */
-    grid-template-rows: none;
-    grid-auto-rows: max-content;
+    grid-template-rows: max-content 1fr;
     align-content: start;
     overflow-y: auto;
   }
 
-  .vd-left,
-  .vd-main,
+  .vd-left {
+    grid-column: 1;
+    grid-row: 1;
+    position: static;
+    width: 100%;
+    min-height: auto;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    margin: 0;
+    padding: 0;
+  }
+
   .vd-right {
+    grid-column: 1;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: stretch;
+    width: 100%;
     min-height: auto;
     height: auto;
     overflow: visible;
-    padding-bottom: 0;
+    margin: 0;
+    padding: 0;
   }
 
-  /* right sidebar ke cards 2 column mein barabar */
-  .vd-right {
-    gap: 14px;
-    align-items: start;
+  .vd-main {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    width: 100%;
+    min-height: auto;
+    height: auto;
+    overflow: visible;
+    margin: 0;
+    padding: 0;
+  }
+
+  .vd-main:has(> .vr-page),
+  .vr-page,
+  .vd-main:has(> .ma-wrap),
+  .vd-main > .ma-wrap,
+  .ma-wrap > .ma-card.ma-outer {
+    overflow: visible;
+    flex: none;
+  }
+
+  .vr-body,
+  .ma-outer-body {
+    overflow-y: visible;
   }
 
   .vmsg {
@@ -156,8 +211,35 @@
 @media (max-width: 800px) {
   .vd-layout {
     grid-template-columns: minmax(0, 1fr);
-    padding: 12px 12px 24px;
-    gap: 12px;
+    grid-template-rows: none;
+    grid-auto-rows: max-content;
+    align-content: start;
+    padding: 12px 12px calc(92px + env(safe-area-inset-bottom, 0px));
+    gap: 14px;
+  }
+
+  .vd-left {
+    grid-column: 1;
+    grid-row: auto;
+    position: static;
+    top: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .vd-main,
+  .vd-right {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .vd-right {
+    height: auto;
+    align-items: stretch;
+  }
+
+  .vd-right > * {
+    width: 100%;
   }
 
   .vd-left,
@@ -711,5 +793,42 @@
   .ma-modal {
     max-height: 96dvh;
     overflow-y: auto;
+  }
+}
+
+/* =====================================================================
+   <= 374 : small mobile (320px - 374px)
+   ===================================================================== */
+@media (max-width: 374px) {
+  .vd-layout {
+    padding: 10px 8px 20px;
+    gap: 10px;
+  }
+
+  .logo-tagline {
+    display: none;
+  }
+
+  .vm-tabs,
+  .vp-tabs {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .vm-tab,
+  .vp-tab {
+    flex: 1 1 auto;
+    text-align: center;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  .vls-stats {
+    gap: 4px;
+    padding: 12px 6px;
+  }
+
+  .vls-stat-label {
+    font-size: 10px;
   }
 }

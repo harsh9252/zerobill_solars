@@ -2827,29 +2827,31 @@ export default function VendorMyAccount({
     <div className="ma-wrap">
       <section className="ma-card ma-outer">
         <h1 className="ma-heading ma-heading-in-card">My Account</h1>
-        {kycBanner}
-        {loading && !profileData && (
-          <p className="ma-empty" style={{ padding: '8px 0' }}>Loading account...</p>
-        )}
+        <div className="ma-outer-body">
+          {kycBanner}
+          {loading && !profileData && (
+            <p className="ma-empty" style={{ padding: '8px 0' }}>Loading account...</p>
+          )}
 
-        <BusinessEmployeesSection />
+          <BusinessEmployeesSection />
 
-        <MenuList title="ACCOUNT & PREFERENCES" items={ACCOUNT_ITEMS} onItem={handleItem} />
+          <MenuList title="ACCOUNT & PREFERENCES" items={ACCOUNT_ITEMS} onItem={handleItem} />
 
-        <section className="ma-switch">
-          <div className="ma-switch-top">
-            <span className="ma-switch-icon"><Icon name="swap" /></span>
-            <button type="button" className="ma-switch-btn" onClick={() => onSwitchToCustomer && onSwitchToCustomer()}>
-              Switch →
-            </button>
-          </div>
-          <div className="ma-switch-text">
-            <b>Switch to Customer</b>
-            <small>Manage your projects and request bids as a customer</small>
-          </div>
-        </section>
+          <section className="ma-switch">
+            <div className="ma-switch-top">
+              <span className="ma-switch-icon"><Icon name="swap" /></span>
+              <button type="button" className="ma-switch-btn" onClick={() => onSwitchToCustomer && onSwitchToCustomer()}>
+                Switch →
+              </button>
+            </div>
+            <div className="ma-switch-text">
+              <b>Switch to Customer</b>
+              <small>Manage your projects and request bids as a customer</small>
+            </div>
+          </section>
 
-        <MenuList title="LEGAL" items={LEGAL_ITEMS} onItem={handleItem} />
+          <MenuList title="LEGAL" items={LEGAL_ITEMS} onItem={handleItem} />
+        </div>
       </section>
     </div>
   );

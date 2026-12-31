@@ -8,7 +8,37 @@
 
 /* ---------- Global safety ---------- */
 img, svg, video { max-width: 100%; }
-html, body { overflow-x: hidden; }
+.dashboard-container,
+.dashboard-content,
+.sidebar,
+.main-content,
+.right-sidebar {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* ==========================================================================
+   >= 1536px & >= 1920px (Large Desktop, Full HD & 4K)
+   ========================================================================== */
+@media (min-width: 1536px) {
+  .dashboard-content {
+    max-width: 1680px;
+    margin: 0 auto;
+    width: 100%;
+  }
+}
+
+@media (min-width: 1920px) {
+  .dashboard-content {
+    max-width: 1920px;
+    margin: 0 auto;
+    width: 100%;
+  }
+  .sidebar,
+  .right-sidebar {
+    width: 380px;
+  }
+}
 
 /* ==========================================================================
    <= 1440px  (small desktops / laptops)
@@ -407,9 +437,42 @@ html, body { overflow-x: hidden; }
 }
 
 /* ==========================================================================
-   <= 360px  (very small phones)
+   <= 374px  (small mobile: 320px - 374px)
    ========================================================================== */
-@media (max-width: 360px) {
+@media (max-width: 374px) {
+  .dashboard-header {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .logo { gap: 8px; }
+  .logo-tagline { display: none; }
+  .btn-language { padding: 5px 10px; font-size: 11px; }
+
+  .top-tabs-section { padding: 4px; }
+  .top-tab {
+    padding: 9px 8px;
+    font-size: 11px;
+    letter-spacing: 0.2px;
+  }
+
+  .sub-tabs-container {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .sub-tab {
+    padding: 8px 12px;
+    font-size: 12px;
+    flex: 1 1 auto;
+    text-align: center;
+  }
+
+  .sidebar .stats-section {
+    padding: 16px 4px 14px;
+    border-radius: 18px;
+  }
+  .sidebar .stats-section .stat-card { padding: 0 3px; }
+  .sidebar .stats-section .stat-label { font-size: 10px; }
+
   .dlp-container .dlp-title,
   .disputes-container .disputes-title,
   .help-container .help-title { font-size: 15px; }

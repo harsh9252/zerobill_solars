@@ -119,6 +119,9 @@ body,
   height: auto;
   overflow: visible;
 }
+.dashboard-content > .main-content > .my-account-container:not(.pi-container) {
+  overflow: hidden;
+}
 .dashboard-content > .main-content > .active-projects > *,
 .dashboard-content > .main-content > .bids-activity > * {
   flex-shrink: 0;
@@ -280,7 +283,7 @@ body,
 .sidebar .stats-section .stat-card > :nth-child(2) {
   margin: 0;
   font-family: 'Bricolage Grotesque', sans-serif;
-  font-size: 14px;
+  font-size: clamp(12px, 1.3vw, 14px);
   font-weight: 700;
   line-height: 1.15;
   color: #1F2933;
@@ -293,12 +296,14 @@ body,
 .sidebar .stats-section .stat-card > :nth-child(3) {
   margin: 0;
   font-family: 'Manrope', sans-serif;
-  font-size: 10.5px;
+  font-size: clamp(9.5px, 0.95vw, 11px);
   font-weight: 500;
-  line-height: 1.15;
+  line-height: 1.25;
   color: #6B7280;
   text-align: center;
-  white-space: nowrap;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: break-word;
 }
 
 /* CTA keeps its amber gradient, vendor button shape (pill, Manrope 13/700) */
@@ -876,9 +881,10 @@ body,
 
 @media (max-width: 800px) {
   .mobile-bottom-nav {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    justify-items: center;
     align-items: center;
-    justify-content: space-between;
     position: fixed;
     left: 50%;
     right: auto;
@@ -898,11 +904,10 @@ body,
   }
 
   .mobile-bottom-nav .mobile-nav-item {
-    flex: 1;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: auto;
+    width: 100%;
     height: 48px;
     max-width: 76px;
     padding: 0;
@@ -957,85 +962,173 @@ body,
 }
 
 /* ==========================================================================
-   <= 1100 : tablet  -> 2 columns, right sidebar goes below (same as vendor)
-   Here the PAGE scrolls (columns have overflow visible), so no side gutter is
-   needed and the sticky block sticks to the top of the window.
-   If you have a fixed/sticky top header, set --dash-header-h to its height,
-   e.g.  .dashboard-container { --dash-header-h: 60px; }
+   <= 1100 : tablet  -> fixed header + fixed containers, only inner content scrolls
    ========================================================================== */
 @media (max-width: 1100px) {
   .dashboard-container {
-    height: auto !important;
-    min-height: 100vh;
-    overflow: visible !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden !important;
+  }
+
+  .dashboard-header {
+    flex-shrink: 0;
+    padding: 10px 16px;
   }
 
   .dashboard-content {
-    --vd-left-width: 240px;
+    --vd-left-width: 280px;
+    flex: 1 1 auto;
+    min-height: 0;
     display: grid;
     grid-template-columns: var(--vd-left-width) minmax(0, 1fr);
-    grid-template-rows: none;
-    grid-auto-rows: max-content;
-    align-content: start;
-    gap: 14px;
-    padding: 16px 16px 24px;
-    height: auto !important;
-    overflow: visible !important;
+    grid-template-rows: max-content minmax(0, 1fr);
+    align-content: stretch;
+    column-gap: 16px;
+    row-gap: 12px;
+    padding: 16px;
+    height: 100% !important;
+    overflow: hidden !important;
   }
 
-  .dashboard-content > .sidebar,
-  .dashboard-content > .main-content,
-  .dashboard-content > .right-sidebar {
-    width: auto;
+  .dashboard-content > .sidebar {
+    grid-column: 1;
+    grid-row: 1;
+    position: static;
+    width: 100%;
     flex: none;
     height: auto !important;
     max-height: none !important;
-    min-height: auto;
     overflow: visible !important;
-    padding-bottom: 0;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 12px;
   }
-
-  .dashboard-content > .main-content { --mp-gutter: 0px; }
-
-  .main-content .mp-sticky,
-  .main-content .dash-sticky { top: var(--dash-header-h, 0px); }
 
   .dashboard-content > .right-sidebar {
-    grid-column: 1 / -1;
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
-    align-items: start;
+    grid-column: 1;
+    grid-row: 2;
+    display: flex !important;
+    flex-direction: column;
+    gap: 12px;
+    align-items: stretch;
+    width: 100%;
+    flex: none;
+    height: auto !important;
+    max-height: 100% !important;
+    min-height: 0;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
+
+  .dashboard-content > .right-sidebar > * {
+    height: auto;
+    flex-shrink: 0;
+    margin: 0 !important;
+  }
+
+  .dashboard-content > .main-content {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    --mp-gutter: 0px;
+    width: 100%;
+    height: 100% !important;
+    max-height: 100% !important;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .dashboard-content > .main-content > * {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .dashboard-content > .main-content > .dash-sticky,
+  .dashboard-content > .main-content > .mp-sticky {
+    flex: 0 0 auto;
+    height: auto;
+    overflow: visible;
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+  }
+
+  .dashboard-content > .main-content > :first-child {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+  }
+
+  .main-content .mp-sticky,
+  .main-content .dash-sticky { top: 0; }
 
   /* the right sidebar already shows milestone, so hide the duplicate mobile card */
   .mobile-milestone-section { display: none !important; }
 }
 
 /* ==========================================================================
-   <= 800 : single column  (same as vendor)
+   <= 800 : mobile / small screen -> clean single-column app shell
    ========================================================================== */
 @media (max-width: 800px) {
-  body { padding-bottom: 0 !important; }                       /* spacing is added once, below */
-  .dashboard-container { padding-bottom: 0 !important; }
+  body { padding-bottom: 0 !important; }
+  .dashboard-container {
+    height: auto !important;
+    overflow: visible !important;
+    padding-bottom: 0 !important;
+  }
   .dashboard-footer { margin-bottom: 0 !important; }
 
   .dashboard-content {
+    height: auto !important;
+    overflow: visible !important;
     grid-template-columns: minmax(0, 1fr);
-    padding: 12px 12px calc(96px + env(safe-area-inset-bottom, 0px));   /* clears the bottom nav once */
+    grid-template-rows: none;
+    grid-auto-rows: max-content;
+    align-content: start;
+    padding: 12px 12px calc(92px + env(safe-area-inset-bottom, 0px));
     gap: 12px;
   }
 
-  .dashboard-content > .sidebar,
   .dashboard-content > .main-content,
-  .dashboard-content > .right-sidebar { gap: 12px; }
+  .dashboard-content > .right-sidebar {
+    grid-column: 1;
+    grid-row: auto;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    gap: 12px;
+  }
 
-  .dashboard-content > .sidebar { gap: 8px; }
+  .dashboard-content > .main-content > * {
+    height: auto !important;
+    max-height: none !important;
+    overflow-y: visible;
+  }
 
-  .dashboard-content > .right-sidebar { grid-template-columns: minmax(0, 1fr); }
+  .my-account-container:not(.pi-container),
+  .my-account-body {
+    overflow: visible;
+  }
 
-  /* stats card -> main content: tight spacing (only the grid gap is left) */
-  .dashboard-content { row-gap: 2px; }
+  .dashboard-content > .right-sidebar {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    height: auto !important;
+    align-items: stretch;
+  }
+
+  .dashboard-content > .right-sidebar > * {
+    width: 100%;
+    height: auto;
+  }
 
   .dashboard-content > .sidebar,
   .dashboard-content > .main-content {
@@ -1045,7 +1138,8 @@ body,
     padding-bottom: 0;
   }
 
-  .sidebar .stats-section { margin-bottom: 0; }
+  .dashboard-content > .sidebar > .stats-section,
+  .sidebar .stats-section { margin-bottom: 12px !important; }
 
   .main-content > :first-child,
   .main-content .dash-sticky,
@@ -1055,7 +1149,13 @@ body,
   .main-content .dash-sticky,
   .main-content .mp-sticky { padding-top: 0; }
 
-  .dashboard-header { padding: 8px 14px; gap: 10px; }
+  .dashboard-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    padding: 10px 14px;
+    gap: 10px;
+  }
 
   .top-tabs-section {
     display: flex;
@@ -1081,6 +1181,10 @@ body,
 
   /* My Projects: tabs in one swipeable row so the sticky block stays short */
   .main-content .mp-sticky { padding-bottom: 12px; }
+  .main-content .my-projects-view .bids-list,
+  .main-content .my-projects-view .projects-list {
+    padding: 0;
+  }
   .main-content .mp-sticky .sub-tabs-container {
     flex-wrap: nowrap;
     overflow-x: auto;
@@ -1215,13 +1319,15 @@ body,
   /* page scrolls here: stick below the top bar (set --dash-header-h if it is sticky) */
   .dashboard-content .bid-detail-header-section,
   .dashboard-content .bids-received-header,
-  .dashboard-content .vendor-profile-header { top: var(--dash-header-h, 0px); }
+  .dashboard-content .vendor-profile-header { top: 0; }
 
   .dashboard-content .ongoing-project-detail-view,
   .dashboard-content .completed-project-detail-view {
-    max-height: none;
-    overflow: hidden;
-    overflow: clip;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
   }
 }
 
