@@ -165,13 +165,15 @@
   .vr-page,
   .vd-main:has(> .ma-wrap),
   .vd-main > .ma-wrap,
-  .ma-wrap > .ma-card.ma-outer {
+  .ma-wrap > .ma-card.ma-outer,
+  .ma-wrap > .ma-page {
     overflow: visible;
     flex: none;
   }
 
   .vr-body,
-  .ma-outer-body {
+  .ma-outer-body,
+  .ma-page-body {
     overflow-y: visible;
   }
 

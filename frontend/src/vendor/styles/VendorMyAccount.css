@@ -11,7 +11,7 @@
 .ma-page .ma-page-title, .ma-page .ma-sub-title { color: #111827; }
 .ma-wrap .ma-heading { font-weight: 800; letter-spacing: 0.5px; }
 .vd-main:has(> .ma-wrap) { overflow: hidden; }
-.vd-main > .ma-wrap { flex: 1 1 0%; min-height: 0; }
+.vd-main > .ma-wrap { flex: 1 1 0%; min-height: 0; overflow: hidden; }
 .ma-wrap { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
 .ma-heading { margin: 0; font-size: 24px; font-weight: 800; color: #1F2933; }
 .ma-card.ma-outer { padding: 16px; display: flex; flex-direction: column; gap: 14px; flex: 1 1 0%; min-height: 0; overflow: hidden; }
@@ -97,9 +97,18 @@
 }
 
 /* ---------- Page shell ---------- */
+.ma-wrap > .ma-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .ma-page-head {
   display: flex; align-items: center; gap: 12px;
   padding: 14px 16px; border-bottom: 1px solid #eee;
+  flex-shrink: 0; background: #fff;
 }
 .ma-back {
   width: 34px; height: 34px; border-radius: 50%;
@@ -110,7 +119,19 @@
 .ma-page-titles { flex: 1; min-width: 0; }
 .ma-page-title { margin: 0; font-size: 16px; font-weight: 700; color: #1F2933; }
 .ma-page-sub { margin: 2px 0 0; font-size: 11px; color: #6B7280; }
-.ma-page-body { padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.ma-page-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.ma-page-body::-webkit-scrollbar { display: none; }
+.ma-page-body > * { flex-shrink: 0; }
 
 .ma-label { font-size: 12px; font-weight: 600; color: #4B5563; margin-top: 8px; }
 .ma-empty { text-align: center; color: #6B7280; font-size: 13px; padding: 24px 0; }
@@ -379,7 +400,6 @@
 /* =====================================================================
    New screens: Bank, KYC, Language, Reviews, DLP, modals
    ===================================================================== */
-.ma-page { overflow: visible; }
 .ma-primary-btn:disabled { background: #80BE9E; box-shadow: none; cursor: not-allowed; }
 .ma-primary-btn svg { stroke-width: 2.4; }
 
