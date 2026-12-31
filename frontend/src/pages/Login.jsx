@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useGoogleLogin } from '@react-oauth/google';
+import { useAuth } from '../contexts/AuthContext.jsx';
 import '../styles/Login.css';
 import BrandLogo from '../components/BrandLogo';
+import Spinner from '../components/Spinner.jsx';
 import {
   sendOtp,
   googleLogin,
@@ -14,6 +16,18 @@ import {
 
 export default function Login() {
   const navigate = useNavigate();
+  const { user, activeRole, isLoading: authLoading } = useAuth();
+
+  useEffect(() => {
+    if (authLoading || !user || !activeRole) return;
+    if (activeRole === 'customer') {
+      navigate('/customer-dashboard', { replace: true });
+    } else if (activeRole === 'vendor') {
+      navigate('/vendor-dashboard', { replace: true });
+    } else if (activeRole.includes('admin')) {
+      navigate('/admin/dashboard', { replace: true });
+    }
+  }, [authLoading, user, activeRole, navigate]);
   // 'login' | 'register' | 'otp-login' | 'forgot'
   const [view, setView] = useState('login');
   const [identifier, setIdentifier] = useState('');
@@ -178,6 +192,10 @@ export default function Login() {
       setError('Google sign-in was cancelled or failed');
     },
   });
+
+  if (authLoading || (user && activeRole)) {
+    return <Spinner fullScreen label="Loading..." />;
+  }
 
   return (
     <div className="login-container">
